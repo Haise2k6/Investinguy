@@ -3,131 +3,384 @@ import pandas as pd
 import plotly.graph_objects as go
 import random
 
-# --- CẤU HÌNH TRANG & CSS CLAYMORPHISM ---
+# --- CẤU HÌNH TRANG ---
 st.set_page_config(
-    page_title="FIN-SURVIVE | Game Đầu Tư & Tự Do Tài Chính",
-    page_icon="💸",
+    page_title="FIN-CITY 2077 | Thế Giới Giả Lập Tài Chính",
+    page_icon="🌃",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="collapsed"
 )
 
+# --- CUSTOM CSS: CYBER-BENTO & GEN Z GAMING HUD ---
 st.markdown("""
 <style>
-    /* Phong cách thẻ bo tròn nổi khối (Soft Fintech / Claymorphism) */
-    .stMetric {
-        background-color: #ffffff;
-        padding: 16px;
-        border-radius: 18px;
-        border: 1px solid #e6eaf0;
-        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
-    }
-    div[data-testid="stVerticalBlockBorderWrapper"] {
-        border-radius: 20px !important;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
-    }
-    .rumor-box {
-        background: linear-gradient(135deg, #fff8e1 0%, #ffecb3 100%);
-        color: #5d4037;
-        padding: 16px 20px;
-        border-radius: 16px;
-        border-left: 6px solid #ffb300;
-        margin-bottom: 16px;
-        font-size: 15px;
-    }
-    .event-box {
-        background: linear-gradient(135deg, #ede7f6 0%, #d1c4e9 100%);
-        color: #311b92;
-        padding: 20px;
-        border-radius: 18px;
-        border-left: 6px solid #673ab7;
-        margin-bottom: 16px;
-    }
-    .badge-title {
-        font-size: 28px;
-        font-weight: 800;
-        color: #0f766e;
-    }
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@500;700&display=swap');
+
+html, body, [class*="css"] {
+    font-family: 'Space Grotesk', sans-serif;
+    background-color: #090D16;
+    color: #F8FAFC;
+}
+
+.stApp {
+    background: radial-gradient(circle at 15% 10%, #161E35 0%, #090D16 55%);
+}
+
+/* Ẩn header mặc định cho giống game */
+header[data-testid="stHeader"] {
+    background: transparent;
+}
+
+/* Thẻ Bento Metric phát sáng */
+div[data-testid="stMetric"] {
+    background: linear-gradient(145deg, #131B2E 0%, #0E1424 100%);
+    border: 1px solid rgba(0, 245, 212, 0.25);
+    border-radius: 18px;
+    padding: 14px 18px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    transition: transform 0.2s ease, border-color 0.2s ease;
+}
+div[data-testid="stMetric"]:hover {
+    transform: translateY(-3px);
+    border-color: #00F5D4;
+}
+div[data-testid="stMetricValue"] {
+    font-family: 'JetBrains Mono', monospace !important;
+    font-weight: 800 !important;
+    color: #00F5D4 !important;
+    font-size: 1.55rem !important;
+}
+div[data-testid="stMetricLabel"] {
+    color: #94A3B8 !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.5px;
+}
+
+/* Container thẻ nội dung */
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    background-color: #111827 !important;
+    border: 1px solid rgba(148, 163, 184, 0.18) !important;
+    border-radius: 20px !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+/* Nút bấm phong cách Neon Arcade */
+.stButton > button {
+    border-radius: 12px !important;
+    font-family: 'Space Grotesk', sans-serif !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.4px;
+    border: 1px solid rgba(255, 255, 255, 0.15) !important;
+    transition: all 0.18s ease !important;
+}
+.stButton > button:hover {
+    transform: scale(1.02);
+    box-shadow: 0 0 16px rgba(0, 245, 212, 0.4);
+}
+.stButton > button[kind="primary"] {
+    background: linear-gradient(90deg, #00F5D4 0%, #00BBF9 100%) !important;
+    color: #090D16 !important;
+    border: none !important;
+}
+
+/* Băng chạy thời sự (News Ticker) */
+.ticker-wrap {
+    width: 100%;
+    overflow: hidden;
+    background: linear-gradient(90deg, #1E1B4B, #311042, #1E1B4B);
+    border: 1px solid #FF2A85;
+    border-radius: 12px;
+    padding: 8px 0;
+    margin-bottom: 14px;
+    box-shadow: 0 0 15px rgba(255, 42, 133, 0.25);
+}
+.ticker-move {
+    display: inline-block;
+    white-space: nowrap;
+    animation: ticker 26s linear infinite;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: #FEE440;
+}
+@keyframes ticker {
+    0% { transform: translateX(60%); }
+    100% { transform: translateX(-100%); }
+}
+
+/* Hộp Tin hành lang & Biến cố */
+.rumor-card {
+    background: linear-gradient(135deg, rgba(254, 228, 64, 0.12) 0%, rgba(255, 42, 133, 0.12) 100%);
+    border: 1px solid #FEE440;
+    border-radius: 16px;
+    padding: 14px 18px;
+    margin: 10px 0;
+}
+.event-card {
+    background: linear-gradient(135deg, #2E1065 0%, #4C1D95 100%);
+    border: 2px solid #F472B6;
+    border-radius: 18px;
+    padding: 18px 22px;
+    margin: 12px 0;
+    box-shadow: 0 0 25px rgba(244, 114, 182, 0.35);
+}
+
+/* Huy hiệu thành tựu */
+.badge-chip {
+    display: inline-block;
+    padding: 6px 12px;
+    margin: 4px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    background: rgba(0, 245, 212, 0.15);
+    border: 1px solid #00F5D4;
+    color: #00F5D4;
+}
+.badge-locked {
+    display: inline-block;
+    padding: 6px 12px;
+    margin: 4px;
+    border-radius: 999px;
+    font-size: 13px;
+    background: rgba(148, 163, 184, 0.08);
+    border: 1px dashed #475569;
+    color: #64748B;
+}
+
+/* Thanh điều hướng khu vực (District Radio) */
+div[role="radiogroup"] {
+    background: #131B2E;
+    padding: 6px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    justify-content: space-around;
+}
 </style>
 """, unsafe_allow_html=True)
 
-# --- HÀM HỖ TRỢ ---
+# --- HÀM FORMAT TIỀN TỆ ---
 def fmt_vnd(val):
     return f"{val:,.0f} đ"
 
 def fmt_tr(val):
-    return f"{val / 1_000_000:,.1f} tr"
+    return f"{val / 1_000_000:,.1f}M"
 
-# --- DỮ LIỆU MÔ HÌNH KINH DOANH & BIẾN CỐ ---
+# --- ĐỒ HỌA VECTOR: THẾ GIỚI THÀNH PHỐ ĐỘNG ---
+def render_city_svg(economy, businesses, net_worth):
+    sky_themes = {
+        "🚀 Bùng nổ": ("#1A0B2E", "#FF2A85", "#FEE440", "BULL RUN • THỊ TRƯỜNG HƯNG PHẤN"),
+        "🌤️ Ổn định": ("#0B132B", "#1C2541", "#00F5D4", "CHILL MODE • KINH TẾ ỔN ĐỊNH"),
+        "🔥 Lạm phát": ("#2B0902", "#9A3412", "#FB923C", "INFLATION ALERT • BÃO GIÁ ĐANG TỚI"),
+        "⛈️ Suy thoái": ("#090A0F", "#1E293B", "#38BDF8", "RECESSION STORM • MÙA ĐÔNG TÀI CHÍNH"),
+    }
+    c1, c2, accent, status_label = sky_themes.get(economy, sky_themes["🌤️ Ổn định"])
+
+    # Các công trình mọc lên theo tài sản của người chơi
+    coffee_svg = ""
+    if businesses["coffee"] > 0:
+        coffee_svg = (
+            '<g transform="translate(65, 118)">'
+            '<rect x="0" y="22" width="68" height="40" rx="6" fill="#F59E0B" stroke="#FEF3C7" stroke-width="2"/>'
+            '<polygon points="-6,22 74,22 64,6 4,6" fill="#FF2A85"/>'
+            '<rect x="10" y="32" width="48" height="16" rx="3" fill="#090D16"/>'
+            '<text x="34" y="43" fill="#FEE440" font-size="9" font-weight="bold" text-anchor="middle">CAFE x' + str(businesses["coffee"]) + '</text>'
+            '</g>'
+        )
+
+    shop_svg = ""
+    if businesses["shop"] > 0:
+        shop_svg = (
+            '<g transform="translate(175, 78)">'
+            '<rect x="0" y="0" width="84" height="102" rx="8" fill="#1E293B" stroke="#00BBF9" stroke-width="2"/>'
+            '<rect x="12" y="14" width="22" height="16" rx="3" fill="#00F5D4" opacity="0.85"/>'
+            '<rect x="50" y="14" width="22" height="16" rx="3" fill="#00F5D4" opacity="0.85"/>'
+            '<rect x="12" y="40" width="22" height="16" rx="3" fill="#FEE440" opacity="0.85"/>'
+            '<rect x="50" y="40" width="22" height="16" rx="3" fill="#00F5D4" opacity="0.85"/>'
+            '<rect x="14" y="68" width="56" height="18" rx="4" fill="#00BBF9"/>'
+            '<text x="42" y="80" fill="#090D16" font-size="9" font-weight="bold" text-anchor="middle">E-COM x' + str(businesses["shop"]) + '</text>'
+            '</g>'
+        )
+
+    tower_svg = ""
+    if businesses["airbnb"] > 0:
+        tower_svg = (
+            '<g transform="translate(300, 32)">'
+            '<rect x="0" y="14" width="96" height="134" rx="10" fill="#311042" stroke="#F472B6" stroke-width="2.5"/>'
+            '<polygon points="48,0 16,14 80,14" fill="#FEE440"/>'
+            '<rect x="14" y="26" width="68" height="12" rx="3" fill="#00F5D4" opacity="0.9"/>'
+            '<rect x="14" y="46" width="68" height="12" rx="3" fill="#F472B6" opacity="0.9"/>'
+            '<rect x="14" y="66" width="68" height="12" rx="3" fill="#00F5D4" opacity="0.9"/>'
+            '<rect x="14" y="86" width="68" height="12" rx="3" fill="#FEE440" opacity="0.9"/>'
+            '<rect x="12" y="110" width="72" height="20" rx="5" fill="#FF2A85"/>'
+            '<text x="48" y="123" fill="#FFFFFF" font-size="9" font-weight="bold" text-anchor="middle">TOWER x' + str(businesses["airbnb"]) + '</text>'
+            '</g>'
+        )
+
+    weather_fx = ""
+    if economy == "⛈️ Suy thoái":
+        weather_fx = (
+            '<line x1="120" y1="20" x2="108" y2="55" stroke="#38BDF8" stroke-width="1.5" opacity="0.6"/>'
+            '<line x1="260" y1="15" x2="248" y2="50" stroke="#38BDF8" stroke-width="1.5" opacity="0.6"/>'
+            '<line x1="430" y1="25" x2="418" y2="60" stroke="#38BDF8" stroke-width="1.5" opacity="0.6"/>'
+            '<polygon points="480,18 468,42 478,42 465,68 492,38 480,38" fill="#FEE440"/>'
+        )
+    elif economy == "🚀 Bùng nổ":
+        weather_fx = (
+            '<circle cx="460" cy="42" r="18" fill="none" stroke="#FEE440" stroke-width="2" stroke-dasharray="4 4"/>'
+            '<circle cx="460" cy="42" r="6" fill="#FF2A85"/>'
+            '<circle cx="515" cy="58" r="12" fill="none" stroke="#00F5D4" stroke-width="2" stroke-dasharray="3 3"/>'
+        )
+    else:
+        weather_fx = '<circle cx="495" cy="42" r="16" fill="#FEE440" opacity="0.85"/>'
+
+    empty_hint = ""
+    if sum(businesses.values()) == 0:
+        empty_hint = '<text x="290" y="135" fill="#94A3B8" font-size="12" text-anchor="middle">🏙️ Khu đất trống — Vào [Khu Khởi Nghiệp] để xây đế chế của bạn!</text>'
+
+    svg_parts = [
+        '<svg viewBox="0 0 580 195" width="100%" style="border-radius: 18px; border: 1px solid rgba(255,255,255,0.15); box-shadow: 0 10px 30px rgba(0,0,0,0.5);">',
+        '<defs><linearGradient id="skyGrad" x1="0%" y1="0%" x2="0%" y2="100%">',
+        f'<stop offset="0%" stop-color="{c1}"/><stop offset="100%" stop-color="{c2}"/>',
+        '</linearGradient></defs>',
+        '<rect width="580" height="195" fill="url(#skyGrad)"/>',
+        '<circle cx="50" cy="30" r="1.5" fill="#FFF" opacity="0.7"/>',
+        '<circle cx="150" cy="22" r="2" fill="#FFF" opacity="0.8"/>',
+        '<circle cx="340" cy="28" r="1.5" fill="#FFF" opacity="0.6"/>',
+        weather_fx,
+        # Đ đường chân trời thành phố nền
+        '<rect x="20" y="110" width="35" height="70" fill="#0F172A" opacity="0.7"/>',
+        '<rect x="142" y="95" width="28" height="85" fill="#0F172A" opacity="0.7"/>',
+        '<rect x="266" y="105" width="28" height="75" fill="#0F172A" opacity="0.7"/>',
+        '<rect x="415" y="88" width="42" height="92" fill="#0F172A" opacity="0.7"/>',
+        '<rect x="465" y="115" width="38" height="65" fill="#0F172A" opacity="0.7"/>',
+        '<rect x="512" y="98" width="45" height="82" fill="#0F172A" opacity="0.7"/>',
+        coffee_svg,
+        shop_svg,
+        tower_svg,
+        empty_hint,
+        # Mặt đường Cyber
+        '<rect x="0" y="178" width="580" height="17" fill="#090D16"/>',
+        f'<line x1="0" y1="178" x2="580" y2="178" stroke="{accent}" stroke-width="2.5"/>',
+        # Badge trạng thái trên bầu trời
+        '<rect x="14" y="12" width="275" height="24" rx="8" fill="rgba(9,13,22,0.75)" stroke="' + accent + '" stroke-width="1"/>',
+        f'<text x="24" y="28" fill="{accent}" font-size="11" font-weight="bold">{status_label}</text>',
+        '</svg>'
+    ]
+    return "".join(svg_parts)
+
+# --- ĐỒ HỌA VECTOR: AVATAR NHÂN VẬT ĐỘNG ---
+def render_avatar_svg(stress, net_worth, cash):
+    if stress >= 80:
+        aura = "#FF2A85"
+        eyes = '<text x="32" y="54" fill="#FF2A85" font-size="13" font-weight="bold">X</text><text x="56" y="54" fill="#FF2A85" font-size="13" font-weight="bold">X</text>'
+        mouth = '<path d="M 38 72 Q 50 62 62 72" stroke="#FF2A85" stroke-width="3" fill="none"/>'
+        accessory = '<text x="72" y="34" font-size="16">💦</text>'
+        mood_tag = "QUÁ TẢI / SẮP BURNOUT"
+    elif net_worth >= 250_000_000:
+        aura = "#FEE440"
+        eyes = '<rect x="26" y="43" width="20" height="11" rx="3" fill="#090D16" stroke="#FEE440" stroke-width="1.5"/><rect x="54" y="43" width="20" height="11" rx="3" fill="#090D16" stroke="#FEE440" stroke-width="1.5"/><line x1="46" y1="48" x2="54" y2="48" stroke="#FEE440" stroke-width="2"/>'
+        mouth = '<path d="M 38 66 Q 50 77 62 66" stroke="#00F5D4" stroke-width="3" fill="none"/>'
+        accessory = '<polygon points="34,20 42,8 50,18 58,8 66,20" fill="#FEE440"/>'
+        mood_tag = "CHỦ TỊCH NGẦM • FLEXING"
+    elif cash < 3_000_000:
+        aura = "#FB923C"
+        eyes = '<circle cx="37" cy="49" r="4" fill="#F8FAFC"/><circle cx="63" cy="49" r="4" fill="#F8FAFC"/>'
+        mouth = '<path d="M 40 70 Q 50 64 60 70" stroke="#FB923C" stroke-width="3" fill="none"/>'
+        accessory = '<text x="70" y="35" font-size="15">💸</text>'
+        mood_tag = "HỆ CHÁY VÍ • CẦN CỨU TRỢ"
+    else:
+        aura = "#00F5D4"
+        eyes = '<circle cx="37" cy="49" r="4.5" fill="#00F5D4"/><circle cx="63" cy="49" r="4.5" fill="#00F5D4"/>'
+        mouth = '<path d="M 39 66 Q 50 75 61 66" stroke="#00F5D4" stroke-width="3" fill="none"/>'
+        accessory = '<path d="M 22 48 A 28 28 0 0 1 78 48" stroke="#9B5DE5" stroke-width="4" fill="none"/>'
+        mood_tag = "DÂN CHƠI HỆ TỈNH TÁO"
+
+    svg = "".join([
+        '<div style="text-align:center; background:#131B2E; border:1px solid ' + aura + '; border-radius:18px; padding:12px;">',
+        '<svg viewBox="0 0 100 95" width="95" height="90">',
+        f'<circle cx="50" cy="52" r="36" fill="#1E293B" stroke="{aura}" stroke-width="3"/>',
+        '<circle cx="50" cy="54" r="26" fill="#FDE68A"/>',
+        '<path d="M 24 46 Q 50 22 76 46 Q 72 28 50 28 Q 28 28 24 46" fill="#1E1B4B"/>',
+        eyes,
+        mouth,
+        accessory,
+        '</svg>',
+        f'<div style="font-family:JetBrains Mono,monospace; font-size:11px; font-weight:800; color:{aura}; margin-top:4px;">{mood_tag}</div>',
+        '</div>'
+    ])
+    return svg
+
+# --- DỮ LIỆU MÔ HÌNH KINH DOANH & BIẾN CỐ GEN Z ---
 BUSINESS_CATALOG = [
-    {"id": "coffee", "name": "☕ Xe Cà Phê Mang Đi", "cost": 30_000_000, "income": 4_200_000, "stress": 4, "desc": "Vốn nhỏ, thu hồi vốn nhanh sau ~7 tháng."},
-    {"id": "shop", "name": "📦 Shop Thương Mại Điện Tử", "cost": 75_000_000, "income": 11_500_000, "stress": 7, "desc": "Dòng tiền tốt nhưng cần theo dõi đơn hàng."},
-    {"id": "airbnb", "name": "🏢 Căn Hộ Cho Thuê (Sublease)", "cost": 160_000_000, "income": 25_000_000, "stress": 5, "desc": "Thu nhập thụ động lớn, giúp sớm đạt tự do tài chính."},
+    {"id": "coffee", "name": "☕ Xe Cà Phê Take-Away", "cost": 30_000_000, "income": 4_500_000, "stress": 4, "tag": "Khởi nghiệp Vốn Nhỏ", "desc": "Bán sáng trước cổng văn phòng, hoàn vốn cực nhanh."},
+    {"id": "shop", "name": "📦 Shop E-Com & Affiliate", "cost": 75_000_000, "income": 12_000_000, "stress": 7, "tag": "Bắt Trend Thời Đại", "desc": "Livestream chốt đơn tự động, dòng tiền tăng mạnh."},
+    {"id": "airbnb", "name": "🏢 Căn Hộ Studio Cho Thuê", "cost": 160_000_000, "income": 26_000_000, "stress": 5, "tag": "Trùm Dòng Tiền", "desc": "Thuê nguyên căn rồi cho thuê lại, tiền về đều mỗi tháng."},
 ]
 
 EVENTS_POOL = [
     {
-        "title": "📱 Cơn sốt điện thoại mới ra mắt",
-        "desc": "Hãng ra mắt mẫu máy mới cực đẹp. Cửa hàng mời chào mua trả góp 0% (phí chuyển đổi 2 triệu), tổng giá 28 triệu.",
+        "title": "📱 Cơn sốt iPhone Titan mới ra mắt",
+        "desc": "Cửa hàng tung deal trả góp 0% (phí chuyển đổi 2 triệu), tổng thiệt hại 28 triệu. Cả phòng làm việc ai cũng đã lên đời.",
         "options": [
-            {"label": "Mua luôn cho bằng bạn bè (-28tr, -15 Stress)", "cash": -28_000_000, "stress": -15, "iq": 0, "salary": 0},
-            {"label": "Bỏ qua, dùng tiếp máy cũ (+5 IQ, +5 Stress)", "cash": 0, "stress": 5, "iq": 5, "salary": 0},
+            {"label": "Chốt đơn flex cho bằng bạn bè (-28M, -15 Stress)", "cash": -28_000_000, "stress": -15, "iq": 0, "salary": 0},
+            {"label": "Giữ cái đầu lạnh, dùng tiếp máy cũ (+6 IQ, +5 Stress)", "cash": 0, "stress": 5, "iq": 6, "salary": 0},
         ]
     },
     {
-        "title": "🍻 Bạn thân rủ góp vốn mở quán nhậu",
-        "desc": "Bạn thân cấp 3 rủ góp 40 triệu mở quán bia vỉa hè, hứa hẹn 'lời gấp đôi sau 3 tháng'.",
+        "title": "🍻 Chiến hữu rủ góp vốn mở Pub Chill",
+        "desc": "Bạn thân rủ góp 40 triệu mở quán bia rooftop, cam kết 'x2 tài khoản sau 3 tháng, không ngon không lấy tiền'.",
         "options": [
-            {"label": "Góp vốn thử vận may (-40tr, hên xui nhận lại 0đ hoặc 80tr)", "special": "gamble_friend"},
-            {"label": "Từ chối khéo, giữ tiền đầu tư bài bản (+5 IQ)", "cash": 0, "stress": 0, "iq": 5, "salary": 0},
+            {"label": "All-in tình bạn! (-40M, 45% nhận lại 85M / 55% mất trắng)", "special": "gamble_friend"},
+            {"label": "Say No, giữ tiền đánh chứng chỉ quỹ (+6 IQ)", "cash": 0, "stress": 0, "iq": 6, "salary": 0},
         ]
     },
     {
-        "title": "💼 Sếp đề nghị nhận thêm dự án khó",
-        "desc": "Công ty có dự án gấp. Nếu nhận, bạn được thưởng nóng 15 triệu và tăng lương 2 triệu/tháng nhưng sẽ rất áp lực.",
+        "title": "💼 Sếp giao kèo dự án triệu đô",
+        "desc": "Công ty có dự án gấp. Nhận làm lead sẽ được thưởng nóng 15 triệu và tăng lương cứng 2.5 triệu/tháng, nhưng cày đêm hơi căng.",
         "options": [
-            {"label": "Nhận kèo! (+15tr, +2tr lương/tháng, +22 Stress)", "cash": 15_000_000, "stress": 22, "iq": 5, "salary": 2_000_000},
-            {"label": "Từ chối để giữ cân bằng cuộc sống (-10 Stress)", "cash": 0, "stress": -10, "iq": 0, "salary": 0},
+            {"label": "Nhận kèo cày cuốc! (+15M, +2.5M lương/tháng, +20 Stress)", "cash": 15_000_000, "stress": 20, "iq": 5, "salary": 2_500_000},
+            {"label": "Từ chối để bảo vệ sức khỏe tinh thần (-12 Stress)", "cash": 0, "stress": -12, "iq": 0, "salary": 0},
         ]
     },
     {
-        "title": "🚑 Xe máy hỏng nặng bất ngờ",
-        "desc": "Chiếc xe đi làm hàng ngày đột ngột hỏng động cơ giữa đường.",
+        "title": "🎓 Bootcamp Đầu Tư & Vĩ Mô Thực Chiến",
+        "desc": "Khóa học đọc vị dòng tiền cá mập và chu kỳ lãi suất (học phí 10 triệu).",
         "options": [
-            {"label": "Sửa dứt điểm tại hãng (-6tr, +5 Stress)", "cash": -6_000_000, "stress": 5, "iq": 0, "salary": 0},
-            {"label": "Sửa tạm giá rẻ (-2tr, nhưng tăng 12 Stress vì hay hỏng vặt)", "cash": -2_000_000, "stress": 12, "iq": 0, "salary": 0},
+            {"label": "Đầu tư vào não (-10M, +20 IQ, +1M lương/tháng)", "cash": -10_000_000, "stress": 4, "iq": 20, "salary": 1_000_000},
+            {"label": "Xem video miễn phí trên mạng (+5 IQ)", "cash": 0, "stress": 0, "iq": 5, "salary": 0},
         ]
     },
     {
-        "title": "🎓 Khóa học đầu tư chuyên sâu",
-        "desc": "Một chuyên gia tài chính uy tín mở khóa học phân tích chu kỳ vĩ mô thực chiến với học phí 10 triệu.",
+        "title": "🛵 Xe hỏng giữa trời mưa tầm tã",
+        "desc": "Chiếc xe đi làm bỗng dưng tắt máy giữa ngã tư giờ tan tầm.",
         "options": [
-            {"label": "Đóng tiền đi học (-10tr, +18 IQ, +1tr lương/tháng)", "cash": -10_000_000, "stress": 5, "iq": 18, "salary": 1_000_000},
-            {"label": "Tự đọc sách miễn phí (+4 IQ)", "cash": 0, "stress": 0, "iq": 4, "salary": 0},
+            {"label": "Vào hãng thay đồ zin (-6M, +4 Stress)", "cash": -6_000_000, "stress": 4, "iq": 0, "salary": 0},
+            {"label": "Sửa tạm tiệm vỉa hè (-2M, +14 Stress vì hay chết máy)", "cash": -2_000_000, "stress": 14, "iq": 0, "salary": 0},
         ]
     }
 ]
 
 ECONOMY_STATES = {
-    "🚀 Bùng nổ": {"gold": (-0.02, 0.04), "stock": (0.04, 0.14), "crypto": (0.08, 0.45)},
+    "🚀 Bùng nổ": {"gold": (-0.02, 0.04), "stock": (0.05, 0.15), "crypto": (0.10, 0.48)},
     "🌤️ Ổn định": {"gold": (0.00, 0.03), "stock": (0.01, 0.06), "crypto": (-0.12, 0.18)},
-    "🔥 Lạm phát": {"gold": (0.05, 0.13), "stock": (-0.06, 0.03), "crypto": (-0.20, 0.15)},
-    "⛈️ Suy thoái": {"gold": (0.03, 0.10), "stock": (-0.15, -0.03), "crypto": (-0.40, -0.05)},
+    "🔥 Lạm phát": {"gold": (0.06, 0.14), "stock": (-0.06, 0.03), "crypto": (-0.22, 0.15)},
+    "⛈️ Suy thoái": {"gold": (0.04, 0.11), "stock": (-0.16, -0.04), "crypto": (-0.42, -0.06)},
 }
 
-# --- KHỞI TẠO GAME ---
+# --- KHỞI TẠO & LOGIC GAME ---
 def generate_next_cycle_and_rumor(iq):
     next_eco = random.choice(list(ECONOMY_STATES.keys()))
-    accuracy = min(0.95, 0.50 + iq * 0.0045)
+    accuracy = min(0.95, 0.52 + iq * 0.0043)
     is_true = random.random() < accuracy
-
     displayed_eco = next_eco if is_true else random.choice([k for k in ECONOMY_STATES.keys() if k != next_eco])
-    rumor_texts = {
-        "🚀 Bùng nổ": "Giới phân tích rỉ tai nhau: Dòng tiền giá rẻ sắp đổ mạnh vào Cổ phiếu và Crypto tháng tới!",
-        "🌤️ Ổn định": "Chuyên gia nhận định: Thị trường tháng tới khá êm đềm, chưa có sóng lớn.",
-        "🔥 Lạm phát": "Tin nóng: Giá xăng dầu và thực phẩm tăng mạnh, nhiều người đang đổ xô đi mua Vàng trú ẩn!",
-        "⛈️ Suy thoái": "Cảnh báo đỏ: Doanh nghiệp cắt giảm nhân sự, chứng khoán và tiền số có nguy cơ lao dốc!",
+
+    rumors = {
+        "🚀 Bùng nổ": "Tín hiệu vũ trụ: Cá mập đang gom mạnh Quỹ VN30 và Crypto, sóng tăng trưởng sắp nổ!",
+        "🌤️ Ổn định": "Bản tin vĩ mô: Dòng tiền đi ngang, thị trường tích lũy êm đềm chưa có biến động sốc.",
+        "🔥 Lạm phát": "Báo động đỏ: Giá cả leo thang phi mã, giới đầu tư đang trú ẩn ồ ạt vào Vàng!",
+        "⛈️ Suy thoái": "Tin mật hành lang: Thanh khoản thắt chặt, tài sản rủi ro có nguy cơ sập hầm tháng tới!",
     }
-    return next_eco, rumor_texts[displayed_eco], int(accuracy * 100)
+    return next_eco, rumors[displayed_eco], int(accuracy * 100)
 
 def init_game():
     st.session_state.month = 1
@@ -139,17 +392,18 @@ def init_game():
     st.session_state.stress = 20
     st.session_state.iq = 15
     st.session_state.economy = "🌤️ Ổn định"
+    st.session_state.survived_recession = False
 
     st.session_state.assets = {
-        "gold": {"name": "🥇 Vàng SJC", "price": 8_000_000, "units": 0.0, "cost_basis": 0.0, "last_chg": 0.0},
-        "stock": {"name": "📈 Quỹ VN30", "price": 1_000_000, "units": 0.0, "cost_basis": 0.0, "last_chg": 0.0},
-        "crypto": {"name": "🪙 Crypto / Meme", "price": 5_000_000, "units": 0.0, "cost_basis": 0.0, "last_chg": 0.0},
+        "gold": {"name": "🥇 Vàng Miếng 9999", "price": 8_000_000, "units": 0.0, "cost_basis": 0.0, "last_chg": 0.0, "risk": "Thấp • Trú ẩn lạm phát"},
+        "stock": {"name": "📈 Quỹ ETF VN30", "price": 1_000_000, "units": 0.0, "cost_basis": 0.0, "last_chg": 0.0, "risk": "Trung bình • Tăng trưởng đều"},
+        "crypto": {"name": "🪙 Altcoin / Meme", "price": 5_000_000, "units": 0.0, "cost_basis": 0.0, "last_chg": 0.0, "risk": "Siêu cao • Dễ x2 hoặc chia đôi"},
     }
     st.session_state.businesses = {"coffee": 0, "shop": 0, "airbnb": 0}
     st.session_state.current_event = None
     st.session_state.game_over = False
     st.session_state.end_reason = ""
-    st.session_state.logs = ["🎉 Chào mừng đến với FIN-SURVIVE! Bạn có 50 triệu vốn khởi điểm và 36 tháng để bứt phá."]
+    st.session_state.logs = ["🌃 Chào mừng cư dân mới đến FIN-CITY 2077! Vốn khởi điểm: 50M."]
 
     next_eco, rumor, acc = generate_next_cycle_and_rumor(st.session_state.iq)
     st.session_state.next_economy = next_eco
@@ -158,28 +412,41 @@ def init_game():
 
     st.session_state.history = [{
         "Tháng": 1,
-        "Tổng tài sản (tr)": 50.0,
-        "Tiền mặt & Tiết kiệm (tr)": 50.0,
-        "Đầu tư & Kinh doanh (tr)": 0.0
+        "Tổng tài sản (M)": 50.0,
+        "Tiền mặt & Tiết kiệm (M)": 50.0,
+        "Đầu tư & Kinh doanh (M)": 0.0
     }]
 
 if "month" not in st.session_state:
     init_game()
 
-# --- TÍNH TOÁN CHỈ SỐ TỔNG ---
 def calc_metrics():
     inv_val = sum(a["units"] * a["price"] for a in st.session_state.assets.values())
-    biz_val = sum(st.session_state.businesses[b["id"]] * b["cost"] * 0.8 for b in BUSINESS_CATALOG)
+    biz_val = sum(st.session_state.businesses[b["id"]] * b["cost"] * 0.85 for b in BUSINESS_CATALOG)
     passive_income = sum(st.session_state.businesses[b["id"]] * b["income"] for b in BUSINESS_CATALOG) + (st.session_state.savings * 0.005)
     net_worth = st.session_state.cash + st.session_state.savings + inv_val + biz_val
     return net_worth, inv_val, biz_val, passive_income
 
-# --- XỬ LÝ QUA THÁNG MỚI ---
+def get_unlocked_badges(net_worth, passive_income):
+    badges = [
+        ("☕ Chủ Tịch Xe Đẩy", st.session_state.businesses["coffee"] >= 1),
+        ("📦 Trùm Chốt Đơn", st.session_state.businesses["shop"] >= 1),
+        ("💎 Diamond Hands", st.session_state.survived_recession),
+        ("🧠 Não To Hệ Chiến", st.session_state.iq >= 60),
+        ("👑 Tự Do Tài Chính", passive_income >= st.session_state.expenses),
+        ("🚀 Triệu Phú FIN-CITY", net_worth >= 300_000_000),
+    ]
+    return badges
+
 def advance_month():
-    # 1. Cập nhật chu kỳ kinh tế & giá tài sản
+    prev_eco = st.session_state.economy
     eco = st.session_state.next_economy
     st.session_state.economy = eco
     ranges = ECONOMY_STATES[eco]
+
+    inv_before = sum(a["units"] * a["price"] for a in st.session_state.assets.values())
+    if prev_eco == "⛈️ Suy thoái" and inv_before > 0:
+        st.session_state.survived_recession = True
 
     for key, asset in st.session_state.assets.items():
         low, high = ranges[key]
@@ -187,70 +454,58 @@ def advance_month():
         asset["price"] = max(100_000, asset["price"] * (1 + pct))
         asset["last_chg"] = pct * 100
 
-    # 2. Tính dòng tiền tháng mới
-    interest = st.session_state.savings * 0.005  # 6%/năm
+    interest = st.session_state.savings * 0.005
     st.session_state.savings += interest
 
     biz_income = sum(st.session_state.businesses[b["id"]] * b["income"] for b in BUSINESS_CATALOG)
     biz_stress = sum(st.session_state.businesses[b["id"]] * b["stress"] for b in BUSINESS_CATALOG)
 
-    # Lạm phát làm tăng chi phí sinh hoạt tạm thời
     living_cost = st.session_state.expenses * (1.15 if eco == "🔥 Lạm phát" else 1.0)
     net_cashflow = st.session_state.salary + biz_income - living_cost
     st.session_state.cash += net_cashflow
 
-    # 3. Tính Stress (nắm giữ Crypto nhiều làm tăng Stress)
-    crypto_val = st.session_state.assets["crypto"]["units"] * st.session_state.assets["crypto"]["price"]
     net_worth, inv_val, biz_val, passive_income = calc_metrics()
+    crypto_val = st.session_state.assets["crypto"]["units"] * st.session_state.assets["crypto"]["price"]
     crypto_ratio = (crypto_val / net_worth) if net_worth > 0 else 0
     crypto_stress = 12 if crypto_ratio > 0.35 else (5 if crypto_ratio > 0.1 else 0)
 
     st.session_state.stress = max(0, min(100, st.session_state.stress + biz_stress + crypto_stress - 3))
+    st.session_state.logs.insert(0, f"📅 Tháng {st.session_state.month + 1} [{eco}]: Dòng tiền ròng {fmt_vnd(net_cashflow)} | Lãi tiết kiệm +{fmt_vnd(interest)}")
 
-    st.session_state.logs.insert(
-        0,
-        f"📅 Tháng {st.session_state.month + 1} ({eco}): Thu nhập ròng {fmt_vnd(net_cashflow)} | Lãi tiết kiệm +{fmt_vnd(interest)}"
-    )
-
-    # 4. Kiểm tra Burnout (Stress = 100)
     if st.session_state.stress >= 100:
         st.session_state.cash -= 15_000_000
-        st.session_state.stress = 50
-        st.session_state.logs.insert(0, "🏥 CẢNH BÁO: Bạn bị kiệt sức (Stress 100%), phải nghỉ dưỡng & viện phí mất 15 triệu!")
+        st.session_state.stress = 45
+        st.session_state.logs.insert(0, "🏥 BURNOUT! Stress chạm 100%, bạn phải nhập viện hồi sức mất 15M!")
 
-    # 5. Xử lý âm tiền mặt (tự động rút tiết kiệm -> bán tháo)
     if st.session_state.cash < 0:
         deficit = -st.session_state.cash
         if st.session_state.savings >= deficit:
             st.session_state.savings -= deficit
             st.session_state.cash = 0
-            st.session_state.logs.insert(0, f"⚠️ Hụt tiền mặt! Hệ thống tự rút {fmt_vnd(deficit)} từ quỹ tiết kiệm.")
+            st.session_state.logs.insert(0, f"⚠️ Hụt tiền mặt! Tự động rút {fmt_vnd(deficit)} từ Quỹ Dự Phòng.")
         else:
             st.session_state.cash += st.session_state.savings
             st.session_state.savings = 0
-            # Bán tháo tài sản nếu vẫn âm
             for key, asset in st.session_state.assets.items():
                 if st.session_state.cash >= 0:
                     break
                 val = asset["units"] * asset["price"]
                 if val > 0:
-                    st.session_state.cash += val * 0.95  # Phí bán tháo 5%
+                    st.session_state.cash += val * 0.95
                     asset["units"] = 0.0
                     asset["cost_basis"] = 0.0
-                    st.session_state.logs.insert(0, f"🚨 BÁN THÁO {asset['name']} (chịu phạt 5%) để trả nợ sinh hoạt!")
+                    st.session_state.logs.insert(0, f"🚨 BÁN THÁO {asset['name']} (phí phạt 5%) để trả chi phí sinh hoạt!")
 
-    # 6. Chuyển tháng & lưu lịch sử
     st.session_state.month += 1
     net_worth, inv_val, biz_val, passive_income = calc_metrics()
 
     st.session_state.history.append({
         "Tháng": st.session_state.month,
-        "Tổng tài sản (tr)": round(net_worth / 1_000_000, 2),
-        "Tiền mặt & Tiết kiệm (tr)": round((st.session_state.cash + st.session_state.savings) / 1_000_000, 2),
-        "Đầu tư & Kinh doanh (tr)": round((inv_val + biz_val) / 1_000_000, 2),
+        "Tổng tài sản (M)": round(net_worth / 1_000_000, 2),
+        "Tiền mặt & Tiết kiệm (M)": round((st.session_state.cash + st.session_state.savings) / 1_000_000, 2),
+        "Đầu tư & Kinh doanh (M)": round((inv_val + biz_val) / 1_000_000, 2),
     })
 
-    # 7. Kiểm tra điều kiện kết thúc game
     if st.session_state.cash < 0 or net_worth <= 0:
         st.session_state.game_over = True
         st.session_state.end_reason = "bankrupt"
@@ -260,186 +515,219 @@ def advance_month():
         st.session_state.end_reason = "completed"
         return
 
-    # 8. Sinh tin đồn cho tháng kế tiếp & xác suất xảy ra biến cố (40%)
     next_eco, rumor, acc = generate_next_cycle_and_rumor(st.session_state.iq)
     st.session_state.next_economy = next_eco
     st.session_state.rumor = rumor
     st.session_state.rumor_acc = acc
 
-    if random.random() < 0.40:
+    if random.random() < 0.45:
         st.session_state.current_event = random.choice(EVENTS_POOL)
 
-# --- GIAO DIỆN SIDEBAR ---
+# --- BĂNG CHẠY THỜI SỰ VŨ TRỤ ---
 net_worth, inv_val, biz_val, passive_income = calc_metrics()
+ticker_text = (
+    f"📡 LIVE FIN-CITY NEWS • THÁNG {st.session_state.month}/36 • "
+    f"CHU KỲ: {st.session_state.economy} • "
+    f"TIN HÀNH LANG (ĐỘ CHÍNH XÁC {st.session_state.rumor_acc}%): {st.session_state.rumor} • "
+    f"TỰ DO TÀI CHÍNH: {min(100, int((passive_income / st.session_state.expenses) * 100))}% • "
+    f"LƯU Ý: ĐỪNG ĐỂ STRESS CHẠM 100%!"
+)
+st.markdown(f'<div class="ticker-wrap"><div class="ticker-move">{ticker_text}</div></div>', unsafe_allow_html=True)
 
-with st.sidebar:
-    st.title("💸 FIN-SURVIVE")
-    st.caption("Mô phỏng 36 tháng Đầu tư & Khởi nghiệp")
-    st.divider()
-
-    st.subheader(f"⏳ Tháng {st.session_state.month} / {st.session_state.max_months}")
-    st.progress(st.session_state.month / st.session_state.max_months)
-
-    st.markdown(f"**Kinh tế hiện tại:** `{st.session_state.economy}`")
-    st.markdown(f"**Lương tháng:** `{fmt_vnd(st.session_state.salary)}`")
-    st.markdown(f"**Chi tiêu tháng:** `{fmt_vnd(st.session_state.expenses)}`")
-    st.markdown(f"**Thu nhập thụ động:** `{fmt_vnd(passive_income)}/tháng`")
-
-    st.divider()
-    st.write(f"🧠 **IQ Tài chính:** {st.session_state.iq}/100")
-    st.progress(st.session_state.iq / 100)
-
-    stress_color = "🟢" if st.session_state.stress < 50 else ("🟡" if st.session_state.stress < 80 else "🔴")
-    st.write(f"{stress_color} **Chỉ số Stress:** {st.session_state.stress}/100")
-    st.progress(st.session_state.stress / 100)
-
-    st.divider()
-    st.subheader("🎯 Mục tiêu Tự Do Tài Chính")
-    freedom_pct = min(100, int((passive_income / st.session_state.expenses) * 100))
-    st.caption(f"Thu nhập thụ động phủ {freedom_pct}% chi phí sống")
-    st.progress(freedom_pct / 100)
-
-    st.divider()
-    if st.button("🔄 Chơi lại từ đầu", use_container_width=True):
-        init_game()
-        st.rerun()
-
-# --- MÀN HÌNH TỔNG KẾT KHI KẾT THÚC GAME ---
+# --- MÀN HÌNH TỔNG KẾT: THẺ CĂN CƯỚC CƯ DÂN FIN-CITY ---
 if st.session_state.game_over:
-    st.balloons() if st.session_state.end_reason == "completed" else None
-    st.title("🏆 BÁO CÁO TỔNG KẾT TÀI CHÍNH")
+    if st.session_state.end_reason == "completed":
+        st.balloons()
 
     if st.session_state.end_reason == "bankrupt":
-        title = "💥 Chiến Binh Phá Sản"
-        advice = "Bạn đã hết sạch tiền mặt và tài sản trước biến cố. Bài học: Luôn giữ Quỹ dự phòng (Tiết kiệm) ít nhất 3-6 tháng chi tiêu trước khi đầu tư mạo hiểm!"
+        rank_title = "💥 TÂN BINH CHÁY TÚI"
+        rank_color = "#FF2A85"
+        summary = "Bạn đã hết sạch thanh khoản giữa cơn bão thị trường. Bài học xương máu: Luôn thủ sẵn Quỹ Dự Phòng 3-6 tháng chi tiêu trước khi xuống tiền!"
     elif passive_income >= st.session_state.expenses and net_worth >= 350_000_000:
-        title = "👑 Ông Hoàng Tự Do Tài Chính"
-        advice = "Xuất sắc! Thu nhập thụ động của bạn đã vượt qua chi phí sống. Bạn làm chủ cả dòng tiền lẫn tâm lý đầu tư."
-    elif net_worth >= 250_000_000:
-        title = "🦁 Chiến Thần Lãi Kép"
-        advice = "Tài sản tăng trưởng cực tốt! Nếu bạn xây thêm mô hình kinh doanh tạo dòng tiền thụ động, bạn sẽ đạt tự do tài chính sớm hơn nữa."
+        rank_title = "👑 TÀI PHIỆT FIN-CITY 2077"
+        rank_color = "#FEE440"
+        summary = "Đỉnh nóc kịch trần! Thu nhập thụ động đã gánh toàn bộ chi phí sống. Bạn chính thức nghỉ hưu sớm và làm chủ cuộc chơi!"
+    elif net_worth >= 220_000_000:
+        rank_title = "🦁 CHIẾN THẦN LÃI KÉP"
+        rank_color = "#00F5D4"
+        summary = "Tài sản nhân lên cực ấn tượng! Lần tới hãy mở thêm các cơ sở kinh doanh để đẩy thu nhập thụ động vượt chi tiêu nhé."
     else:
-        title = "🛡️ Người Sống Sót An Toàn"
-        advice = "Bạn đã vượt qua 36 tháng an toàn mà không phá sản, nhưng vẫn hơi dè dặt với các kênh tăng trưởng. Hãy thử tận dụng chu kỳ kinh tế mạnh tay hơn ở lượt sau!"
+        rank_title = "🛡️ NGƯỜI SỐNG SÓT HỆ AN TOÀN"
+        rank_color = "#00BBF9"
+        summary = "Bạn đã vượt qua 36 tháng mà không bị thị trường quật ngã, nhưng vẫn hơi rén trước các cơ hội lớn. Thử chơi lại với chiến thuật táo bạo hơn!"
 
-    with st.container(border=True):
-        st.markdown(f"<div class='badge-title'>{title}</div>", unsafe_allow_html=True)
-        st.write(advice)
-        c1, c2, c3, c4 = st.columns(4)
-        c1.metric("Tổng tài sản cuối kỳ", fmt_tr(net_worth))
-        c2.metric("Tăng trưởng vốn", f"{((net_worth - 50_000_000)/50_000_000)*100:+.1f}%")
-        c3.metric("Thu nhập thụ động", f"{fmt_tr(passive_income)}/tháng")
-        c4.metric("IQ Tài chính đạt được", f"{st.session_state.iq}/100")
+    badges = get_unlocked_badges(net_worth, passive_income)
+    badges_html = "".join([
+        f'<span class="badge-chip">{b[0]}</span>' if b[1] else f'<span class="badge-locked">🔒 {b[0]}</span>'
+        for b in badges
+    ])
+
+    passport_html = "".join([
+        f'<div style="background: linear-gradient(135deg, #131B2E 0%, #1E1B4B 100%); border: 2px solid {rank_color}; border-radius: 24px; padding: 26px; box-shadow: 0 0 35px rgba(0, 245, 212, 0.2); margin-bottom: 20px;">',
+        '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap;">',
+        f'<div><div style="color:#94A3B8; font-size:12px; letter-spacing:2px;">FIN-CITY CITIZEN PASSPORT • CHỤP MÀN HÌNH ĐỂ FLEX</div>',
+        f'<div style="font-size:30px; font-weight:800; color:{rank_color}; margin:6px 0;">{rank_title}</div>',
+        f'<div style="color:#E2E8F0; max-width:680px; font-size:15px;">{summary}</div></div>',
+        '</div>',
+        '<hr style="border-color: rgba(255,255,255,0.1); margin: 16px 0;">',
+        f'<div><b style="color:#94A3B8; font-size:13px;">HUY HIỆU ĐÃ MỞ KHÓA:</b><br>{badges_html}</div>',
+        '</div>'
+    ])
+    st.markdown(passport_html, unsafe_allow_html=True)
+
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("💎 Tổng Tài Sản", fmt_tr(net_worth))
+    c2.metric("📈 Tăng Trưởng Vốn", f"{((net_worth - 50_000_000)/50_000_000)*100:+.1f}%")
+    c3.metric("💸 Thu Nhập Thụ Động", f"{fmt_tr(passive_income)}/tháng")
+    c4.metric("🧠 IQ Tài Chính", f"{st.session_state.iq}/100")
 
     df_hist = pd.DataFrame(st.session_state.history)
     fig = go.Figure()
-    fig.add_trace(go.Scatter(x=df_hist["Tháng"], y=df_hist["Tổng tài sản (tr)"], mode="lines+markers", name="Tổng tài sản (triệu đ)", fill="tozeroy", line=dict(color="#0f766e", width=3)))
-    fig.update_layout(title="Hành trình tài sản qua 36 tháng", xaxis_title="Tháng", yaxis_title="Triệu VNĐ", height=380)
+    fig.add_trace(go.Scatter(x=df_hist["Tháng"], y=df_hist["Tổng tài sản (M)"], mode="lines+markers", name="Tổng tài sản (M)", fill="tozeroy", line=dict(color="#00F5D4", width=3)))
+    fig.update_layout(
+        title="Biểu đồ Tăng Trưởng Tài Sản 36 Tháng",
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(19,27,46,0.6)",
+        font=dict(color="#F8FAFC"),
+        height=360
+    )
     st.plotly_chart(fig, use_container_width=True)
 
-    if st.button("🚀 Chơi lượt mới với chiến lược khác", type="primary", use_container_width=True):
+    if st.button("🚀 CHƠI LƯỢT MỚI & THỬ CHIẾN THUẬT KHÁC", type="primary", use_container_width=True):
         init_game()
         st.rerun()
     st.stop()
 
-# --- GIAO DIỆN CHÍNH KHI ĐANG CHƠI ---
-col_top1, col_top2, col_top3, col_top4 = st.columns(4)
-col_top1.metric("💎 Tổng Tài Sản (Net Worth)", fmt_tr(net_worth))
-col_top2.metric("💵 Tiền Mặt Khả Dụng", fmt_tr(st.session_state.cash))
-col_top3.metric("🏦 Quỹ Tiết Kiệm (6%/năm)", fmt_tr(st.session_state.savings))
-col_top4.metric("📈 Giá Trị Đầu Tư & KD", fmt_tr(inv_val + biz_val))
+# --- HUD TRUNG TÂM: THẾ GIỚI THÀNH PHỐ + AVATAR + CHỈ SỐ ---
+col_world, col_hud = st.columns([1.45, 1])
 
-# Hiển thị Tin đồn thị trường
+with col_world:
+    st.markdown(render_city_svg(st.session_state.economy, st.session_state.businesses, net_worth), unsafe_allow_html=True)
+
+with col_hud:
+    h_left, h_right = st.columns([1, 1.35])
+    with h_left:
+        st.markdown(render_avatar_svg(st.session_state.stress, net_worth, st.session_state.cash), unsafe_allow_html=True)
+        if st.button("🔄 Reset Game", use_container_width=True):
+            init_game()
+            st.rerun()
+    with h_right:
+        st.markdown(f"**⏳ Thời gian:** `Tháng {st.session_state.month} / {st.session_state.max_months}`")
+        st.progress(st.session_state.month / st.session_state.max_months)
+
+        freedom_pct = min(100, int((passive_income / st.session_state.expenses) * 100))
+        st.markdown(f"**🎯 Tự Do Tài Chính:** `{freedom_pct}%` ({fmt_tr(passive_income)}/{fmt_tr(st.session_state.expenses)})")
+        st.progress(freedom_pct / 100)
+
+        st.markdown(f"**🧠 IQ Tài chính:** `{st.session_state.iq}/100` | **😓 Stress:** `{st.session_state.stress}/100`")
+        st.progress(st.session_state.stress / 100)
+
+# --- 4 CHỈ SỐ TÀI CHÍNH CHÍNH ---
+m1, m2, m3, m4 = st.columns(4)
+m1.metric("💎 Tổng Tài Sản", fmt_tr(net_worth))
+m2.metric("💵 Tiền Mặt Sẵn Sàng", fmt_tr(st.session_state.cash))
+m3.metric("🏦 Quỹ Dự Phòng (6%/năm)", fmt_tr(st.session_state.savings))
+m4.metric("🚀 Danh Mục Đầu Tư & KD", fmt_tr(inv_val + biz_val))
+
+# --- HỘP TIN HÀNH LANG & NÚT QUA THÁNG / XỬ LÝ BIẾN CỐ ---
 st.markdown(
-    f"<div class='rumor-box'>🔮 <b>Tin hành lang tháng tới</b> (Độ tin cậy theo IQ của bạn: <b>{st.session_state.rumor_acc}%</b>):<br>{st.session_state.rumor}</div>",
+    f'<div class="rumor-card">🔮 <b>Tín hiệu Vũ trụ tháng tới</b> (Độ uy tín theo IQ: <b>{st.session_state.rumor_acc}%</b>): {st.session_state.rumor}</div>',
     unsafe_allow_html=True
 )
 
-# Hiển thị Biến cố (nếu có) — Phải xử lý trước khi qua tháng
 if st.session_state.current_event is not None:
     ev = st.session_state.current_event
-    st.markdown(f"<div class='event-box'><h4>⚡ BIẾN CỐ BẤT NGỜ: {ev['title']}</h4><p>{ev['desc']}</p></div>", unsafe_allow_html=True)
+    st.markdown(f'<div class="event-card"><h4>⚡ BIẾN CỐ ĐỘT XUẤT: {ev["title"]}</h4><p style="margin:0;">{ev["desc"]}</p></div>', unsafe_allow_html=True)
     ev_cols = st.columns(len(ev["options"]))
     for idx, opt in enumerate(ev["options"]):
         if ev_cols[idx].button(opt["label"], key=f"ev_{idx}", use_container_width=True, type="primary" if idx == 0 else "secondary"):
             if opt.get("special") == "gamble_friend":
                 st.session_state.cash -= 40_000_000
                 if random.random() < 0.45:
-                    st.session_state.cash += 80_000_000
-                    st.session_state.logs.insert(0, "🎉 Quán nhậu đông khách! Bạn thu về 80 triệu (lời 40 triệu).")
+                    st.session_state.cash += 85_000_000
+                    st.session_state.logs.insert(0, "🎉 Pub chill đông nghẹt khách! Bạn thu về 85M (lãi ròng 45M).")
                 else:
-                    st.session_state.logs.insert(0, "💀 Quán nhậu ế ẩm phải đóng cửa! Bạn mất trắng 40 triệu góp vốn.")
+                    st.session_state.logs.insert(0, "💀 Quán vắng khách phải sang nhượng gấp! Bạn bay màu 40M.")
             else:
                 st.session_state.cash += opt["cash"]
                 st.session_state.stress = max(0, min(100, st.session_state.stress + opt["stress"]))
                 st.session_state.iq = min(100, st.session_state.iq + opt["iq"])
                 st.session_state.salary += opt["salary"]
-                st.session_state.logs.insert(0, f"⚡ Đã xử lý biến cố: {ev['title']}")
+                st.session_state.logs.insert(0, f"⚡ Đã chốt phương án: {ev['title']}")
             st.session_state.current_event = None
             st.rerun()
 else:
-    if st.button("⏭️ KẾT THÚC THÁNG & NHẬN LƯƠNG", type="primary", use_container_width=True):
+    if st.button(f"⏭️ QUA THÁNG {st.session_state.month + 1} (NHẬN LƯƠNG +{fmt_tr(st.session_state.salary)} & DÒNG TIỀN)", type="primary", use_container_width=True):
         advance_month()
         st.rerun()
 
-# --- CÁC TAB HÀNH ĐỘNG ---
-tab1, tab2, tab3, tab4 = st.tabs(["📊 Thị Trường Đầu Tư", "🏪 Khởi Nghiệp (Dòng Tiền)", "🧘 Nâng Cấp Bản Thân", "📈 Biểu Đồ & Nhật Ký"])
+# --- BẢN ĐỒ ĐIỀU HƯỚNG CÁC KHU VỰC TRONG THẾ GIỚI ---
+district = st.radio(
+    "Chọn khu vực khám phá:",
+    [
+        "📈 Sàn Giao Dịch Neon",
+        "🏗️ Khu Khởi Nghiệp",
+        "🧘 Học Viện & Chữa Lành",
+        "🏆 Thành Tựu & Biểu Đồ"
+    ],
+    horizontal=True,
+    label_visibility="collapsed"
+)
 
-with tab1:
-    # Khu vực Tiết kiệm
+if district == "📈 Sàn Giao Dịch Neon":
     with st.container(border=True):
-        st.subheader("🏦 Quỹ Dự Phòng / Tiết Kiệm (Lãi 0.5%/tháng, 0 Stress)")
+        st.subheader("🏦 Két Sắt Dự Phòng (Lãi 0.5%/tháng • An toàn tuyệt đối)")
         sc1, sc2, sc3, sc4 = st.columns([2, 1, 1, 1])
         sav_amt = sc1.number_input("Số tiền gửi / rút (VNĐ)", min_value=0, value=5_000_000, step=1_000_000, key="sav_input")
-        if sc2.button("Gửi tiết kiệm", use_container_width=True):
+        if sc2.button("📥 Nạp Két", use_container_width=True):
             if sav_amt <= st.session_state.cash:
                 st.session_state.cash -= sav_amt
                 st.session_state.savings += sav_amt
                 st.rerun()
             else:
-                st.warning("Không đủ tiền mặt!")
-        if sc3.button("Rút tiết kiệm", use_container_width=True):
+                st.toast("❌ Không đủ tiền mặt!", icon="⚠️")
+        if sc3.button("📤 Rút Két", use_container_width=True):
             if sav_amt <= st.session_state.savings:
                 st.session_state.savings -= sav_amt
                 st.session_state.cash += sav_amt
                 st.rerun()
             else:
-                st.warning("Số dư tiết kiệm không đủ!")
-        if sc4.button("Rút toàn bộ", use_container_width=True):
+                st.toast("❌ Số dư két không đủ!", icon="⚠️")
+        if sc4.button("💥 Rút Hết", use_container_width=True):
             st.session_state.cash += st.session_state.savings
             st.session_state.savings = 0
             st.rerun()
 
-    # Khu vực 3 tài sản biến động
     cols = st.columns(3)
     for idx, (key, asset) in enumerate(st.session_state.assets.items()):
         with cols[idx]:
             with st.container(border=True):
                 st.subheader(asset["name"])
+                st.caption(f"⚡ {asset['risk']}")
                 st.metric(
-                    "Giá hiện tại",
+                    "Thị giá hiện tại",
                     fmt_vnd(asset["price"]),
-                    delta=f"{asset['last_chg']:+.1f}% tháng trước" if st.session_state.month > 1 else None
+                    delta=f"{asset['last_chg']:+.1f}% tháng qua" if st.session_state.month > 1 else None
                 )
                 cur_val = asset["units"] * asset["price"]
                 pnl = cur_val - asset["cost_basis"]
-                st.write(f"Đang giữ: **{fmt_vnd(cur_val)}**")
+                st.write(f"Đang nắm giữ: **{fmt_vnd(cur_val)}**")
                 if asset["cost_basis"] > 0:
-                    st.caption(f"Lời/Lỗ tạm tính: **{pnl:+,.0f} đ** ({(pnl/asset['cost_basis'])*100:+.1f}%)")
+                    st.caption(f"Tạm tính: **{pnl:+,.0f} đ** ({(pnl/asset['cost_basis'])*100:+.1f}%)")
                 else:
-                    st.caption("Chưa sở hữu tài sản này")
+                    st.caption("Chưa vào lệnh mã này")
 
-                trade_amt = st.number_input("Số tiền giao dịch", min_value=0, value=10_000_000, step=2_000_000, key=f"amt_{key}")
+                trade_amt = st.number_input("Vốn vào/ra (VNĐ)", min_value=0, value=10_000_000, step=2_000_000, key=f"amt_{key}")
                 b1, b2, b3 = st.columns(3)
-                if b1.button("Mua", key=f"buy_{key}", use_container_width=True, type="primary"):
+                if b1.button("🟢 Mua", key=f"buy_{key}", use_container_width=True, type="primary"):
                     if trade_amt > 0 and trade_amt <= st.session_state.cash:
                         asset["units"] += trade_amt / asset["price"]
                         asset["cost_basis"] += trade_amt
                         st.session_state.cash -= trade_amt
                         st.rerun()
                     else:
-                        st.toast("❌ Tiền mặt không đủ!", icon="⚠️")
-                if b2.button("Bán", key=f"sell_{key}", use_container_width=True):
+                        st.toast("❌ Ví tiền mặt không đủ!", icon="⚠️")
+                if b2.button("🔴 Bán", key=f"sell_{key}", use_container_width=True):
                     if trade_amt > 0 and cur_val >= trade_amt:
                         ratio = trade_amt / cur_val
                         asset["units"] *= (1 - ratio)
@@ -447,75 +735,88 @@ with tab1:
                         st.session_state.cash += trade_amt
                         st.rerun()
                     else:
-                        st.toast("❌ Giá trị đang giữ không đủ!", icon="⚠️")
-                if b3.button("Bán hết", key=f"sellall_{key}", use_container_width=True):
+                        st.toast("❌ Không đủ tài sản để bán!", icon="⚠️")
+                if b3.button("⚡ Chốt Hết", key=f"sellall_{key}", use_container_width=True):
                     if cur_val > 0:
                         st.session_state.cash += cur_val
                         asset["units"] = 0.0
                         asset["cost_basis"] = 0.0
                         st.rerun()
 
-with tab2:
-    st.info("💡 Các mô hình kinh doanh giúp tạo **thu nhập thụ động hàng tháng**, giúp bạn sớm đạt Tự Do Tài Chính ngay cả khi thị trường chứng khoán sập.")
+elif district == "🏗️ Khu Khởi Nghiệp":
+    st.info("🏙️ Mỗi cơ sở bạn xây dựng sẽ **hiển thị trực tiếp trên bản đồ thành phố** phía trên và bơm dòng tiền thụ động mỗi tháng!")
     b_cols = st.columns(3)
     for idx, biz in enumerate(BUSINESS_CATALOG):
         with b_cols[idx]:
             with st.container(border=True):
                 owned = st.session_state.businesses[biz["id"]]
+                st.caption(f"🏷️ {biz['tag']}")
                 st.subheader(biz["name"])
-                st.caption(biz["desc"])
-                st.write(f"💰 Vốn mở: **{fmt_vnd(biz['cost'])}**")
-                st.write(f"💵 Dòng tiền: **+{fmt_vnd(biz['income'])}/tháng**")
-                st.write(f"😓 Áp lực quản lý: **+{biz['stress']} Stress/tháng**")
-                st.write(f"📦 Đang sở hữu: **{owned}** cơ sở")
-                if st.button(f"Mở mới ({fmt_tr(biz['cost'])})", key=f"open_{biz['id']}", use_container_width=True, type="primary"):
+                st.write(biz["desc"])
+                st.markdown(f"- 💰 Vốn xây dựng: **{fmt_vnd(biz['cost'])}**\n- 💵 Dòng tiền: **+{fmt_vnd(biz['income'])}/tháng**\n- 😓 Áp lực vận hành: **+{biz['stress']} Stress/tháng**\n- 🏢 Đang sở hữu: **{owned}** cơ sở")
+                if st.button(f"🏗️ Xây Mới ({fmt_tr(biz['cost'])})", key=f"open_{biz['id']}", use_container_width=True, type="primary"):
                     if st.session_state.cash >= biz["cost"]:
                         st.session_state.cash -= biz["cost"]
                         st.session_state.businesses[biz["id"]] += 1
-                        st.session_state.logs.insert(0, f"🏪 Chúc mừng! Bạn vừa mở thêm 1 {biz['name']}.")
+                        st.session_state.logs.insert(0, f"🏗️ Đã xây thêm 1 {biz['name']} trên bản đồ thành phố!")
                         st.rerun()
                     else:
-                        st.toast("❌ Chưa đủ tiền mặt để khởi nghiệp mô hình này!", icon="⚠️")
+                        st.toast("❌ Chưa đủ tiền mặt để mở cơ sở này!", icon="⚠️")
 
-with tab3:
+elif district == "🧘 Học Viện & Chữa Lành":
     u1, u2 = st.columns(2)
     with u1:
         with st.container(border=True):
-            st.subheader("📚 Học Kỹ Năng & Tài Chính")
-            st.write("Tăng **+10 IQ** (tin đồn chính xác hơn) và **+1.5 triệu lương/tháng**.")
-            st.write("Chi phí: **8,000,000 đ** | Stress: **+6**")
-            if st.button("Đăng ký học ngay (-8tr)", use_container_width=True, type="primary"):
+            st.subheader("🧠 Học Viện Tài Chính & AI")
+            st.write("Nâng cấp kỹ năng đọc vị thị trường (**+10 IQ**) và tăng thu nhập chính (**+1.5M lương/tháng**).")
+            st.write("Học phí: **8,000,000 đ** | Stress: **+6**")
+            if st.button("📚 Đăng Ký Khóa Học (-8M)", use_container_width=True, type="primary"):
                 if st.session_state.cash >= 8_000_000:
                     st.session_state.cash -= 8_000_000
                     st.session_state.iq = min(100, st.session_state.iq + 10)
                     st.session_state.salary += 1_500_000
                     st.session_state.stress = min(100, st.session_state.stress + 6)
-                    st.session_state.logs.insert(0, "📚 Bạn vừa hoàn thành khóa học: +10 IQ & +1.5tr lương tháng!")
+                    st.session_state.logs.insert(0, "🧠 Nâng cấp bản thân thành công: +10 IQ & +1.5M lương tháng!")
                     st.rerun()
                 else:
-                    st.toast("❌ Không đủ 8 triệu tiền mặt!", icon="⚠️")
+                    st.toast("❌ Không đủ 8M tiền mặt!", icon="⚠️")
     with u2:
         with st.container(border=True):
-            st.subheader("🏖️ Du Lịch & Chữa Lành")
-            st.write("Giảm ngay **-25 Stress** để tránh rơi vào trạng thái kiệt sức (Burnout).")
+            st.subheader("🏝️ Trạm Chữa Lành & Glamping")
+            st.write("Xả hơi cuối tuần giúp giảm ngay **-25 Stress**, tránh nguy cơ nhập viện vì Burnout.")
             st.write("Chi phí: **5,000,000 đ**")
-            if st.button("Đi nghỉ dưỡng (-5tr)", use_container_width=True):
+            if st.button("🍹 Đi Chill Ngay (-5M)", use_container_width=True):
                 if st.session_state.cash >= 5_000_000:
                     st.session_state.cash -= 5_000_000
                     st.session_state.stress = max(0, st.session_state.stress - 25)
-                    st.session_state.logs.insert(0, "🏖️ Chuyến du lịch tuyệt vời giúp bạn giảm 25 Stress!")
+                    st.session_state.logs.insert(0, "🏝️ Chuyến đi chữa lành giúp bạn hồi phục -25 Stress!")
                     st.rerun()
                 else:
-                    st.toast("❌ Không đủ 5 triệu tiền mặt!", icon="⚠️")
+                    st.toast("❌ Không đủ 5M tiền mặt!", icon="⚠️")
 
-with tab4:
+elif district == "🏆 Thành Tựu & Biểu Đồ":
+    with st.container(border=True):
+        st.subheader("🎖️ Bộ Sưu Tập Huy Hiệu Cư Dân")
+        badges = get_unlocked_badges(net_worth, passive_income)
+        badges_html = "".join([
+            f'<span class="badge-chip">{b[0]}</span>' if b[1] else f'<span class="badge-locked">🔒 {b[0]}</span>'
+            for b in badges
+        ])
+        st.markdown(badges_html, unsafe_allow_html=True)
+
     df_hist = pd.DataFrame(st.session_state.history)
     fig = go.Figure()
-    fig.add_trace(go.Scatter(x=df_hist["Tháng"], y=df_hist["Tổng tài sản (tr)"], mode="lines+markers", name="Tổng tài sản", line=dict(color="#0f766e", width=3)))
-    fig.add_trace(go.Scatter(x=df_hist["Tháng"], y=df_hist["Đầu tư & Kinh doanh (tr)"], mode="lines", name="Đầu tư & Kinh doanh", line=dict(color="#f59e0b", dash="dot")))
-    fig.update_layout(title="Biểu đồ Tăng trưởng Tài sản (Triệu VNĐ)", xaxis_title="Tháng", yaxis_title="Triệu VNĐ", height=350)
+    fig.add_trace(go.Scatter(x=df_hist["Tháng"], y=df_hist["Tổng tài sản (M)"], mode="lines+markers", name="Tổng tài sản", line=dict(color="#00F5D4", width=3)))
+    fig.add_trace(go.Scatter(x=df_hist["Tháng"], y=df_hist["Đầu tư & Kinh doanh (M)"], mode="lines", name="Đầu tư & Kinh doanh", line=dict(color="#FF2A85", dash="dot", width=2.5)))
+    fig.update_layout(
+        title="Biểu đồ Tăng Trưởng Tài Sản (Triệu VNĐ)",
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(19,27,46,0.6)",
+        font=dict(color="#F8FAFC"),
+        height=320
+    )
     st.plotly_chart(fig, use_container_width=True)
 
-    st.subheader("📜 Nhật ký tài chính gần đây")
-    for log in st.session_state.logs[:12]:
+    st.subheader("📜 Nhật Ký Giao Dịch & Biến Cố")
+    for log in st.session_state.logs[:10]:
         st.write(log)
