@@ -2,6 +2,8 @@ import streamlit as st
 import pandas as pd
 import plotly.graph_objects as go
 import random
+import base64
+from pathlib import Path
 
 # --- CẤU HÌNH TRANG ---
 st.set_page_config(
@@ -11,7 +13,7 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
-# --- CUSTOM CSS: CYBER-BENTO & GEN Z GAMING HUD ---
+# --- CUSTOM CSS: CYBER-BENTO, GEN Z HUD & NPC MÈO FIN ---
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@500;700&display=swap');
@@ -26,7 +28,6 @@ html, body, [class*="css"] {
     background: radial-gradient(circle at 15% 10%, #161E35 0%, #090D16 55%);
 }
 
-/* Ẩn header mặc định cho giống game */
 header[data-testid="stHeader"] {
     background: transparent;
 }
@@ -91,13 +92,13 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     border: 1px solid #FF2A85;
     border-radius: 12px;
     padding: 8px 0;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
     box-shadow: 0 0 15px rgba(255, 42, 133, 0.25);
 }
 .ticker-move {
     display: inline-block;
     white-space: nowrap;
-    animation: ticker 26s linear infinite;
+    animation: ticker 28s linear infinite;
     font-family: 'JetBrains Mono', monospace;
     font-size: 13px;
     color: #FEE440;
@@ -105,6 +106,44 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
 @keyframes ticker {
     0% { transform: translateX(60%); }
     100% { transform: translateX(-100%); }
+}
+
+/* Khung NPC Mèo Fin nhún nhảy */
+@keyframes npcFloat {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-6px); }
+}
+.npc-box {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: linear-gradient(135deg, #131B2E 0%, #1E1B4B 100%);
+    border: 1.5px solid #00F5D4;
+    border-radius: 18px;
+    padding: 12px 18px;
+    margin: 6px 0 10px 0;
+    box-shadow: 0 6px 22px rgba(0, 245, 212, 0.16);
+}
+.npc-img {
+    width: 82px;
+    height: 82px;
+    object-fit: contain;
+    animation: npcFloat 2.4s ease-in-out infinite;
+    flex-shrink: 0;
+}
+.npc-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 800;
+    color: #FEE440;
+    letter-spacing: 0.8px;
+    margin-bottom: 4px;
+}
+.npc-msg {
+    font-size: 14.5px;
+    color: #F8FAFC;
+    line-height: 1.45;
+    margin: 0;
 }
 
 /* Hộp Tin hành lang & Biến cố */
@@ -147,7 +186,7 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     color: #64748B;
 }
 
-/* Thanh điều hướng khu vực (District Radio) */
+/* Thanh điều hướng khu vực */
 div[role="radiogroup"] {
     background: #131B2E;
     padding: 6px;
@@ -165,8 +204,83 @@ def fmt_vnd(val):
 def fmt_tr(val):
     return f"{val / 1_000_000:,.1f}M"
 
+# --- HỆ THỐNG NPC MÈO FIN (ĐỌC ẢNH TỪ THƯ MỤC ASSETS) ---
+def load_npc_image_html(base_name):
+    assets_dir = Path(__file__).parent / "assets"
+    for ext in [".png", ".PNG", ".jpg", ".jpeg", ".webp"]:
+        img_path = assets_dir / f"{base_name}{ext}"
+        if img_path.exists():
+            mime = "image/jpeg" if ext.lower() in [".jpg", ".jpeg"] else "image/png"
+            b64 = base64.b64encode(img_path.read_bytes()).decode()
+            return f'<img src="data:{mime};base64,{b64}" class="npc-img" alt="Mèo Fin"/>'
+    return '<div class="npc-img" style="font-size:54px; line-height:82px; text-align:center;">🐱</div>'
+
+def render_npc_guide(net_worth):
+    if "npc_step" not in st.session_state:
+        st.session_state.npc_step = 0
+    if "npc_minimized" not in st.session_state:
+        st.session_state.npc_minimized = False
+
+    tour_steps = [
+        ("npc_hi", "Chào cư dân mới! Mình là Mèo Fin 🐾 — hướng dẫn viên tại FIN-CITY 2077. Bạn có 50M vốn khởi điểm và 36 tháng để đạt Tự Do Tài Chính!"),
+        ("npc_hi", "Bí kíp sinh tồn: Cất một phần tiền vào Két Dự Phòng, đọc Tín hiệu Vũ trụ để lướt Sàn Giao Dịch, rồi sang Khu Khởi Nghiệp xây cửa hàng lấy dòng tiền thụ động."),
+        ("npc_rich", "Nhớ giữ Stress dưới 100% kẻo phải nhập viện tốn 15M nha! Bấm 'Qua Tháng' bất cứ lúc nào bạn chốt xong chiến thuật. Chúc bạn sớm thành Tài Phiệt!")
+    ]
+
+    if st.session_state.npc_minimized:
+        if st.button("🐾 Gọi Mèo Fin hướng dẫn", key="npc_open"):
+            st.session_state.npc_minimized = False
+            st.rerun()
+        return
+
+    if st.session_state.npc_step < len(tour_steps):
+        img_key, msg = tour_steps[st.session_state.npc_step]
+        is_tour = True
+    else:
+        is_tour = False
+        if st.session_state.current_event is not None:
+            img_key = "npc_warn"
+            msg = "Có biến cố bất ngờ ập tới kìa! Bạn hãy chọn phương án xử lý bên dưới trước khi qua tháng mới nhé!"
+        elif st.session_state.stress >= 75:
+            img_key = "npc_warn"
+            msg = "Báo động đỏ! Stress của bạn chạm ngưỡng nguy hiểm rồi, ghé Trạm Chữa Lành đi chill gấp kẻo Burnout mất 15M!"
+        elif st.session_state.cash < 5_000_000:
+            img_key = "npc_warn"
+            msg = "Ví tiền mặt hơi mỏng rồi đó! Cẩn thận biến cố bất ngờ, nhớ giữ tiền mặt hoặc rút bớt từ Két Dự Phòng nha."
+        elif net_worth >= 200_000_000:
+            img_key = "npc_rich"
+            msg = "Quá cháy Chủ tịch ơi! Tài sản vượt mốc 200M rồi, xây thêm cơ sở kinh doanh để khóa sổ Tự Do Tài Chính luôn đi!"
+        else:
+            img_key = "npc_hi"
+            msg = f"Tháng {st.session_state.month} đang ở chu kỳ {st.session_state.economy}. Bạn đã soi Tín hiệu Vũ trụ tháng tới chưa?"
+
+    img_html = load_npc_image_html(img_key)
+    npc_html = (
+        f'<div class="npc-box">{img_html}'
+        f'<div><div class="npc-name">🐾 MÈO FIN • HƯỚNG DẪN VIÊN FIN-CITY</div>'
+        f'<p class="npc-msg">{msg}</p></div></div>'
+    )
+    st.markdown(npc_html, unsafe_allow_html=True)
+
+    c1, c2, _ = st.columns([1.3, 1.1, 4])
+    if is_tour:
+        btn_label = "Tiếp theo ➡️" if st.session_state.npc_step < len(tour_steps) - 1 else "Bắt đầu chơi! 🚀"
+        if c1.button(btn_label, key="npc_next", use_container_width=True, type="primary"):
+            st.session_state.npc_step += 1
+            st.rerun()
+        if c2.button("Bỏ qua", key="npc_skip", use_container_width=True):
+            st.session_state.npc_step = len(tour_steps)
+            st.rerun()
+    else:
+        if c1.button("📖 Hướng dẫn lại", key="npc_replay", use_container_width=True):
+            st.session_state.npc_step = 0
+            st.rerun()
+        if c2.button("Ẩn Mèo Fin", key="npc_hide", use_container_width=True):
+            st.session_state.npc_minimized = True
+            st.rerun()
+
 # --- ĐỒ HỌA VECTOR: THẾ GIỚI THÀNH PHỐ ĐỘNG ---
-def render_city_svg(economy, businesses, net_worth):
+def render_city_svg(economy, businesses):
     sky_themes = {
         "🚀 Bùng nổ": ("#1A0B2E", "#FF2A85", "#FEE440", "BULL RUN • THỊ TRƯỜNG HƯNG PHẤN"),
         "🌤️ Ổn định": ("#0B132B", "#1C2541", "#00F5D4", "CHILL MODE • KINH TẾ ỔN ĐỊNH"),
@@ -175,7 +289,6 @@ def render_city_svg(economy, businesses, net_worth):
     }
     c1, c2, accent, status_label = sky_themes.get(economy, sky_themes["🌤️ Ổn định"])
 
-    # Các công trình mọc lên theo tài sản của người chơi
     coffee_svg = ""
     if businesses["coffee"] > 0:
         coffee_svg = (
@@ -216,7 +329,6 @@ def render_city_svg(economy, businesses, net_worth):
             '</g>'
         )
 
-    weather_fx = ""
     if economy == "⛈️ Suy thoái":
         weather_fx = (
             '<line x1="120" y1="20" x2="108" y2="55" stroke="#38BDF8" stroke-width="1.5" opacity="0.6"/>'
@@ -247,7 +359,6 @@ def render_city_svg(economy, businesses, net_worth):
         '<circle cx="150" cy="22" r="2" fill="#FFF" opacity="0.8"/>',
         '<circle cx="340" cy="28" r="1.5" fill="#FFF" opacity="0.6"/>',
         weather_fx,
-        # Đ đường chân trời thành phố nền
         '<rect x="20" y="110" width="35" height="70" fill="#0F172A" opacity="0.7"/>',
         '<rect x="142" y="95" width="28" height="85" fill="#0F172A" opacity="0.7"/>',
         '<rect x="266" y="105" width="28" height="75" fill="#0F172A" opacity="0.7"/>',
@@ -258,10 +369,8 @@ def render_city_svg(economy, businesses, net_worth):
         shop_svg,
         tower_svg,
         empty_hint,
-        # Mặt đường Cyber
         '<rect x="0" y="178" width="580" height="17" fill="#090D16"/>',
         f'<line x1="0" y1="178" x2="580" y2="178" stroke="{accent}" stroke-width="2.5"/>',
-        # Badge trạng thái trên bầu trời
         '<rect x="14" y="12" width="275" height="24" rx="8" fill="rgba(9,13,22,0.75)" stroke="' + accent + '" stroke-width="1"/>',
         f'<text x="24" y="28" fill="{accent}" font-size="11" font-weight="bold">{status_label}</text>',
         '</svg>'
@@ -295,7 +404,7 @@ def render_avatar_svg(stress, net_worth, cash):
         accessory = '<path d="M 22 48 A 28 28 0 0 1 78 48" stroke="#9B5DE5" stroke-width="4" fill="none"/>'
         mood_tag = "DÂN CHƠI HỆ TỈNH TÁO"
 
-    svg = "".join([
+    return "".join([
         '<div style="text-align:center; background:#131B2E; border:1px solid ' + aura + '; border-radius:18px; padding:12px;">',
         '<svg viewBox="0 0 100 95" width="95" height="90">',
         f'<circle cx="50" cy="52" r="36" fill="#1E293B" stroke="{aura}" stroke-width="3"/>',
@@ -308,7 +417,6 @@ def render_avatar_svg(stress, net_worth, cash):
         f'<div style="font-family:JetBrains Mono,monospace; font-size:11px; font-weight:800; color:{aura}; margin-top:4px;">{mood_tag}</div>',
         '</div>'
     ])
-    return svg
 
 # --- DỮ LIỆU MÔ HÌNH KINH DOANH & BIẾN CỐ GEN Z ---
 BUSINESS_CATALOG = [
@@ -428,7 +536,7 @@ def calc_metrics():
     return net_worth, inv_val, biz_val, passive_income
 
 def get_unlocked_badges(net_worth, passive_income):
-    badges = [
+    return [
         ("☕ Chủ Tịch Xe Đẩy", st.session_state.businesses["coffee"] >= 1),
         ("📦 Trùm Chốt Đơn", st.session_state.businesses["shop"] >= 1),
         ("💎 Diamond Hands", st.session_state.survived_recession),
@@ -436,7 +544,6 @@ def get_unlocked_badges(net_worth, passive_income):
         ("👑 Tự Do Tài Chính", passive_income >= st.session_state.expenses),
         ("🚀 Triệu Phú FIN-CITY", net_worth >= 300_000_000),
     ]
-    return badges
 
 def advance_month():
     prev_eco = st.session_state.economy
@@ -543,31 +650,37 @@ if st.session_state.game_over:
         rank_title = "💥 TÂN BINH CHÁY TÚI"
         rank_color = "#FF2A85"
         summary = "Bạn đã hết sạch thanh khoản giữa cơn bão thị trường. Bài học xương máu: Luôn thủ sẵn Quỹ Dự Phòng 3-6 tháng chi tiêu trước khi xuống tiền!"
+        end_npc = "npc_warn"
     elif passive_income >= st.session_state.expenses and net_worth >= 350_000_000:
         rank_title = "👑 TÀI PHIỆT FIN-CITY 2077"
         rank_color = "#FEE440"
         summary = "Đỉnh nóc kịch trần! Thu nhập thụ động đã gánh toàn bộ chi phí sống. Bạn chính thức nghỉ hưu sớm và làm chủ cuộc chơi!"
+        end_npc = "npc_rich"
     elif net_worth >= 220_000_000:
         rank_title = "🦁 CHIẾN THẦN LÃI KÉP"
         rank_color = "#00F5D4"
         summary = "Tài sản nhân lên cực ấn tượng! Lần tới hãy mở thêm các cơ sở kinh doanh để đẩy thu nhập thụ động vượt chi tiêu nhé."
+        end_npc = "npc_rich"
     else:
         rank_title = "🛡️ NGƯỜI SỐNG SÓT HỆ AN TOÀN"
         rank_color = "#00BBF9"
         summary = "Bạn đã vượt qua 36 tháng mà không bị thị trường quật ngã, nhưng vẫn hơi rén trước các cơ hội lớn. Thử chơi lại với chiến thuật táo bạo hơn!"
+        end_npc = "npc_hi"
 
     badges = get_unlocked_badges(net_worth, passive_income)
     badges_html = "".join([
         f'<span class="badge-chip">{b[0]}</span>' if b[1] else f'<span class="badge-locked">🔒 {b[0]}</span>'
         for b in badges
     ])
+    end_npc_img = load_npc_image_html(end_npc)
 
     passport_html = "".join([
         f'<div style="background: linear-gradient(135deg, #131B2E 0%, #1E1B4B 100%); border: 2px solid {rank_color}; border-radius: 24px; padding: 26px; box-shadow: 0 0 35px rgba(0, 245, 212, 0.2); margin-bottom: 20px;">',
-        '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap;">',
+        '<div style="display:flex; justify-content:space-between; align-items:center; gap:18px; flex-wrap:wrap;">',
         f'<div><div style="color:#94A3B8; font-size:12px; letter-spacing:2px;">FIN-CITY CITIZEN PASSPORT • CHỤP MÀN HÌNH ĐỂ FLEX</div>',
         f'<div style="font-size:30px; font-weight:800; color:{rank_color}; margin:6px 0;">{rank_title}</div>',
-        f'<div style="color:#E2E8F0; max-width:680px; font-size:15px;">{summary}</div></div>',
+        f'<div style="color:#E2E8F0; max-width:660px; font-size:15px;">{summary}</div></div>',
+        f'<div>{end_npc_img}</div>',
         '</div>',
         '<hr style="border-color: rgba(255,255,255,0.1); margin: 16px 0;">',
         f'<div><b style="color:#94A3B8; font-size:13px;">HUY HIỆU ĐÃ MỞ KHÓA:</b><br>{badges_html}</div>',
@@ -598,11 +711,14 @@ if st.session_state.game_over:
         st.rerun()
     st.stop()
 
+# --- NPC MÈO FIN HƯỚNG DẪN & TƯƠNG TÁC ---
+render_npc_guide(net_worth)
+
 # --- HUD TRUNG TÂM: THẾ GIỚI THÀNH PHỐ + AVATAR + CHỈ SỐ ---
 col_world, col_hud = st.columns([1.45, 1])
 
 with col_world:
-    st.markdown(render_city_svg(st.session_state.economy, st.session_state.businesses, net_worth), unsafe_allow_html=True)
+    st.markdown(render_city_svg(st.session_state.economy, st.session_state.businesses), unsafe_allow_html=True)
 
 with col_hud:
     h_left, h_right = st.columns([1, 1.35])
