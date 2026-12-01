@@ -76,7 +76,7 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
 }
 
 /* ==========================================================================
-   HỆ THỐNG NÚT BẤM 3D CYBER-HUD & ARCADE NEON (NỔI BẬT TRÊN NỀN TỐI)
+   HỆ THỐNG NÚT BẤM 3D CYBER-HUD & ARCADE NEON
    ========================================================================== */
 @keyframes cyberShimmer {
     0% { left: -120%; }
@@ -84,17 +84,16 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     100% { left: 140%; }
 }
 
-/* 1. Nút chức năng & điều hướng (Secondary: Cyber-Cyan / Electric Indigo 3D) */
 .stButton > button {
     position: relative !important;
     overflow: hidden !important;
     border-radius: 14px !important;
     font-family: 'Nunito', sans-serif !important;
     font-weight: 800 !important;
-    font-size: 14.5px !important;
-    letter-spacing: 0.35px !important;
+    font-size: 14px !important;
+    letter-spacing: 0.3px !important;
     min-height: 44px !important;
-    padding: 9px 16px !important;
+    padding: 8px 12px !important;
     color: #F0F9FF !important;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55) !important;
     background: linear-gradient(180deg, rgba(14, 116, 144, 0.82) 0%, rgba(15, 23, 42, 0.96) 100%) !important;
@@ -126,7 +125,6 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
         inset 0 1px 0 rgba(186, 230, 253, 0.35) !important;
 }
 
-/* 2. Nút hành động chính (Primary: Vàng Kim - Cam Rực 3D + Tia sáng quét) */
 .stButton > button[kind="primary"],
 .stButton > button[data-testid="baseButton-primary"] {
     background: linear-gradient(180deg, #FBBF24 0%, #F59E0B 46%, #EA580C 100%) !important;
@@ -178,7 +176,6 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
         0 3px 10px rgba(245, 158, 11, 0.45) !important;
 }
 
-/* 3. Nút bị khóa (Disabled: Khung Cyber nét đứt rõ ràng, không chìm) */
 .stButton > button:disabled {
     background: rgba(15, 23, 42, 0.72) !important;
     color: #94A3B8 !important;
@@ -281,7 +278,6 @@ div[data-testid="stTextInput"] input {
     box-shadow: 0 10px 35px rgba(251, 191, 36, 0.35);
 }
 
-/* TỐI ƯU KHOẢNG CÁCH TRÊN MÀN HÌNH ĐIỆN THOẠI */
 @media (max-width: 768px) {
     [data-testid="stMainBlockContainer"] {
         padding-left: 0.65rem !important;
@@ -294,6 +290,10 @@ div[data-testid="stTextInput"] input {
     div[data-testid="stMetricValue"] {
         font-size: 1.12rem !important;
     }
+    .stButton > button {
+        font-size: 13px !important;
+        padding: 7px 8px !important;
+    }
 }
 </style>
 """, unsafe_allow_html=True)
@@ -304,6 +304,139 @@ def fmt_vnd(val):
 
 def fmt_tr(val):
     return f"{val / 1_000_000:,.2f} triệu"
+
+def trigger_sfx(event_name):
+    st.session_state.sfx_counter += 1
+    st.session_state.sfx_event = f"{event_name}_{st.session_state.sfx_counter}"
+
+# --- BỘ TỔNG HỢP ÂM THANH CYBERPUNK TÍCH HỢP (KHÔNG CẦN FILE JS/MP3 NGOÀI) ---
+def render_cyber_sound_engine(sound_enabled=True, sfx_event=None):
+    payload = json.dumps({
+        "enabled": bool(sound_enabled),
+        "event": sfx_event or ""
+    })
+
+    template = """
+    <!DOCTYPE html>
+    <html>
+    <head><meta charset="utf-8"></head>
+    <body>
+    <script>
+        try {
+            if (window.frameElement) {
+                window.frameElement.style.cssText =
+                    "position: fixed; width: 0; height: 0; border: none; pointer-events: none; opacity: 0;";
+            }
+        } catch (e) {}
+
+        const CFG = __PAYLOAD__;
+        const host = (() => {
+            try { return window.parent || window; } catch (e) { return window; }
+        })();
+
+        host.__finSoundEnabled = CFG.enabled;
+
+        function getAudioCtx() {
+            const AC = host.AudioContext || host.webkitAudioContext || window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            if (!host.__finAudioCtx) {
+                host.__finAudioCtx = new AC();
+            }
+            if (host.__finAudioCtx.state === "suspended") {
+                host.__finAudioCtx.resume().catch(() => {});
+            }
+            return host.__finAudioCtx;
+        }
+
+        function playTone(ctx, freqStart, freqEnd, duration, type = "sine", gainVal = 0.08, delay = 0) {
+            const now = ctx.currentTime + delay;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freqStart, now);
+            if (freqEnd !== freqStart) {
+                osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+            }
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(gainVal, now + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + duration + 0.02);
+        }
+
+        function playSfx(name) {
+            if (!host.__finSoundEnabled) return;
+            const ctx = getAudioCtx();
+            if (!ctx) return;
+
+            if (name === "click") {
+                playTone(ctx, 760, 1180, 0.055, "sine", 0.065, 0);
+            } else if (name === "primary_click") {
+                playTone(ctx, 523.25, 783.99, 0.09, "triangle", 0.09, 0);
+            } else if (name === "confirm") {
+                playTone(ctx, 523.25, 523.25, 0.09, "triangle", 0.08, 0.00);
+                playTone(ctx, 659.25, 659.25, 0.09, "triangle", 0.08, 0.07);
+                playTone(ctx, 783.99, 1046.5, 0.16, "sine", 0.09, 0.14);
+            } else if (name === "coin") {
+                playTone(ctx, 987.77, 987.77, 0.08, "sine", 0.085, 0.00);
+                playTone(ctx, 1318.51, 1318.51, 0.22, "sine", 0.095, 0.075);
+            } else if (name === "card") {
+                playTone(ctx, 360, 920, 0.18, "sawtooth", 0.055, 0.00);
+                playTone(ctx, 880, 1320, 0.16, "sine", 0.08, 0.10);
+            } else if (name === "win") {
+                playTone(ctx, 523.25, 523.25, 0.10, "triangle", 0.09, 0.00);
+                playTone(ctx, 659.25, 659.25, 0.10, "triangle", 0.09, 0.09);
+                playTone(ctx, 783.99, 783.99, 0.10, "triangle", 0.09, 0.18);
+                playTone(ctx, 1046.5, 1046.5, 0.28, "sine", 0.11, 0.27);
+            } else if (name === "lose") {
+                playTone(ctx, 349.23, 311.13, 0.16, "sawtooth", 0.065, 0.00);
+                playTone(ctx, 293.66, 220.00, 0.28, "triangle", 0.08, 0.15);
+            } else if (name === "victory") {
+                const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+                const times = [0.00, 0.10, 0.20, 0.30, 0.44, 0.56];
+                notes.forEach((n, idx) => {
+                    playTone(ctx, n, n, idx === 5 ? 0.36 : 0.11, "triangle", 0.10, times[idx]);
+                });
+            } else if (name === "gameover") {
+                playTone(ctx, 329.63, 293.66, 0.18, "sawtooth", 0.06, 0.00);
+                playTone(ctx, 261.63, 220.00, 0.20, "sawtooth", 0.06, 0.18);
+                playTone(ctx, 196.00, 146.83, 0.38, "triangle", 0.08, 0.36);
+            }
+        }
+
+        // Gắn tự động âm thanh chạm cho toàn bộ nút bấm Streamlit (chỉ gắn 1 lần)
+        try {
+            const pDoc = host.document;
+            if (pDoc && !host.__finClickBound) {
+                host.__finClickBound = true;
+                pDoc.addEventListener("pointerdown", (e) => {
+                    getAudioCtx();
+                    if (!host.__finSoundEnabled) return;
+                    const btn = e.target.closest("button");
+                    if (btn && !btn.disabled) {
+                        const isPrimary = btn.getAttribute("kind") === "primary" ||
+                            btn.getAttribute("data-testid") === "baseButton-primary";
+                        playSfx(isPrimary ? "primary_click" : "click");
+                    }
+                }, true);
+            }
+        } catch (e) {}
+
+        // Phát hiệu ứng âm thanh theo sự kiện game từ Python
+        if (CFG.enabled && CFG.event && host.__finLastSfx !== CFG.event) {
+            host.__finLastSfx = CFG.event;
+            const baseName = CFG.event.split("_")[0];
+            setTimeout(() => playSfx(baseName), 40);
+        }
+    </script>
+    </body>
+    </html>
+    """
+    html_code = template.replace("__PAYLOAD__", payload)
+    components.html(html_code, height=0)
 
 # --- DỮ LIỆU PHỤ KIỆN CỬA HÀNG CHO MÈO FIN ---
 SHOP_ACCESSORIES = [
@@ -683,8 +816,8 @@ def render_fullscreen_cyberpunk_city(mood_state="neutral", growth_ratio=1.0):
     html_code = template.replace("__PAYLOAD__", payload)
     components.html(html_code, height=0)
 
-# --- COMPONENT 2: MÈO FIN RESPONSIVE + NÚT BIỂU CẢM 3D SINH ĐỘNG ---
-def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_items=None, dialogue_id="dlg_0"):
+# --- COMPONENT 2: MÈO FIN RESPONSIVE + TIẾNG KÊU MEOW TỔNG HỢP ---
+def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_items=None, sound_enabled=True, dialogue_id="dlg_0"):
     sprites = load_all_npc_sprites()
     safe_name = player_name if player_name else "Bạn"
     equipped_items = equipped_items or []
@@ -702,6 +835,7 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
         "equipped": equipped_items,
         "msg": message_html,
         "moodReactions": mood_reactions,
+        "soundEnabled": bool(sound_enabled),
         "id": dialogue_id
     })
 
@@ -924,7 +1058,6 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
             z-index: 20;
         }
 
-        /* BỐ CỤC CÂN XỨNG CHO MÀN HÌNH ĐIỆN THOẠI (< 640PX) */
         @media (max-width: 640px) {
             .playground {
                 display: flex;
@@ -1051,6 +1184,45 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
             const target = document.getElementById("speech-txt");
             const btnPatrol = document.getElementById("btn-patrol");
             const moodBtns = document.querySelectorAll(".mood-btn");
+
+            function playMeowSound(moodKey) {
+                if (!DATA.soundEnabled) return;
+                try {
+                    const host = window.parent || window;
+                    const AC = host.AudioContext || host.webkitAudioContext || window.AudioContext || window.webkitAudioContext;
+                    if (!AC) return;
+                    if (!host.__finAudioCtx) host.__finAudioCtx = new AC();
+                    const ctx = host.__finAudioCtx;
+                    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+
+                    const now = ctx.currentTime;
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = "triangle";
+
+                    if (moodKey === "npc_sad") {
+                        osc.frequency.setValueAtTime(520, now);
+                        osc.frequency.exponentialRampToValueAtTime(340, now + 0.28);
+                    } else if (moodKey === "npc_cheer" || moodKey === "npc_rich") {
+                        osc.frequency.setValueAtTime(560, now);
+                        osc.frequency.exponentialRampToValueAtTime(860, now + 0.11);
+                        osc.frequency.exponentialRampToValueAtTime(640, now + 0.24);
+                    } else {
+                        osc.frequency.setValueAtTime(540, now);
+                        osc.frequency.exponentialRampToValueAtTime(760, now + 0.10);
+                        osc.frequency.exponentialRampToValueAtTime(490, now + 0.24);
+                    }
+
+                    gain.gain.setValueAtTime(0.0001, now);
+                    gain.gain.linearRampToValueAtTime(0.08, now + 0.025);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.27);
+
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.29);
+                } catch (e) {}
+            }
 
             function isMobileView() {
                 return window.innerWidth <= 640;
@@ -1326,6 +1498,7 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
 
             function triggerMoodSwitch(moodKey, updateSpeech = true) {
                 setCatSprite(moodKey);
+                playMeowSound(moodKey);
                 spawnEmotes(cat.offsetLeft, cat.offsetTop, moodKey);
                 if (window.gsap) {
                     if (moodKey === "npc_cheer" || moodKey === "npc_rich") {
@@ -1376,6 +1549,7 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
                 patrolActive = true;
                 btnPatrol.classList.add("active");
                 btnPatrol.textContent = "🧍 Dừng";
+                playMeowSound("npc_hi");
                 let stepToggle = false;
                 let mobileOffset = 0;
 
@@ -1646,6 +1820,9 @@ def ensure_session_defaults():
         "player_name": "Cư dân FIN-CITY",
         "intro_idx": 0,
         "world_mood": "neutral",
+        "sound_enabled": True,
+        "sfx_event": None,
+        "sfx_counter": 0,
         "fin_coins": 25,
         "owned_accessories": [],
         "equipped_accessories": [],
@@ -1714,16 +1891,31 @@ def start_new_game(diff_key):
     }]
     for asset in ASSETS_CONFIG:
         st.session_state[f"alloc_{asset['key']}"] = asset["default_pct"]
+    trigger_sfx("confirm")
     st.session_state.stage = "playing"
 
-# --- LUÔN RENDER NỀN ĐÔ THỊ CYBERPUNK 3D TOÀN MÀN HÌNH ---
+# --- LUÔN RENDER NỀN ĐÔ THỊ CYBERPUNK 3D & HỆ THỐNG ÂM THANH ---
 growth_ratio = st.session_state.current_capital / max(1, st.session_state.initial_capital)
 render_fullscreen_cyberpunk_city(mood_state=st.session_state.world_mood, growth_ratio=growth_ratio)
+render_cyber_sound_engine(
+    sound_enabled=st.session_state.sound_enabled,
+    sfx_event=st.session_state.sfx_event
+)
 
 # ==============================================================================
-# THANH TIỆN ÍCH TRÊN CÙNG GỌN GÀNG CHO CẢ ĐIỆN THOẠI & MÁY TÍNH
+# THANH TIỆN ÍCH TRÊN CÙNG (CÓ NÚT BẬT / TẮT ÂM THANH)
 # ==============================================================================
-if st.session_state.stage != "enter_name":
+sound_btn_label = "🔊 Bật tiếng" if st.session_state.sound_enabled else "🔇 Tắt tiếng"
+
+if st.session_state.stage == "enter_name":
+    _, snd_col = st.columns([3.2, 1.1])
+    with snd_col:
+        if st.button(sound_btn_label, key="btn_snd_welcome", use_container_width=True):
+            st.session_state.sound_enabled = not st.session_state.sound_enabled
+            if st.session_state.sound_enabled:
+                trigger_sfx("click")
+            st.rerun()
+else:
     eq_count = len(st.session_state.equipped_accessories)
     st.markdown(
         f"<div class='top-status-bar'>"
@@ -1732,14 +1924,20 @@ if st.session_state.stage != "enter_name":
         f"</div>",
         unsafe_allow_html=True
     )
-    nav1, nav2 = st.columns(2)
+    nav1, nav2, nav3 = st.columns(3)
     with nav1:
-        shop_label = "✖️ Đóng Cửa Hàng" if st.session_state.active_drawer == "shop" else "🛍️ Cửa Hàng Mèo Fin"
+        if st.button(sound_btn_label, key="btn_snd_top", use_container_width=True):
+            st.session_state.sound_enabled = not st.session_state.sound_enabled
+            if st.session_state.sound_enabled:
+                trigger_sfx("click")
+            st.rerun()
+    with nav2:
+        shop_label = "✖️ Đóng Shop" if st.session_state.active_drawer == "shop" else "🛍️ Cửa hàng"
         if st.button(shop_label, use_container_width=True):
             st.session_state.active_drawer = None if st.session_state.active_drawer == "shop" else "shop"
             st.rerun()
-    with nav2:
-        lb_label = "✖️ Đóng BXH" if st.session_state.active_drawer == "leaderboard" else "🏆 BXH Cá Mập"
+    with nav3:
+        lb_label = "✖️ Đóng BXH" if st.session_state.active_drawer == "leaderboard" else "🏆 BXH"
         if st.button(lb_label, use_container_width=True):
             st.session_state.active_drawer = None if st.session_state.active_drawer == "leaderboard" else "leaderboard"
             st.rerun()
@@ -1773,6 +1971,7 @@ if st.session_state.active_drawer == "shop":
                                 if other["slot"] == item["slot"] and other["id"] in st.session_state.equipped_accessories:
                                     st.session_state.equipped_accessories.remove(other["id"])
                             st.session_state.equipped_accessories.append(item["id"])
+                            trigger_sfx("coin")
                             st.rerun()
                     else:
                         if equipped:
@@ -1785,6 +1984,7 @@ if st.session_state.active_drawer == "shop":
                                     if other["slot"] == item["slot"] and other["id"] in st.session_state.equipped_accessories:
                                         st.session_state.equipped_accessories.remove(other["id"])
                                 st.session_state.equipped_accessories.append(item["id"])
+                                trigger_sfx("coin")
                                 st.rerun()
 
 # --- NGĂN KÉO BẢNG XẾP HẠNG CÁ MẬP ---
@@ -1816,6 +2016,7 @@ if st.session_state.stage == "enter_name":
         "Cư dân mới",
         "Xin chào lữ khách! Chào mừng đến với đô thị tài chính <span class='hl-blue'>FIN-CITY 2077</span>. Trước khi mình phổ biến luật chơi, hãy cho mình biết <span class='hl-orange'>tên (hoặc biệt danh)</span> của bạn nhé!",
         equipped_items=st.session_state.equipped_accessories,
+        sound_enabled=st.session_state.sound_enabled,
         dialogue_id="name_prompt"
     )
 
@@ -1840,6 +2041,7 @@ if st.session_state.stage == "enter_name":
                 else:
                     st.session_state.player_name = clean_name
                     st.session_state.intro_idx = 0
+                    trigger_sfx("confirm")
                     st.session_state.stage = "intro"
                     st.rerun()
 
@@ -1869,6 +2071,7 @@ elif st.session_state.stage == "intro":
         p_name,
         text,
         equipped_items=st.session_state.equipped_accessories,
+        sound_enabled=st.session_state.sound_enabled,
         dialogue_id=f"intro_{st.session_state.intro_idx}"
     )
 
@@ -1899,6 +2102,7 @@ elif st.session_state.stage == "select_difficulty":
         p_name,
         f"Nào <span class='hl-orange'>{p_name}</span>, hãy chọn <span class='hl-blue'>cấp độ thử thách</span> phù hợp với bản lĩnh của bạn! Độ khó càng cao, tiền thưởng <span class='hl-green'>FinCoin</span> khi chiến thắng càng hậu hĩnh đó nha!",
         equipped_items=st.session_state.equipped_accessories,
+        sound_enabled=st.session_state.sound_enabled,
         dialogue_id="select_diff"
     )
 
@@ -1926,6 +2130,7 @@ elif st.session_state.stage == "playing":
         p_name,
         st.session_state.npc_msg,
         equipped_items=st.session_state.equipped_accessories,
+        sound_enabled=st.session_state.sound_enabled,
         dialogue_id=f"round_{st.session_state.current_round}"
     )
 
@@ -1975,6 +2180,7 @@ elif st.session_state.stage == "playing":
                 if st.button("Dùng Bảo Hiểm 🛡️", key="btn_card_shield", disabled=(st.session_state.active_card is not None), use_container_width=True):
                     st.session_state.cards_used["shield"] = True
                     st.session_state.active_card = "shield"
+                    trigger_sfx("card")
                     st.rerun()
 
         with tc2:
@@ -1994,6 +2200,7 @@ elif st.session_state.stage == "playing":
                         f"🕵️ <b>MẬT BÁO ĐỘC QUYỀN TỪ MÈO FIN:</b> Dữ liệu nội bộ cho thấy ở vòng {st.session_state.current_round} này, "
                         f"kênh <b>{info['name']}</b> chắc chắn sẽ <b>{direction} ({info['ret_rate'] * 100:+.1f}%)</b>!"
                     )
+                    trigger_sfx("card")
                     st.rerun()
 
         with tc3:
@@ -2009,6 +2216,7 @@ elif st.session_state.stage == "playing":
                 if st.button("Dùng Đòn Bẩy ⚡", key="btn_card_lev", disabled=(st.session_state.active_card is not None), use_container_width=True):
                     st.session_state.cards_used["leverage"] = True
                     st.session_state.active_card = "leverage"
+                    trigger_sfx("card")
                     st.rerun()
 
     col_left, col_right = st.columns([1.45, 1])
@@ -2139,6 +2347,7 @@ elif st.session_state.stage == "playing":
                 })
 
                 if st.session_state.current_round >= st.session_state.max_rounds or new_capital <= 1_000_000:
+                    trigger_sfx("victory" if new_profit >= target_profit else "gameover")
                     st.session_state.stage = "gameover"
                     st.rerun()
                 else:
@@ -2148,6 +2357,7 @@ elif st.session_state.stage == "playing":
                     st.session_state.pre_rolled_outcomes = roll_round_market(next_scen)
 
                     if shield_saved > 0:
+                        trigger_sfx("win")
                         st.session_state.world_mood = "neutral"
                         st.session_state.npc_mood = "npc_cheer"
                         st.session_state.npc_msg = (
@@ -2155,6 +2365,7 @@ elif st.session_state.stage == "playing":
                             f"<span class='hl-green'>+{fmt_vnd(shield_saved)}</span>! Sẵn sàng cho vòng {st.session_state.current_round} nào!"
                         )
                     elif round_pnl >= 0:
+                        trigger_sfx("win")
                         st.session_state.world_mood = "bull"
                         if new_profit >= target_profit:
                             st.session_state.npc_mood = "npc_rich"
@@ -2169,6 +2380,7 @@ elif st.session_state.stage == "playing":
                                 f"Chỉ còn thiếu <span class='hl-blue'>{fmt_tr(target_profit - new_profit)}</span> nữa là chạm mốc chiến thắng ở vòng {st.session_state.current_round} rồi!"
                             )
                     else:
+                        trigger_sfx("lose")
                         st.session_state.world_mood = "bear"
                         st.session_state.npc_mood = "npc_sad"
                         st.session_state.npc_msg = (
@@ -2258,6 +2470,7 @@ elif st.session_state.stage == "gameover":
             f"CHÚC MỪNG <span class='hl-orange'>{p_name.upper()}</span>! Bạn lãi <span class='hl-green'>+{fmt_tr(final_profit)}</span> ({roi_pct:+.1f}%), "
             f"nhận thưởng <span class='hl-orange'>+{earned_fc} 🪙 FinCoin</span> và chính thức ghi danh lên <span class='hl-blue'>Bảng Xếp Hạng Cá Mập</span>!",
             equipped_items=st.session_state.equipped_accessories,
+            sound_enabled=st.session_state.sound_enabled,
             dialogue_id="win_dlg"
         )
 
@@ -2282,6 +2495,7 @@ elif st.session_state.stage == "gameover":
             f"Tiếc quá <span class='hl-orange'>{p_name}</span> ơi... Bạn còn thiếu <span class='hl-red'>{fmt_tr(shortfall)}</span> so với mục tiêu, "
             f"nhưng mình vẫn tặng bạn <span class='hl-orange'>+{earned_fc} 🪙 FinCoin</span> khích lệ! Xem phân tích <span class='hl-blue'>Hệ Đầu Tư</span> bên dưới để phục thù nhé!",
             equipped_items=st.session_state.equipped_accessories,
+            sound_enabled=st.session_state.sound_enabled,
             dialogue_id="lose_dlg"
         )
 
