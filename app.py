@@ -6,22 +6,7 @@ import random
 import base64
 import json
 from pathlib import Path
-from fin_extensions import (
-    HISTORICAL_MODES,
-    get_macro_phase_for_round,
-    ensure_extension_state,
-    apply_incoming_query_params,
-    update_share_query_params,
-    render_challenge_and_daily_bar,
-    render_city_and_passport_drawer,
-    render_short_selling_selector,
-    evaluate_hedging_combo,
-    render_black_market_panel,
-    build_ghost_rival_curve,
-    enhance_15_session_chart,
-    record_round_journal_entry,
-    render_post_mortem_review,
-)
+
 # ==============================================================================
 # CẤU HÌNH MẬT MÃ TÁC GIẢ (BẠN CÓ THỂ ĐỔI THÀNH TÊN / KÊNH CỦA RIÊNG BẠN Ở ĐÂY)
 # ==============================================================================
@@ -2586,7 +2571,7 @@ ROLEPLAY_MODES = {
     }
 }
 
-ALL_MODES = {**STANDARD_MODES, **ROLEPLAY_MODES, **HISTORICAL_MODES}
+ALL_MODES = {**STANDARD_MODES, **ROLEPLAY_MODES}
 
 # --- CẤU HÌNH 5 DANH MỤC ĐẦU TƯ KÈM MÀU NEON RIÊNG ---
 ASSETS_CONFIG = [
@@ -2875,25 +2860,6 @@ def generate_asset_analytics(seed_code, round_num, scenario, outcomes):
 def generate_round_bundle(seed_code, round_num):
     rng = random.Random(f"{seed_code}_ROUND_{round_num}")
     scenario = rng.choice(MARKET_SCENARIOS)
-    cur_phase, next_phase = get_macro_phase_for_round(seed_code, round_num)
-    if st.session_state.get("diff_key") in HISTORICAL_MODES:
-        h_shifts = HISTORICAL_MODES[st.session_state["diff_key"]]["round_shifts"]
-        active_shift = h_shifts[(round_num - 1) % len(h_shifts)]
-        scenario = {
-            "headline": f"📜 Hồ Sơ Lịch Sử • Giai đoạn {round_num}: Biến động thanh khoản toàn thị trường!",
-            "hint": "Quan sát kỹ biểu đồ 15 phiên và chỉ số RSI/FA để nhận diện pha tạo đáy hoặc phân phối.",
-            "prob_shift": active_shift,
-        }
-    else:
-        merged_shift = {
-            k: scenario["prob_shift"].get(k, 0.0) * 0.5 + cur_phase["shift"].get(k, 0.0) * 0.7
-            for k in ["bonds", "gold", "stocks", "tech", "crypto"]
-        }
-        scenario = {
-            "headline": f"{cur_phase['name']} | {scenario['headline']}",
-            "hint": f"{cur_phase['desc']} 🔮 Dự báo vòng tới: {cur_phase['next_hint']}",
-            "prob_shift": merged_shift,
-        }
     outcomes = {}
     for asset in ASSETS_CONFIG:
         k = asset["key"]
@@ -3033,7 +2999,7 @@ def render_market_analysis_terminal(analytics_dict, round_num):
                     annotation_font_color="#6EE7B7",
                     annotation_font_size=11
                 )
-                fig = enhance_15_session_chart(fig, d, x_sessions)
+
                 y_min = min(min(d["prices"]), d["support"]) * 0.992
                 y_max = max(max(d["prices"]), d["resistance"]) * 1.008
                 fig.update_layout(
@@ -3201,8 +3167,6 @@ def auto_balance_allocations():
 
     for k, nv in zip(keys, scaled):
         st.session_state[k] = nv
-    ensure_extension_state()
-    apply_incoming_query_params(ALL_MODES, start_new_game)
 
 def start_new_game(diff_key, custom_seed=""):
     cfg = ALL_MODES[diff_key]
@@ -3214,21 +3178,11 @@ def start_new_game(diff_key, custom_seed=""):
     st.session_state.seed_code = seed_code
     st.session_state.diff_key = diff_key
     st.session_state.diff_name = cfg["name"]
-    ensure_extension_state()
-    bank_lv = st.session_state.city_upgrades.get("central_bank", 0)
-    boosted_cap = int(cfg["capital"] * (1.0 + 0.05 * bank_lv))
-    st.session_state.initial_capital = boosted_cap
-    st.session_state.prev_capital = boosted_cap
-    st.session_state.current_capital = boosted_cap
-    st.session_state.best_milestone = boosted_cap
-    st.session_state.short_asset = "none"
-    st.session_state.black_market_bought = []
-    st.session_state.bm_floor_lock = False
-    st.session_state.bm_quant_lens = False
-    st.session_state.cards_used_count = 0
-    st.session_state.round_journal = []
-    st.session_state.ghost_history = build_ghost_rival_curve(seed_code, boosted_cap, cfg["rounds"])
-    update_share_query_params(seed_code, diff_key)
+    st.session_state.initial_capital = cfg["capital"]
+    st.session_state.prev_capital = cfg["capital"]
+    st.session_state.current_capital = cfg["capital"]
+    st.session_state.best_milestone = cfg["capital"]
+    st.session_state.max_rounds = cfg["rounds"]
     st.session_state.target_profit = cfg["target_profit"]
     st.session_state.current_round = 1
     st.session_state.scenario = scen
@@ -3299,12 +3253,6 @@ def execute_round_settlement(allocations, fomo_choice=None):
             continue
 
         ret_rate = outcomes[k]["ret_rate"]
-        if st.session_state.get("short_asset") == k:
-            ret_rate = -ret_rate
-            tags.append("📉Short")
-        if st.session_state.get("bm_floor_lock") and k == top_asset_key and ret_rate < 0:
-            ret_rate = 0.0
-            tags.append("🔒KhóaSàn")
         tags = []
 
         if "tophat" in eq and k == "bonds":
@@ -3372,25 +3320,6 @@ def execute_round_settlement(allocations, fomo_choice=None):
             })
 
     round_pnl = new_capital - cur_cap
-    is_hedge, hedge_msg, hedge_fc = evaluate_hedging_combo(allocations)
-    if is_hedge:
-        st.session_state.fin_coins += hedge_fc
-        if round_pnl < 0:
-            hedge_saved = abs(round_pnl) * 0.25
-            new_capital += hedge_saved
-            round_pnl = new_capital - cur_cap
-        round_results.append({
-            "Danh mục": hedge_msg,
-            "Tỷ trọng": "Combo",
-            "Vốn đặt": cur_cap,
-            "Biến động": 0.0,
-            "Lời / Lỗ": 0,
-        })
-    st.session_state.bm_floor_lock = False
-    record_round_journal_entry(
-        st.session_state.current_round, allocations, round_pnl, cur_cap,
-        st.session_state.round_analytics, st.session_state.get("short_asset", "none")
-    )
     if round_pnl < 0:
         st.session_state.rounds_lost_count += 1
 
@@ -3586,7 +3515,7 @@ else:
             unsafe_allow_html=True
         )
 
-    nav1, nav2, nav3, nav4, nav5 = st.columns(5)
+    nav1, nav2, nav3, nav4 = st.columns(4)
     with nav1:
         if st.button(sound_btn_label, key="btn_snd_top", use_container_width=True):
             st.session_state.sound_enabled = not st.session_state.sound_enabled
@@ -3609,11 +3538,6 @@ else:
         lb_label = "✖️ Đóng BXH" if st.session_state.active_drawer == "leaderboard" else "🏆 BXH"
         if st.button(lb_label, use_container_width=True):
             st.session_state.active_drawer = None if st.session_state.active_drawer == "leaderboard" else "leaderboard"
-            st.rerun()
-    with nav5:
-        city_lbl = "✖️ Đóng Đô Thị" if st.session_state.active_drawer == "city" else "🏙️ Đô Thị"
-        if st.button(city_lbl, use_container_width=True):
-            st.session_state.active_drawer = None if st.session_state.active_drawer == "city" else "city"
             st.rerun()
 
 # --- THÔNG BÁO MỞ KHÓA THÀNH TỰU MỚI (NẾU CÓ) ---
@@ -3715,8 +3639,6 @@ if st.session_state.active_drawer == "leaderboard":
                 "ROI (%)": f"{entry['roi']:+.1f}%"
             })
         st.dataframe(pd.DataFrame(rows_display), use_container_width=True, hide_index=True)
-if st.session_state.active_drawer == "city":
-    render_city_and_passport_drawer()
 
 # ==============================================================================
 # GIAI ĐOẠN 0: NHẬP TÊN NGƯỜI CHƠI & MẬT MÃ TÁC GIẢ
@@ -3854,17 +3776,6 @@ elif st.session_state.stage == "select_difficulty":
                 placeholder="Nhập mã trận đấu (bỏ trống = tạo mã mới tự động)",
                 label_visibility="collapsed"
             )
-    render_challenge_and_daily_bar(ALL_MODES, start_new_game)
-    st.subheader("📜 Chế Độ Tái Hiện Lịch Sử (Ẩn Danh)")
-    h_cols = st.columns(3)
-    for idx, (key, cfg) in enumerate(HISTORICAL_MODES.items()):
-        with h_cols[idx]:
-            with st.container(border=True):
-                st.markdown(f"### {cfg['name']}")
-                st.caption(cfg["desc"])
-                if st.button("Giải Mã Hồ Sơ 📜", key=f"btn_{key}", type="primary", use_container_width=True):
-                    start_new_game(key, custom_seed_input)
-                    st.rerun()
 
     st.subheader("🏆 Chế Độ Tiêu Chuẩn (Vốn 100 Triệu)")
     cols = st.columns(3)
@@ -4015,7 +3926,6 @@ elif st.session_state.stage == "playing":
     )
 
     # --- THANH BỘ 3 THẺ QUYỀN NĂNG CHIẾN THUẬT ---
-    render_black_market_panel(st.session_state.seed_code, st.session_state.current_round, generate_round_bundle)
     with st.container(border=True):
         st.markdown("#### 🃏 Bộ Thẻ Quyền Năng (Mỗi thẻ dùng 1 lần/trận)")
         tc1, tc2, tc3 = st.columns(3)
@@ -4085,7 +3995,7 @@ elif st.session_state.stage == "playing":
             }
             st.subheader(f"⚖️ Phân Bổ Vốn Vòng {st.session_state.current_round} (Tổng = 100%)")
             st.caption(f"🏙️ {risk_label_map[current_risk_appetite]} • Mã trận: {st.session_state.seed_code}")
-            render_short_selling_selector(ASSETS_CONFIG)
+
             # 4 NÚT CHIA NHANH + TỰ CÂN BẰNG 100%
             q1, q2, q3, q4 = st.columns(4)
             if q1.button("🛡️ An Toàn", use_container_width=True):
@@ -4259,15 +4169,6 @@ elif st.session_state.stage == "playing":
                 name="Mốc thắng",
                 line=dict(color="#FBBF24", dash="dash", width=2.5)
             ))
-            ghost_vals = st.session_state.get("ghost_history", [])
-            if ghost_vals:
-                fig.add_trace(go.Scatter(
-                     x=df_hist["Vòng"],
-                     y=ghost_vals[:len(df_hist)],
-                     mode="lines+markers",
-                    name="👻 Đối thủ Bóng Ma",
-                    line=dict(color="#E879F9", dash="dot", width=2),
-            ))
             fig.update_layout(
                 paper_bgcolor="rgba(0,0,0,0)",
                 plot_bgcolor="rgba(15,23,42,0.45)",
@@ -4433,13 +4334,7 @@ elif st.session_state.stage == "gameover":
                     "ROI": f"{entry['roi']:+.1f}%"
                 })
             st.dataframe(pd.DataFrame(lb_rows), use_container_width=True, hide_index=True, height=345)
-     # Dán ngay phía trên cụm 3 nút bấm cuối cùng của màn hình Game Over:
-    render_post_mortem_review(st.session_state.diff_key, ASSETS_CONFIG)
 
-    # Ngay bên dưới là khối 3 nút chơi lại của bạn (ví dụ):
-    c1, c2, c3 = st.columns(3)
-    with c1:
-        if st.button(...):
     b1, b2, b3 = st.columns([1.3, 1.3, 1.1])
     if b1.button("🔁 CHƠI TRẬN MỚI (MÃ MỚI)", type="primary", use_container_width=True):
         start_new_game(st.session_state.diff_key, "")
