@@ -24,12 +24,12 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
-# --- CSS ẨN THANH CÔNG CỤ STREAMLIT, GLASSMORPHISM & CYBER-HUD BUTTONS ---
+# --- CSS ẨN THANH CÔNG CỤ STREAMLIT, GLASSMORPHISM & CYBER-HUD ---
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Nunito:wght@600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@600;800&family=Nunito:wght@600;700;800;900&display=swap');
 
-/* ẨN TOÀN BỘ THANH CÔNG CỤ MẶC ĐỊNH CỦA STREAMLIT ĐỂ TRÔNG NHƯ GAME ĐỘC LẬP */
+/* ẨN TOÀN BỘ THANH CÔNG CỤ MẶC ĐỊNH CỦA STREAMLIT */
 #MainMenu { visibility: hidden !important; }
 header[data-testid="stHeader"] { display: none !important; }
 footer { visibility: hidden !important; }
@@ -57,10 +57,90 @@ section.main {
 [data-testid="stMainBlockContainer"] {
     position: relative;
     z-index: 2;
-    padding-top: 0.75rem !important;
+    padding-top: 0.55rem !important;
     padding-bottom: 2rem !important;
 }
 
+/* ==========================================================================
+   DẢI TICKER TIN TỨC CHẠY NGANG (FIN-WIRE)
+   ========================================================================== */
+.ticker-wrap {
+    position: sticky;
+    top: 0.35rem;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    margin-bottom: 0.65rem;
+    background: rgba(8, 12, 28, 0.86);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1.5px solid rgba(56, 189, 248, 0.42);
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45), 0 0 16px rgba(56, 189, 248, 0.16);
+    overflow: hidden;
+}
+.ticker-badge {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    background: linear-gradient(90deg, #00F5D4, #38BDF8);
+    color: #050811;
+    font-family: 'Chakra Petch', sans-serif;
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    z-index: 2;
+}
+.live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #050811;
+    animation: pulseLiveDot 1.1s ease-in-out infinite;
+}
+@keyframes pulseLiveDot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.3; transform: scale(0.7); }
+}
+.ticker-viewport {
+    overflow: hidden;
+    flex: 1;
+    mask-image: linear-gradient(to right, transparent, black 3%, black 97%, transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, black 3%, black 97%, transparent);
+}
+.ticker-track {
+    display: flex;
+    width: max-content;
+    animation: finTickerScroll 32s linear infinite;
+}
+.ticker-wrap:hover .ticker-track {
+    animation-play-state: paused;
+}
+.ticker-group {
+    display: flex;
+    align-items: center;
+    gap: 26px;
+    padding-right: 26px;
+    white-space: nowrap;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+}
+.tk-label { color: #E2E8F0; font-weight: 800; margin-right: 4px; }
+.tk-up { color: #34D399; font-weight: 800; }
+.tk-down { color: #FB7185; font-weight: 800; }
+.tk-news { color: #FDE047; font-weight: 600; }
+@keyframes finTickerScroll {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+}
+
+/* ==========================================================================
+   THẺ GLASSMORPHISM & METRIC
+   ========================================================================== */
 div[data-testid="stMetric"] {
     background: rgba(11, 17, 32, 0.85) !important;
     backdrop-filter: blur(12px);
@@ -86,9 +166,74 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     background: rgba(9, 14, 28, 0.86) !important;
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
-    border: 1.5px solid rgba(56, 189, 248, 0.3) !important;
+    border: 1.5px solid rgba(56, 189, 248, 0.32) !important;
     border-radius: 18px !important;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.52);
+}
+
+/* ==========================================================================
+   THANH TỶ LỆ TỔNG 100% CHIA MÀU 5 KÊNH
+   ========================================================================== */
+.alloc-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.alloc-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 800;
+    font-size: 12px;
+    padding: 3px 10px;
+    border-radius: 999px;
+}
+.alloc-badge-ok { background: rgba(16, 185, 129, 0.2); color: #34D399; border: 1px solid #34D399; }
+.alloc-badge-warn { background: rgba(245, 158, 11, 0.2); color: #FBBF24; border: 1px solid #FBBF24; }
+.alloc-badge-over { background: rgba(244, 63, 94, 0.25); color: #FB7185; border: 1px solid #FB7185; }
+
+.stacked-bar-wrap {
+    display: flex;
+    width: 100%;
+    height: 16px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1.5px solid rgba(148, 163, 184, 0.35);
+    margin-bottom: 8px;
+}
+.stacked-seg {
+    height: 100%;
+    transition: width 0.25s ease;
+}
+.alloc-legend-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 12px;
+    color: #CBD5E1;
+    margin-bottom: 10px;
+}
+.legend-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    margin-right: 4px;
+}
+.mini-channel-meter {
+    width: 100%;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+    margin-top: 4px;
+}
+.mini-channel-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.2s ease;
 }
 
 /* ==========================================================================
@@ -337,9 +482,9 @@ div[data-testid="stTextInput"] input {
     backdrop-filter: blur(12px);
     border: 2px solid #F87171;
     border-radius: 20px;
-    padding: 18px;
+    padding: 16px;
     text-align: center;
-    margin: 10px 0;
+    margin: 8px 0;
     box-shadow: 0 10px 30px rgba(239, 68, 68, 0.35);
 }
 
@@ -348,9 +493,9 @@ div[data-testid="stTextInput"] input {
     backdrop-filter: blur(12px);
     border: 2px solid #FBBF24;
     border-radius: 20px;
-    padding: 18px;
+    padding: 16px;
     text-align: center;
-    margin: 10px 0;
+    margin: 8px 0;
     box-shadow: 0 10px 35px rgba(251, 191, 36, 0.35);
 }
 
@@ -360,16 +505,9 @@ div[data-testid="stTextInput"] input {
         padding-right: 0.65rem !important;
         padding-top: 0.45rem !important;
     }
-    h3 {
-        font-size: 1.18rem !important;
-    }
-    div[data-testid="stMetricValue"] {
-        font-size: 1.10rem !important;
-    }
-    .stButton > button {
-        font-size: 12.5px !important;
-        padding: 7px 6px !important;
-    }
+    h3 { font-size: 1.18rem !important; }
+    div[data-testid="stMetricValue"] { font-size: 1.10rem !important; }
+    .stButton > button { font-size: 12.5px !important; padding: 7px 6px !important; }
 }
 </style>
 """, unsafe_allow_html=True)
@@ -380,6 +518,17 @@ def fmt_vnd(val):
 
 def fmt_tr(val):
     return f"{val / 1_000_000:,.2f} triệu"
+
+def fmt_delta_short(diff):
+    sign = "+" if diff > 0 else "-"
+    a = abs(diff)
+    if a >= 1_000_000_000:
+        return f"{sign}{a / 1_000_000_000:.2f}B"
+    if a >= 1_000_000:
+        return f"{sign}{a / 1_000_000:.1f}M"
+    if a >= 1_000:
+        return f"{sign}{a / 1_000:.0f}K"
+    return f"{sign}{a:,.0f}"
 
 def trigger_sfx(event_name):
     st.session_state.sfx_counter += 1
@@ -392,6 +541,284 @@ def normalize_seed_code(raw_code):
     if not cleaned.startswith("FIN-"):
         cleaned = f"FIN-{cleaned}"
     return cleaned[:14]
+
+# --- DẢI TICKER TIN TỨC CHẠY NGANG ---
+def render_market_ticker(items):
+    parts = []
+    for it in items:
+        trend = it.get("trend", "news")
+        if trend == "up":
+            badge = f'<span class="tk-up">▲ {it["value"]}</span>'
+        elif trend == "down":
+            badge = f'<span class="tk-down">▼ {it["value"]}</span>'
+        else:
+            badge = f'<span class="tk-news">{it["value"]}</span>'
+        parts.append(f'<span><strong class="tk-label">{it["label"]}</strong> {badge}</span>')
+    track_html = "".join(parts)
+
+    st.markdown(f"""
+    <div class="ticker-wrap">
+        <div class="ticker-badge"><span class="live-dot"></span> FIN-WIRE</div>
+        <div class="ticker-viewport">
+            <div class="ticker-track">
+                <div class="ticker-group">{track_html}</div>
+                <div class="ticker-group" aria-hidden="true">{track_html}</div>
+            </div>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+# --- GAME JUICE 1: THẺ SỐ DƯ CUỘN MƯỢT 0.7S + CHỮ BAY MỜ LÊN TRÊN ---
+def render_animated_balance_card(prev_cap, cur_cap, label_text, trigger_id):
+    diff = cur_cap - prev_cap
+    delta_txt = fmt_delta_short(diff) if abs(diff) >= 1 else ""
+    delta_cls = "up" if diff > 0 else ("down" if diff < 0 else "flat")
+    accent = "#34D399" if diff > 0 else ("#FB7185" if diff < 0 else "#38BDF8")
+
+    html = """
+    <!DOCTYPE html>
+    <html>
+    <head>
+    <meta charset="utf-8" />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body { background: transparent; overflow: visible; font-family: 'Nunito', sans-serif; }
+      .bal-box {
+        position: relative;
+        background: rgba(11, 17, 32, 0.88);
+        backdrop-filter: blur(12px);
+        border: 1.5px solid rgba(56, 189, 248, 0.42);
+        border-radius: 16px;
+        padding: 11px 15px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48);
+      }
+      .bal-box::before {
+        content: "";
+        position: absolute;
+        top: 0; left: 14px; right: 14px; height: 2px;
+        background: linear-gradient(90deg, transparent, __ACCENT__, transparent);
+      }
+      .bal-lbl {
+        color: #CBD5E1;
+        font-size: 13px;
+        font-weight: 700;
+        margin-bottom: 3px;
+      }
+      .bal-row {
+        position: relative;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+      }
+      .bal-num {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 20px;
+        font-weight: 800;
+        color: #38BDF8;
+        transition: color 0.25s ease;
+      }
+      .bal-num.flash-up { color: #34D399; text-shadow: 0 0 14px rgba(52, 211, 153, 0.6); }
+      .bal-num.flash-down { color: #FB7185; text-shadow: 0 0 14px rgba(251, 113, 133, 0.6); }
+      .float-delta {
+        position: absolute;
+        right: 2px;
+        top: -6px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 16px;
+        font-weight: 800;
+        pointer-events: none;
+        opacity: 0;
+        animation: floatDeltaUp 1.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      .float-delta.up { color: #34D399; text-shadow: 0 0 12px rgba(52, 211, 153, 0.85); }
+      .float-delta.down { color: #FB7185; text-shadow: 0 0 12px rgba(251, 113, 133, 0.85); }
+      @keyframes floatDeltaUp {
+        0%   { opacity: 0; transform: translateY(10px) scale(0.85); }
+        18%  { opacity: 1; transform: translateY(0px) scale(1.08); }
+        72%  { opacity: 0.92; transform: translateY(-18px) scale(1); }
+        100% { opacity: 0; transform: translateY(-30px) scale(0.95); }
+      }
+    </style>
+    </head>
+    <body>
+      <div class="bal-box">
+        <div class="bal-lbl">__LABEL__</div>
+        <div class="bal-row">
+          <div id="bal-val" class="bal-num"></div>
+          <div id="delta-slot"></div>
+        </div>
+      </div>
+      <script>
+        (function() {
+          const startVal = __START__, endVal = __END__, duration = 700;
+          const deltaClass = "__DELTA_CLS__", deltaText = __DELTA_TXT__, triggerId = __TRIGGER_ID__;
+          const el = document.getElementById("bal-val");
+          const slot = document.getElementById("delta-slot");
+          const fmt = (v) => (v / 1000000).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " triệu";
+
+          let played = false;
+          try {
+            const p = window.parent;
+            p.__finBalAnim = p.__finBalAnim || {};
+            if (p.__finBalAnim[triggerId]) played = true;
+            else p.__finBalAnim[triggerId] = true;
+          } catch (e) {}
+
+          if (Math.abs(startVal - endVal) < 1 || played) {
+            el.textContent = fmt(endVal);
+            return;
+          }
+
+          if (deltaText) {
+            slot.innerHTML = '<div class="float-delta ' + deltaClass + '">' + deltaText + '</div>';
+          }
+          if (deltaClass === "up") el.classList.add("flash-up");
+          if (deltaClass === "down") el.classList.add("flash-down");
+
+          const t0 = performance.now();
+          function step(now) {
+            const prog = Math.min((now - t0) / duration, 1);
+            const eased = 1 - Math.pow(1 - prog, 3);
+            el.textContent = fmt(startVal + (endVal - startVal) * eased);
+            if (prog < 1) requestAnimationFrame(step);
+            else {
+              el.textContent = fmt(endVal);
+              setTimeout(() => el.classList.remove("flash-up", "flash-down"), 350);
+            }
+          }
+          requestAnimationFrame(step);
+        })();
+      </script>
+    </body>
+    </html>
+    """
+    rendered = (
+        html.replace("__ACCENT__", accent)
+        .replace("__LABEL__", label_text)
+        .replace("__START__", str(prev_cap))
+        .replace("__END__", str(cur_cap))
+        .replace("__DELTA_CLS__", delta_cls)
+        .replace("__DELTA_TXT__", json.dumps(delta_txt))
+        .replace("__TRIGGER_ID__", json.dumps(trigger_id))
+    )
+    components.html(rendered, height=74)
+
+# --- GAME JUICE 2: PHÁO GIẤY NEON & RUNG MÀN HÌNH 200MS ---
+def trigger_screen_juice(effect, trigger_id):
+    if effect not in ("confetti", "shake"):
+        return
+    js = """
+    <!DOCTYPE html><html><head><meta charset="utf-8"/></head><body>
+    <script>
+      try {
+        if (window.frameElement) {
+          window.frameElement.style.cssText =
+            "position: fixed; width: 0; height: 0; border: none; pointer-events: none; opacity: 0;";
+        }
+      } catch (e) {}
+
+      (function() {
+        const effect = __EFFECT__, triggerId = __TRIGGER_ID__;
+        const win = window.parent || window;
+        const doc = win.document;
+
+        win.__finJuiceHistory = win.__finJuiceHistory || {};
+        if (win.__finJuiceHistory[triggerId]) return;
+        win.__finJuiceHistory[triggerId] = true;
+
+        if (effect === "shake") {
+          const app = doc.querySelector('[data-testid="stAppViewContainer"]') || doc.body;
+          if (!doc.getElementById("fin-shake-css")) {
+            const st = doc.createElement("style");
+            st.id = "fin-shake-css";
+            st.textContent = `
+              @keyframes finScreenShake {
+                0%   { transform: translate(0, 0) rotate(0deg); }
+                20%  { transform: translate(-7px, 3px) rotate(-0.35deg); }
+                40%  { transform: translate(7px, -3px) rotate(0.35deg); }
+                60%  { transform: translate(-5px, -2px) rotate(-0.2deg); }
+                80%  { transform: translate(5px, 2px) rotate(0.2deg); }
+                100% { transform: translate(0, 0) rotate(0deg); }
+              }
+              .fin-shaking { animation: finScreenShake 210ms cubic-bezier(.36,.07,.19,.97) both; }
+              .fin-crash-flash {
+                position: fixed; inset: 0; z-index: 99998; pointer-events: none;
+                box-shadow: inset 0 0 90px rgba(244, 63, 94, 0.78);
+                background: rgba(244, 63, 94, 0.14);
+                animation: finCrashFade 460ms ease-out forwards;
+              }
+              @keyframes finCrashFade { 0% { opacity: 1; } 100% { opacity: 0; } }
+            `;
+            doc.head.appendChild(st);
+          }
+          app.classList.remove("fin-shaking");
+          void app.offsetWidth;
+          app.classList.add("fin-shaking");
+          const flash = doc.createElement("div");
+          flash.className = "fin-crash-flash";
+          doc.body.appendChild(flash);
+          setTimeout(() => { app.classList.remove("fin-shaking"); flash.remove(); }, 480);
+        }
+
+        if (effect === "confetti") {
+          const canvas = doc.createElement("canvas");
+          canvas.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;z-index:99999;pointer-events:none;";
+          doc.body.appendChild(canvas);
+          const ctx = canvas.getContext("2d");
+          const dpr = win.devicePixelRatio || 1;
+          canvas.width = win.innerWidth * dpr;
+          canvas.height = win.innerHeight * dpr;
+          ctx.scale(dpr, dpr);
+
+          const colors = ["#00F5D4", "#38BDF8", "#FBBF24", "#F43F5E", "#C084FC"];
+          const particles = [], W = win.innerWidth, H = win.innerHeight;
+          for (let i = 0; i < 110; i++) {
+            const fromLeft = i % 2 === 0;
+            const angle = fromLeft ? -(Math.PI / 4 + Math.random() * 0.45) : -(Math.PI * 3 / 4 - Math.random() * 0.45);
+            const speed = 11 + Math.random() * 11;
+            particles.push({
+              x: fromLeft ? 0 : W, y: H * 0.82,
+              vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 3,
+              w: 6 + Math.random() * 6, h: 3 + Math.random() * 4,
+              color: colors[i % colors.length], rot: Math.random() * Math.PI * 2,
+              vrot: (Math.random() - 0.5) * 0.28, alpha: 1,
+            });
+          }
+          let frame = 0;
+          function animate() {
+            ctx.clearRect(0, 0, W, H);
+            let alive = 0;
+            for (const p of particles) {
+              p.x += p.vx; p.y += p.vy; p.vy += 0.34; p.vx *= 0.985; p.rot += p.vrot;
+              if (frame > 75) p.alpha -= 0.02;
+              if (p.alpha > 0 && p.y < H + 30) {
+                alive++;
+                ctx.save();
+                ctx.globalAlpha = Math.max(p.alpha, 0);
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.rot);
+                ctx.fillStyle = p.color;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = p.color;
+                ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                ctx.restore();
+              }
+            }
+            frame++;
+            if (alive > 0 && frame < 180) win.requestAnimationFrame(animate);
+            else canvas.remove();
+          }
+          win.requestAnimationFrame(animate);
+        }
+      })();
+    </script>
+    </body></html>
+    """
+    components.html(
+        js.replace("__EFFECT__", json.dumps(effect)).replace("__TRIGGER_ID__", json.dumps(trigger_id)),
+        height=0
+    )
 
 # --- BỘ TỔNG HỢP ÂM THANH CYBERPUNK TÍCH HỢP ---
 def render_cyber_sound_engine(sound_enabled=True, sfx_event=None):
@@ -1011,7 +1438,7 @@ def render_fullscreen_cyberpunk_city(mood_state="neutral", growth_ratio=1.0, ris
     html_code = template.replace("__PAYLOAD__", payload)
     components.html(html_code, height=0)
 
-# --- COMPONENT 2: MÈO FIN RESPONSIVE + TRANG BỊ PHỤ KIỆN + TIẾNG KÊU MEOW ---
+# --- COMPONENT 2: MÈO FIN "BIẾT THỞ" + TRANG BỊ PHỤ KIỆN + TIẾNG KÊU MEOW ---
 def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_items=None, sound_enabled=True, dialogue_id="dlg_0"):
     sprites = load_all_npc_sprites()
     safe_name = player_name if player_name else "Bạn"
@@ -1071,17 +1498,27 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
             justify-content: flex-end;
             touch-action: none;
         }
-        #cat-actor:active {
-            cursor: grabbing;
+        #cat-actor:active { cursor: grabbing; }
+
+        @keyframes auraPulse {
+            0%, 100% { transform: scale(0.95); opacity: 0.72; }
+            50% { transform: scale(1.08); opacity: 1; }
         }
         .cat-aura {
             position: absolute;
             bottom: 14px;
-            width: 132px;
-            height: 132px;
+            width: 134px;
+            height: 134px;
             border-radius: 50%;
-            background: radial-gradient(circle, rgba(56,189,248,0.36) 0%, rgba(15,23,42,0) 72%);
+            background: radial-gradient(circle, rgba(56,189,248,0.42) 0%, rgba(168,85,247,0.12) 55%, rgba(15,23,42,0) 75%);
             pointer-events: none;
+            animation: auraPulse 2.6s ease-in-out infinite;
+        }
+
+        /* NHỊP THỞ MÈO FIN (BREATHING & GENTLE SWAY) */
+        @keyframes catBreathing {
+            0%, 100% { transform: translateY(0px) scaleX(1) scaleY(1) rotate(0deg); }
+            50%      { transform: translateY(-4px) scaleX(1.022) scaleY(0.985) rotate(1.1deg); }
         }
         #cat-visual-rig {
             position: relative;
@@ -1091,6 +1528,8 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
             align-items: center;
             justify-content: center;
             pointer-events: none;
+            transform-origin: bottom center;
+            animation: catBreathing 2.6s ease-in-out infinite;
         }
         .cat-img {
             width: 144px;
@@ -1110,29 +1549,10 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
             pointer-events: none;
             filter: drop-shadow(0 4px 6px rgba(0,0,0,0.55));
         }
-        .acc-head {
-            top: -12px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 5;
-        }
-        .acc-eyes {
-            top: 44px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 4;
-        }
-        .acc-hand {
-            bottom: 22px;
-            right: 4px;
-            z-index: 5;
-        }
-        .acc-back {
-            bottom: 18px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 1;
-        }
+        .acc-head { top: -12px; left: 50%; transform: translateX(-50%); z-index: 5; }
+        .acc-eyes { top: 44px; left: 50%; transform: translateX(-50%); z-index: 4; }
+        .acc-hand { bottom: 22px; right: 4px; z-index: 5; }
+        .acc-back { bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 1; }
         .cat-shadow {
             width: 82px;
             height: 13px;
@@ -1270,31 +1690,15 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
                 height: 124px;
                 margin: 0 auto;
             }
-            .cat-aura {
-                width: 104px;
-                height: 104px;
-                bottom: 8px;
-            }
-            #cat-visual-rig {
-                width: 112px;
-                height: 114px;
-            }
-            .cat-img {
-                width: 110px;
-                height: 110px;
-            }
-            .cat-fallback {
-                font-size: 66px;
-            }
+            .cat-aura { width: 104px; height: 104px; bottom: 8px; }
+            #cat-visual-rig { width: 112px; height: 114px; }
+            .cat-img { width: 110px; height: 110px; }
+            .cat-fallback { font-size: 66px; }
             .acc-head { top: -10px; transform: translateX(-50%) scale(0.8); }
             .acc-eyes { top: 33px; transform: translateX(-50%) scale(0.8); }
             .acc-hand { bottom: 16px; right: 2px; transform: scale(0.8); }
             .acc-back { bottom: 12px; left: 50%; transform: translateX(-50%) scale(0.8); }
-            .cat-shadow {
-                width: 64px;
-                height: 10px;
-                margin-top: -6px;
-            }
+            .cat-shadow { width: 64px; height: 10px; margin-top: -6px; }
             .cat-controls {
                 position: relative;
                 left: auto;
@@ -1304,14 +1708,8 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
                 gap: 5px;
                 width: 100%;
             }
-            .mini-btn {
-                font-size: 11px;
-                padding: 5px 9px;
-            }
-            #bubble-wrap {
-                margin: 0 !important;
-                width: 100%;
-            }
+            .mini-btn { font-size: 11px; padding: 5px 9px; }
+            #bubble-wrap { margin: 0 !important; width: 100%; }
             .name-pill {
                 left: 50%;
                 transform: translateX(-50%);
@@ -1319,22 +1717,9 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
                 padding: 3px 16px;
                 white-space: nowrap;
             }
-            .speech-box {
-                border-radius: 22px;
-                padding: 18px 16px 24px 16px;
-                min-height: 92px;
-            }
-            .speech-text {
-                font-size: 15px;
-                line-height: 1.45;
-                text-align: center;
-                width: 100%;
-            }
-            .skip-hint {
-                right: 14px;
-                bottom: 5px;
-                font-size: 10px;
-            }
+            .speech-box { border-radius: 22px; padding: 18px 16px 24px 16px; min-height: 92px; }
+            .speech-text { font-size: 15px; line-height: 1.45; text-align: center; width: 100%; }
+            .skip-hint { right: 14px; bottom: 5px; font-size: 10px; }
         }
     </style>
     </head>
@@ -1649,7 +2034,6 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
 
             if (window.gsap) {
                 gsap.from("#bubble-wrap", { scale: 0.95, opacity: 0, duration: 0.35, ease: "back.out(1.6)" });
-                gsap.to("#cat-visual-rig", { y: -5, scaleY: 1.02, duration: 1.05, repeat: -1, yoyo: true, ease: "sine.inOut" });
                 gsap.to("#tri-node", { y: 4, duration: 0.55, repeat: -1, yoyo: true, ease: "sine.inOut" });
             }
 
@@ -1707,8 +2091,8 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
                 if (window.gsap) {
                     if (moodKey === "npc_cheer" || moodKey === "npc_rich") {
                         gsap.fromTo("#cat-visual-rig",
-                            { y: 0, scale: 1 },
-                            { y: -18, scale: 1.08, duration: 0.45, ease: "back.out(2)", clearProps: "scale" }
+                            { scale: 1 },
+                            { y: -18, scale: 1.08, duration: 0.45, ease: "back.out(2)", clearProps: "scale,y" }
                         );
                     } else if (moodKey === "npc_sad") {
                         gsap.fromTo("#cat-visual-rig",
@@ -1718,7 +2102,7 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
                     } else {
                         gsap.fromTo("#cat-visual-rig",
                             { rotation: -8 },
-                            { rotation: 0, duration: 0.45, ease: "elastic.out(1, 0.4)" }
+                            { rotation: 0, duration: 0.45, ease: "elastic.out(1, 0.4)", clearProps: "rotation" }
                         );
                     }
                 }
@@ -1744,7 +2128,7 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
                 btnPatrol.classList.remove("active");
                 btnPatrol.textContent = "🚶 Đi dạo";
                 if (patrolTimer) clearInterval(patrolTimer);
-                if (isMobileView()) {
+                if (isMobileView() && window.gsap) {
                     gsap.to("#cat-visual-rig", { x: 0, duration: 0.25 });
                 }
             }
@@ -1893,6 +2277,210 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
     html_code = template.replace("__PAYLOAD__", payload)
     components.html(html_code, height=290)
 
+# --- COMPONENT 3: THẺ THÀNH TÍCH 3D ÁNH KIM NGHIÊNG THEO CHUỘT / CHẠM ---
+def render_holo_3d_card(player_name, vip_title, earned_title, archetype_title, diff_name, seed_code, final_cap, roi_pct, earned_fc, is_victory, npc_mood, equipped_items):
+    sprites = load_all_npc_sprites()
+    cat_src = sprites.get(npc_mood) or sprites.get("npc_hi") or ""
+    tier_color = "#FBBF24" if is_victory else "#FB7185"
+    tier_label = "MYTHIC // CHỨNG NHẬN CƯ DÂN" if is_victory else "SURVIVOR // BẢN GHI THỊ TRƯỜNG"
+    roi_str = f"{roi_pct:+.1f}%"
+    roi_color = "#34D399" if roi_pct >= 0 else "#FB7185"
+
+    acc_badges = []
+    for it in SHOP_ACCESSORIES:
+        if it["id"] in (equipped_items or []):
+            acc_badges.append(it["name"].split(" ")[0])
+    acc_str = " ".join(acc_badges) if acc_badges else "🐾"
+
+    avatar_html = (
+        f'<img src="{cat_src}" class="cat-pic" alt="Mèo Fin"/>'
+        if cat_src else '<div class="cat-emoji">🐱</div>'
+    )
+
+    vip_line = f'<div class="vip-chip">🌟 {vip_title}</div>' if vip_title else ""
+
+    html = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+    <meta charset="utf-8" />
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@700;800&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+      * {{ box-sizing: border-box; margin: 0; padding: 0; user-select: none; }}
+      html, body {{
+        background: transparent;
+        font-family: 'Nunito', sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 440px;
+        overflow: hidden;
+      }}
+      .scene {{ perspective: 1000px; padding: 12px; width: 100%; display: flex; justify-content: center; }}
+      .holo-card {{
+        position: relative;
+        width: 100%;
+        max-width: 365px;
+        border-radius: 22px;
+        padding: 18px 20px;
+        background: linear-gradient(145deg, #0b1228 0%, #19133d 52%, #08192f 100%);
+        border: 2px solid {tier_color};
+        box-shadow: 0 20px 46px rgba(0, 0, 0, 0.7), 0 0 28px {tier_color}55;
+        transform-style: preserve-3d;
+        transition: transform 0.12s ease-out;
+        overflow: hidden;
+        color: #F8FAFC;
+        cursor: grab;
+      }}
+      .holo-foil {{
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.42;
+        background: radial-gradient(
+          circle at var(--mx, 50%) var(--my, 50%),
+          rgba(255, 255, 255, 0.8) 0%,
+          rgba(56, 189, 248, 0.35) 24%,
+          rgba(217, 70, 239, 0.32) 50%,
+          transparent 74%
+        );
+        mix-blend-mode: color-dodge;
+      }}
+      .top-meta {{
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 11px;
+        color: {tier_color};
+        margin-bottom: 10px;
+      }}
+      .avatar-ring {{
+        width: 102px;
+        height: 102px;
+        margin: 0 auto 8px auto;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(56,189,248,0.28) 0%, rgba(15,23,42,0.9) 74%);
+        border: 2px solid {tier_color};
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        box-shadow: 0 0 20px {tier_color}44;
+      }}
+      .cat-pic {{ width: 88px; height: 88px; object-fit: contain; }}
+      .cat-emoji {{ font-size: 56px; }}
+      .acc-pill {{
+        position: absolute;
+        bottom: -6px;
+        background: #0F172A;
+        border: 1px solid {tier_color};
+        border-radius: 999px;
+        padding: 1px 8px;
+        font-size: 13px;
+      }}
+      .p-name {{
+        text-align: center;
+        font-size: 21px;
+        font-weight: 900;
+        color: #FFFFFF;
+      }}
+      .vip-chip {{
+        text-align: center;
+        font-size: 11px;
+        font-weight: 900;
+        color: #FDE047;
+        margin-top: 2px;
+      }}
+      .title-tag {{
+        text-align: center;
+        font-family: 'Chakra Petch', sans-serif;
+        font-size: 12.5px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: {tier_color};
+        margin: 4px 0 2px 0;
+      }}
+      .arch-tag {{
+        text-align: center;
+        font-size: 12.5px;
+        font-weight: 800;
+        color: #D8B4FE;
+        margin-bottom: 12px;
+      }}
+      .grid-stats {{
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        background: rgba(5, 8, 17, 0.62);
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        border-radius: 14px;
+        padding: 10px 12px;
+        margin-bottom: 12px;
+      }}
+      .s-lbl {{ font-size: 10px; color: #94A3B8; text-transform: uppercase; font-weight: 800; }}
+      .s-val {{ font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 800; margin-top: 2px; }}
+      .foot-row {{
+        display: flex;
+        justify-content: space-between;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10.5px;
+        color: #94A3B8;
+        border-top: 1px dashed rgba(148, 163, 184, 0.28);
+        padding-top: 8px;
+      }}
+    </style>
+    </head>
+    <body>
+      <div class="scene">
+        <div id="holo" class="holo-card">
+          <div class="holo-foil"></div>
+          <div class="top-meta"><span>FIN-CITY 2077</span><span>{tier_label}</span></div>
+          <div class="avatar-ring">
+            {avatar_html}
+            <div class="acc-pill">{acc_str}</div>
+          </div>
+          <div class="p-name">{player_name}</div>
+          {vip_line}
+          <div class="title-tag">{earned_title}</div>
+          <div class="arch-tag">{archetype_title}</div>
+          <div class="grid-stats">
+            <div><div class="s-lbl">Tổng vốn cuối</div><div class="s-val" style="color:#38BDF8;">{fmt_tr(final_cap)}</div></div>
+            <div><div class="s-lbl">Tỷ suất ROI</div><div class="s-val" style="color:{roi_color};">{roi_str}</div></div>
+            <div><div class="s-lbl">Chế độ</div><div class="s-val" style="font-size:11.5px;">{diff_name.split('•')[0].strip()}</div></div>
+            <div><div class="s-lbl">Thưởng trận</div><div class="s-val" style="color:#FDE047;">+{earned_fc} 🪙 FC</div></div>
+          </div>
+          <div class="foot-row"><span>MÃ: {seed_code}</span><span>Chạm / di chuột để nghiêng</span></div>
+        </div>
+      </div>
+      <script>
+        const card = document.getElementById("holo");
+        function handleTilt(cx, cy) {{
+          const r = card.getBoundingClientRect();
+          const px = (cx - r.left) / r.width;
+          const py = (cy - r.top) / r.height;
+          const rx = (0.5 - py) * 20;
+          const ry = (px - 0.5) * 24;
+          card.style.transform = `rotateX(${{rx}}deg) rotateY(${{ry}}deg) scale(1.02)`;
+          card.style.setProperty("--mx", (px * 100) + "%");
+          card.style.setProperty("--my", (py * 100) + "%");
+        }}
+        card.addEventListener("mousemove", (e) => handleTilt(e.clientX, e.clientY));
+        card.addEventListener("touchmove", (e) => {{
+          if (e.touches[0]) handleTilt(e.touches[0].clientX, e.touches[0].clientY);
+        }}, {{ passive: true }});
+        card.addEventListener("mouseleave", () => {{
+          card.style.transform = "rotateX(0deg) rotateY(0deg) scale(1)";
+        }});
+        card.addEventListener("touchend", () => {{
+          card.style.transform = "rotateX(0deg) rotateY(0deg) scale(1)";
+        }});
+      </script>
+    </body>
+    </html>
+    """
+    components.html(html, height=455)
+
 # --- DỮ LIỆU CHẾ ĐỘ CHƠI: 3 MỨC CHUẨN + 2 KỊCH BẢN NHẬP VAI ĐỜI THỰC ---
 STANDARD_MODES = {
     "easy": {
@@ -1942,11 +2530,13 @@ ROLEPLAY_MODES = {
 
 ALL_MODES = {**STANDARD_MODES, **ROLEPLAY_MODES}
 
-# --- CẤU HÌNH 5 DANH MỤC ĐẦU TƯ ---
+# --- CẤU HÌNH 5 DANH MỤC ĐẦU TƯ KÈM MÀU NEON RIÊNG ---
 ASSETS_CONFIG = [
     {
         "key": "bonds",
         "name": "🏦 Trái phiếu & Tiết kiệm",
+        "short_name": "Trái phiếu",
+        "color": "#2DD4BF",
         "risk_tag": "Rủi ro Rất Thấp • An toàn",
         "win_prob": 0.92,
         "win_range": (0.03, 0.06),
@@ -1957,6 +2547,8 @@ ASSETS_CONFIG = [
     {
         "key": "gold",
         "name": "🥇 Vàng SJC",
+        "short_name": "Vàng SJC",
+        "color": "#FBBF24",
         "risk_tag": "Rủi ro Thấp – Trung bình",
         "win_prob": 0.68,
         "win_range": (0.05, 0.14),
@@ -1967,6 +2559,8 @@ ASSETS_CONFIG = [
     {
         "key": "stocks",
         "name": "📈 Cổ phiếu VN30",
+        "short_name": "VN30",
+        "color": "#38BDF8",
         "risk_tag": "Rủi ro Trung bình",
         "win_prob": 0.58,
         "win_range": (0.10, 0.24),
@@ -1977,6 +2571,8 @@ ASSETS_CONFIG = [
     {
         "key": "tech",
         "name": "🚀 Cổ phiếu Công nghệ / Startup",
+        "short_name": "Tech / AI",
+        "color": "#FB7185",
         "risk_tag": "Rủi ro Cao",
         "win_prob": 0.44,
         "win_range": (0.22, 0.52),
@@ -1987,6 +2583,8 @@ ASSETS_CONFIG = [
     {
         "key": "crypto",
         "name": "🪙 Crypto / Altcoin",
+        "short_name": "Crypto",
+        "color": "#C084FC",
         "risk_tag": "Rủi ro Siêu Cao",
         "win_prob": 0.34,
         "win_range": (0.45, 1.15),
@@ -2102,6 +2700,8 @@ def ensure_session_defaults():
         "sound_enabled": True,
         "sfx_event": None,
         "sfx_counter": 0,
+        "juice_effect": None,
+        "juice_nonce": 0,
         "seed_code": "FIN-2077",
         "match_counter": 0,
         "fin_coins": 25,
@@ -2115,7 +2715,9 @@ def ensure_session_defaults():
         "diff_key": "medium",
         "diff_name": STANDARD_MODES["medium"]["name"],
         "initial_capital": 100_000_000,
+        "prev_capital": 100_000_000,
         "current_capital": 100_000_000,
+        "best_milestone": 100_000_000,
         "max_rounds": 6,
         "target_profit": 40_000_000,
         "current_round": 1,
@@ -2162,6 +2764,34 @@ def apply_creator_secret(code_upper):
     unlock_achievement("founder_fan")
     return vip_title
 
+def auto_balance_allocations():
+    keys = [f"alloc_{a['key']}" for a in ASSETS_CONFIG]
+    vals = [int(st.session_state[k]) for k in keys]
+    total = sum(vals)
+    if total == 100:
+        return
+    if total == 0:
+        for a in ASSETS_CONFIG:
+            st.session_state[f"alloc_{a['key']}"] = a["default_pct"]
+        return
+
+    scaled = [int(round((v / total) * 100 / 5.0) * 5) for v in vals]
+    diff = 100 - sum(scaled)
+    step = 5 if diff > 0 else -5
+    steps_needed = abs(diff) // 5
+    order = sorted(range(len(scaled)), key=lambda i: scaled[i], reverse=True)
+    idx = 0
+    for _ in range(steps_needed):
+        for _try in range(len(scaled)):
+            i = order[idx % len(scaled)]
+            idx += 1
+            if 0 <= scaled[i] + step <= 100:
+                scaled[i] += step
+                break
+
+    for k, nv in zip(keys, scaled):
+        st.session_state[k] = nv
+
 def start_new_game(diff_key, custom_seed=""):
     cfg = ALL_MODES[diff_key]
     p_name = st.session_state.player_name
@@ -2173,7 +2803,9 @@ def start_new_game(diff_key, custom_seed=""):
     st.session_state.diff_key = diff_key
     st.session_state.diff_name = cfg["name"]
     st.session_state.initial_capital = cfg["capital"]
+    st.session_state.prev_capital = cfg["capital"]
     st.session_state.current_capital = cfg["capital"]
+    st.session_state.best_milestone = cfg["capital"]
     st.session_state.max_rounds = cfg["rounds"]
     st.session_state.target_profit = cfg["target_profit"]
     st.session_state.current_round = 1
@@ -2185,6 +2817,8 @@ def start_new_game(diff_key, custom_seed=""):
     st.session_state.last_rumor_verdict = None
     st.session_state.world_mood = "neutral"
     st.session_state.npc_mood = "npc_cheer"
+    st.session_state.juice_effect = None
+    st.session_state.juice_nonce += 1
     st.session_state.cards_used = {"shield": False, "intel": False, "leverage": False}
     st.session_state.active_card = None
     st.session_state.intel_tip = None
@@ -2244,7 +2878,6 @@ def execute_round_settlement(allocations, fomo_choice=None):
         ret_rate = outcomes[k]["ret_rate"]
         tags = []
 
-        # --- KÍCH HOẠT NỘI TẠI PHỤ KIỆN MÈO FIN ---
         if "tophat" in eq and k == "bonds":
             ret_rate += 0.015
             tags.append("🎩+1.5%")
@@ -2257,7 +2890,6 @@ def execute_round_settlement(allocations, fomo_choice=None):
             ret_rate += 0.02
             tags.append("🌟+2%")
 
-        # --- KÍCH HOẠT THẺ ĐÒN BẨY & SỰ KIỆN FOMO ---
         if active_card == "leverage" and k == top_asset_key:
             ret_rate = ret_rate * 1.5
             tags.append("⚡x1.5")
@@ -2285,7 +2917,6 @@ def execute_round_settlement(allocations, fomo_choice=None):
             "Lời / Lỗ": pnl
         })
 
-    # --- NỘI TẠI TÊN LỬA PHẢN LỰC: HOÀN 20% LỖ VÒNG ---
     if "jetpack" in eq and new_capital < cur_cap:
         jetpack_saved = (cur_cap - new_capital) * 0.20
         new_capital += jetpack_saved
@@ -2297,7 +2928,6 @@ def execute_round_settlement(allocations, fomo_choice=None):
             "Lời / Lỗ": jetpack_saved
         })
 
-    # --- THẺ BẢO HIỂM VỐN ---
     shield_saved = 0.0
     if active_card == "shield":
         min_allowed_cap = cur_cap * 0.95
@@ -2312,12 +2942,10 @@ def execute_round_settlement(allocations, fomo_choice=None):
                 "Lời / Lỗ": shield_saved
             })
 
-    # --- KIỂM TRA THÀNH TỰU ẨN TRONG VÒNG ---
     round_pnl = new_capital - cur_cap
     if round_pnl < 0:
         st.session_state.rounds_lost_count += 1
 
-    # Kiểm tra né Tin Đồn Giả (Tỉnh Táo Tàu)
     if not rumor["is_real"]:
         tk = rumor["target_key"]
         actual_up = outcomes[tk]["ret_rate"] > 0
@@ -2326,7 +2954,6 @@ def execute_round_settlement(allocations, fomo_choice=None):
             if st.session_state.fake_rumors_dodged >= 3:
                 unlock_achievement("sharp_eye")
 
-    # Kiểm tra Tim Thép Gan Vàng
     if fomo_choice == "A" and (round_pnl / max(1, cur_cap)) >= 0.25:
         unlock_achievement("steel_heart")
 
@@ -2337,8 +2964,19 @@ def execute_round_settlement(allocations, fomo_choice=None):
         f"(Thực tế biến động: <b>{rumor_actual_rate:+.1f}%</b>)"
     )
 
-    new_profit = new_capital - init_cap
+    # CẬP NHẬT GAME JUICE (CUỘN SỐ DƯ, PHÁO GIẤY NEON HOẶC RUNG MÀN HÌNH 200MS)
+    st.session_state.prev_capital = cur_cap
     st.session_state.current_capital = new_capital
+    st.session_state.juice_nonce += 1
+    if round_pnl < 0:
+        st.session_state.juice_effect = "shake"
+    elif new_capital > st.session_state.best_milestone:
+        st.session_state.best_milestone = new_capital
+        st.session_state.juice_effect = "confetti"
+    else:
+        st.session_state.juice_effect = None
+
+    new_profit = new_capital - init_cap
     st.session_state.last_round_results = round_results
     st.session_state.active_card = None
     st.session_state.intel_tip = None
@@ -2350,7 +2988,10 @@ def execute_round_settlement(allocations, fomo_choice=None):
     })
 
     if st.session_state.current_round >= st.session_state.max_rounds or new_capital <= init_cap * 0.05:
-        trigger_sfx("victory" if new_profit >= target_profit else "gameover")
+        is_win_end = new_profit >= target_profit
+        if is_win_end:
+            st.session_state.juice_effect = "confetti"
+        trigger_sfx("victory" if is_win_end else "gameover")
         st.session_state.stage = "gameover"
         st.rerun()
     else:
@@ -2411,7 +3052,7 @@ if st.session_state.stage in ("playing", "fomo_event"):
 else:
     current_risk_appetite = "balanced"
 
-# --- LUÔN RENDER NỀN ĐÔ THỊ CYBERPUNK 3D & HỆ THỐNG ÂM THANH ---
+# --- LUÔN RENDER NỀN ĐÔ THỊ CYBERPUNK 3D, ÂM THANH & HIỆU ỨNG SCREEN JUICE ---
 growth_ratio = st.session_state.current_capital / max(1, st.session_state.initial_capital)
 render_fullscreen_cyberpunk_city(
     mood_state=st.session_state.world_mood,
@@ -2422,6 +3063,41 @@ render_cyber_sound_engine(
     sound_enabled=st.session_state.sound_enabled,
     sfx_event=st.session_state.sfx_event
 )
+trigger_screen_juice(
+    effect=st.session_state.juice_effect,
+    trigger_id=f"screen_juice_{st.session_state.match_counter}_{st.session_state.juice_nonce}"
+)
+
+# --- DẢI TICKER TIN TỨC TRÊN CÙNG THEO TRẠNG THÁI GAME ---
+if st.session_state.stage in ("playing", "fomo_event"):
+    scen_now = st.session_state.scenario
+    sh = scen_now["prob_shift"]
+    ticker_items = [
+        {"label": f"VÒNG {st.session_state.current_round}/{st.session_state.max_rounds}", "value": scen_now["headline"].replace("📰 ", ""), "trend": "news"},
+        {"label": "TRÁI PHIẾU", "value": f"{sh.get('bonds', 0)*100:+.0f}%", "trend": "up" if sh.get("bonds", 0) >= 0 else "down"},
+        {"label": "VÀNG SJC", "value": f"{sh.get('gold', 0)*100:+.0f}%", "trend": "up" if sh.get("gold", 0) >= 0 else "down"},
+        {"label": "VN30", "value": f"{sh.get('stocks', 0)*100:+.0f}%", "trend": "up" if sh.get("stocks", 0) >= 0 else "down"},
+        {"label": "TECH/AI", "value": f"{sh.get('tech', 0)*100:+.0f}%", "trend": "up" if sh.get("tech", 0) >= 0 else "down"},
+        {"label": "CRYPTO", "value": f"{sh.get('crypto', 0)*100:+.0f}%", "trend": "up" if sh.get("crypto", 0) >= 0 else "down"},
+    ]
+elif st.session_state.stage == "gameover":
+    end_roi = ((st.session_state.current_capital - st.session_state.initial_capital) / max(1, st.session_state.initial_capital)) * 100
+    ticker_items = [
+        {"label": "FIN-CITY 2077", "value": f"TỔNG KẾT TRẬN {st.session_state.seed_code}", "trend": "news"},
+        {"label": "TỔNG VỐN", "value": fmt_tr(st.session_state.current_capital), "trend": "up" if end_roi >= 0 else "down"},
+        {"label": "ROI", "value": f"{end_roi:+.1f}%", "trend": "up" if end_roi >= 0 else "down"},
+        {"label": "THƯỞNG", "value": f"+{st.session_state.get('last_earned_fc', 10)} FC", "trend": "up"},
+    ]
+else:
+    ticker_items = [
+        {"label": "FIN-CITY 2077", "value": "ĐÔ THỊ TÀI CHÍNH 3D ĐÃ MỞ CỔNG GIAO DỊCH", "trend": "news"},
+        {"label": "TRÁI PHIẾU", "value": "+4.5%", "trend": "up"},
+        {"label": "VÀNG SJC", "value": "+6.2%", "trend": "up"},
+        {"label": "VN30", "value": "+8.4%", "trend": "up"},
+        {"label": "TECH/AI", "value": "+14.0%", "trend": "up"},
+        {"label": "CRYPTO", "value": "-11.5%", "trend": "down"},
+    ]
+render_market_ticker(ticker_items)
 
 # ==============================================================================
 # THANH TIỆN ÍCH TRÊN CÙNG (ÂM THANH + CỬA HÀNG + THÀNH TỰU + BXH)
@@ -2796,7 +3472,7 @@ elif st.session_state.stage == "fomo_event":
                 execute_round_settlement(pending_alloc, fomo_choice="B")
 
 # ==============================================================================
-# GIAI ĐOẠN 3B: ĐANG CHƠI — PHÂN BỔ VỐN + TIN ĐỒN + THẺ QUYỀN NĂNG
+# GIAI ĐOẠN 3B: ĐANG CHƠI — PHÂN BỔ VỐN 5 MÀU + CUỘN SỐ DƯ + THẺ QUYỀN NĂNG
 # ==============================================================================
 elif st.session_state.stage == "playing":
     p_name = st.session_state.player_name
@@ -2810,13 +3486,21 @@ elif st.session_state.stage == "playing":
     )
 
     cur_cap = st.session_state.current_capital
+    prev_cap = st.session_state.prev_capital
     init_cap = st.session_state.initial_capital
     cur_profit = cur_cap - init_cap
     target_profit = st.session_state.target_profit
 
     m1, m2 = st.columns(2)
-    m1.metric("🔄 Vòng Hiện Tại", f"Vòng {st.session_state.current_round} / {st.session_state.max_rounds}")
-    m2.metric(f"💰 Vốn Của {p_name}", fmt_tr(cur_cap))
+    with m1:
+        st.metric("🔄 Vòng Hiện Tại", f"Vòng {st.session_state.current_round} / {st.session_state.max_rounds}")
+    with m2:
+        render_animated_balance_card(
+            prev_cap=prev_cap,
+            cur_cap=cur_cap,
+            label_text=f"💰 Vốn Của {p_name}",
+            trigger_id=f"bal_{st.session_state.match_counter}_{st.session_state.juice_nonce}"
+        )
 
     m3, m4 = st.columns(2)
     m3.metric(
@@ -2928,7 +3612,8 @@ elif st.session_state.stage == "playing":
             st.subheader(f"⚖️ Phân Bổ Vốn Vòng {st.session_state.current_round} (Tổng = 100%)")
             st.caption(f"🏙️ {risk_label_map[current_risk_appetite]} • Mã trận: {st.session_state.seed_code}")
 
-            q1, q2, q3 = st.columns(3)
+            # 4 NÚT CHIA NHANH + TỰ CÂN BẰNG 100%
+            q1, q2, q3, q4 = st.columns(4)
             if q1.button("🛡️ An Toàn", use_container_width=True):
                 st.session_state["alloc_bonds"] = 60
                 st.session_state["alloc_gold"] = 40
@@ -2947,35 +3632,105 @@ elif st.session_state.stage == "playing":
                 st.session_state["alloc_tech"] = 40
                 st.session_state["alloc_crypto"] = 40
                 st.rerun()
+            if q4.button("🎯 Tự Cân 100%", use_container_width=True):
+                auto_balance_allocations()
+                st.rerun()
 
-            st.divider()
+            # CSS MÀU RIÊNG CHO TỪNG SLIDER KÊNH ĐẦU TƯ
+            slider_css_rules = []
+            for asset in ASSETS_CONFIG:
+                ak = asset["key"]
+                col_hex = asset["color"]
+                slider_css_rules.append(f"""
+                .st-key-chan_box_{ak} {{
+                    background: rgba(15, 23, 42, 0.62);
+                    border: 1px solid rgba(148, 163, 184, 0.16);
+                    border-left: 4px solid {col_hex};
+                    border-radius: 12px;
+                    padding: 8px 12px 10px 12px;
+                    margin-bottom: 8px;
+                }}
+                .st-key-chan_box_{ak} [data-testid="stSlider"] [role="slider"] {{
+                    background-color: {col_hex} !important;
+                    border: 2px solid #FFFFFF !important;
+                    box-shadow: 0 0 12px {col_hex} !important;
+                }}
+                .st-key-chan_box_{ak} [data-testid="stSliderThumbValue"] {{
+                    color: {col_hex} !important;
+                    font-family: 'JetBrains Mono', monospace !important;
+                    font-weight: 800 !important;
+                }}
+                """)
+            st.markdown(f"<style>{''.join(slider_css_rules)}</style>", unsafe_allow_html=True)
 
+            # THANH TỶ LỆ TỔNG 100% CHIA MÀU TRỰC QUAN NGAY PHÍA TRÊN
+            cur_vals = {a["key"]: int(st.session_state[f"alloc_{a['key']}"]) for a in ASSETS_CONFIG}
+            preview_total = sum(cur_vals.values())
+            if preview_total == 100:
+                badge_html = '<span class="alloc-badge alloc-badge-ok">✓ ĐỦ 100% VỐN</span>'
+            elif preview_total < 100:
+                badge_html = f'<span class="alloc-badge alloc-badge-warn">CÒN THIẾU {100 - preview_total}%</span>'
+            else:
+                badge_html = f'<span class="alloc-badge alloc-badge-over">VƯỢT QUÁ +{preview_total - 100}%</span>'
+
+            denom = max(preview_total, 100)
+            segs_html = []
+            legends_html = []
+            for a in ASSETS_CONFIG:
+                v = cur_vals[a["key"]]
+                if v > 0:
+                    segs_html.append(
+                        f'<div class="stacked-seg" style="width:{(v/denom)*100:.2f}%; background:{a["color"]}; box-shadow:0 0 8px {a["color"]}88;"></div>'
+                    )
+                legends_html.append(
+                    f'<span><i class="legend-dot" style="background:{a["color"]};"></i>{a["short_name"]}: <b>{v}%</b></span>'
+                )
+
+            st.markdown(f"""
+            <div class="alloc-header-row">
+                <span style="font-size:13px; font-weight:800; color:#E2E8F0;">📊 Tỷ lệ danh mục hiện tại</span>
+                {badge_html}
+            </div>
+            <div class="stacked-bar-wrap">{"".join(segs_html)}</div>
+            <div class="alloc-legend-row">{"".join(legends_html)}</div>
+            """, unsafe_allow_html=True)
+
+            # 5 SLIDER THIẾT KẾ RIÊNG THEO MÀU TỪNG KÊNH
             total_pct = 0
             allocations = {}
             for asset in ASSETS_CONFIG:
                 k = asset["key"]
-                st.markdown(f"**{asset['name']}** `{asset['risk_tag']}`")
-                st.caption(asset["desc"])
-                pct = st.slider(
-                    f"Tỷ trọng {asset['name']} (%)",
-                    min_value=0,
-                    max_value=100,
-                    step=5,
-                    key=f"alloc_{k}",
-                    label_visibility="collapsed"
-                )
-                alloc_money = cur_cap * (pct / 100.0)
-                st.markdown(f"Tỷ trọng: **{pct}%** (`{fmt_vnd(alloc_money)}`)")
-                st.markdown("<hr style='margin: 8px 0; border-color: rgba(148,163,184,0.18);'>", unsafe_allow_html=True)
+                col_hex = asset["color"]
+                with st.container(key=f"chan_box_{k}"):
+                    st.markdown(
+                        f"<div style='display:flex; justify-content:space-between; align-items:center;'>"
+                        f"<span style='font-weight:800; color:{col_hex};'>{asset['name']}</span>"
+                        f"<span style='font-size:11.5px; color:#94A3B8;'>{asset['risk_tag']}</span>"
+                        f"</div>",
+                        unsafe_allow_html=True
+                    )
+                    st.caption(asset["desc"])
+                    pct = st.slider(
+                        f"Tỷ trọng {asset['name']} (%)",
+                        min_value=0,
+                        max_value=100,
+                        step=5,
+                        key=f"alloc_{k}",
+                        label_visibility="collapsed"
+                    )
+                    alloc_money = cur_cap * (pct / 100.0)
+                    st.markdown(
+                        f"<div style='display:flex; justify-content:space-between; font-size:13px;'>"
+                        f"<span>Tỷ trọng: <b style='color:{col_hex};'>{pct}%</b></span>"
+                        f"<span>Số tiền: <b>{fmt_vnd(alloc_money)}</b></span>"
+                        f"</div>"
+                        f"<div class='mini-channel-meter'>"
+                        f"<div class='mini-channel-fill' style='width:{pct}%; background:{col_hex}; box-shadow:0 0 8px {col_hex};'></div>"
+                        f"</div>",
+                        unsafe_allow_html=True
+                    )
                 total_pct += pct
                 allocations[k] = pct
-
-            if total_pct == 100:
-                st.success(f"✅ Tổng tỷ trọng: **{total_pct}%** — Sẵn sàng chốt lệnh!")
-            elif total_pct < 100:
-                st.warning(f"⚠️ Tổng tỷ trọng đang là **{total_pct}%** (Còn thiếu **{100 - total_pct}%**).")
-            else:
-                st.error(f"❌ Tổng tỷ trọng vượt mức **{total_pct}%** (Thừa **{total_pct - 100}%**, hãy giảm bớt).")
 
             if st.button(
                 f"🎲 CHỐT DANH MỤC VÒNG {st.session_state.current_round}",
@@ -3017,8 +3772,10 @@ elif st.session_state.stage == "playing":
                 y=df_hist["Tổng vốn (triệu)"],
                 mode="lines+markers",
                 name=f"Vốn của {p_name}",
+                fill="tozeroy",
+                fillcolor="rgba(56, 189, 248, 0.14)",
                 line=dict(color="#38BDF8", width=3.5),
-                marker=dict(size=8)
+                marker=dict(size=8, color="#00F5D4", line=dict(width=1.5, color="#050811"))
             ))
             fig.add_trace(go.Scatter(
                 x=df_hist["Vòng"],
@@ -3042,7 +3799,7 @@ elif st.session_state.stage == "playing":
             st.rerun()
 
 # ==============================================================================
-# GIAI ĐOẠN 4: TỔNG KẾT — DANH HIỆU + THÀNH TỰU + NỘI TẠI THƯỞNG FC + BXH CÁ MẬP
+# GIAI ĐOẠN 4: TỔNG KẾT — THẺ THÀNH TÍCH 3D ÁNH KIM + HỒ SƠ + BXH CÁ MẬP
 # ==============================================================================
 elif st.session_state.stage == "gameover":
     p_name = st.session_state.player_name
@@ -3058,7 +3815,6 @@ elif st.session_state.stage == "gameover":
     archetype = analyze_investment_archetype(st.session_state.alloc_history)
     match_token = f"{st.session_state.match_counter}_{st.session_state.seed_code}"
     if st.session_state.get("reward_granted_token") != match_token:
-        # Mở khóa các thành tựu cuối trận
         if is_victory and st.session_state.diff_key == "student":
             unlock_achievement("rags_to_riches")
         if is_victory and st.session_state.diff_key == "debt":
@@ -3083,36 +3839,22 @@ elif st.session_state.stage == "gameover":
         st.rerun()
 
     earned_fc = st.session_state.get("last_earned_fc", 10)
+    earned_title = (
+        ("💎 ĐẾ VƯƠNG ĐẦU TƯ PHỐ FIN-CITY" if final_profit >= target_profit * 1.6 else diff_cfg["win_title"])
+        if is_victory else "🔥 CHIẾN BINH VƯỢT BÃO FIN-CITY"
+    )
 
     if is_victory:
         st.session_state.world_mood = "win"
         st.balloons()
-        earned_title = "💎 ĐẾ VƯƠNG ĐẦU TƯ PHỐ FIN-CITY" if final_profit >= target_profit * 1.6 else diff_cfg["win_title"]
-
         render_interactive_meo_fin(
             "npc_rich",
             p_name,
             f"CHÚC MỪNG <span class='hl-orange'>{p_name.upper()}</span>! Bạn lãi <span class='hl-green'>+{fmt_tr(final_profit)}</span> ({roi_pct:+.1f}%), "
-            f"nhận thưởng <span class='hl-orange'>+{earned_fc} 🪙 FinCoin</span>! Gửi mã <span class='hl-blue'>{st.session_state.seed_code}</span> cho bạn bè xem ai thắng được bạn nhé!",
+            f"nhận thưởng <span class='hl-orange'>+{earned_fc} 🪙 FinCoin</span>! Nghiêng tấm <span class='hl-blue'>Thẻ Thành Tích 3D</span> bên dưới và gửi mã <span class='hl-blue'>{st.session_state.seed_code}</span> cho bạn bè nhé!",
             equipped_items=st.session_state.equipped_accessories,
             sound_enabled=st.session_state.sound_enabled,
             dialogue_id="win_dlg"
-        )
-
-        st.markdown(
-            f"""
-            <div class="win-banner">
-                <div style="font-size:13px; letter-spacing:1.5px; color:#A7F3D0; font-weight:800;">🏆 CHỨNG NHẬN DANH HIỆU • {p_name.upper()}</div>
-                <div style="font-size:24px; font-weight:900; color:#FBBF24; margin:6px 0;">{earned_title}</div>
-                <div style="font-size:14.5px; color:#F8FAFC;">
-                    Tổng vốn: <b>{fmt_vnd(final_cap)}</b> • Lãi: <b>+{fmt_vnd(final_profit)} ({roi_pct:+.1f}%)</b> • Thưởng: <b style="color:#FDE047;">+{earned_fc} 🪙 FC</b>
-                </div>
-                <div style="margin-top:8px; font-size:13.5px; color:#E9D5FF;">
-                    ⚔️ Mã Trận Đấu Thách Đấu Bạn Bè: <span class="seed-badge">{st.session_state.seed_code}</span> ({diff_cfg['name']})
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True
         )
     else:
         st.session_state.world_mood = "lose"
@@ -3127,31 +3869,32 @@ elif st.session_state.stage == "gameover":
             dialogue_id="lose_dlg"
         )
 
-        st.markdown(
-            f"""
-            <div class="lose-banner">
-                <div style="font-size:22px; font-weight:900; color:#FCA5A5;">💥 {p_name.upper()} CHƯA ĐẠT MỤC TIÊU</div>
-                <p style="font-size:14.5px; color:#FEE2E2; margin-top:6px;">
-                    Yêu cầu: <b>+{fmt_vnd(target_profit)}</b> • Kết quả: <b>{final_profit:+,.0f} đ ({roi_pct:+.1f}%)</b> • Thưởng khích lệ: <b style="color:#FDE047;">+{earned_fc} 🪙 FC</b>
-                </p>
-                <div style="margin-top:6px; font-size:13.5px; color:#E9D5FF;">
-                    ⚔️ Mã Trận Đấu: <span class="seed-badge">{st.session_state.seed_code}</span> ({diff_cfg['name']})
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
+    col_card3d, col_arch, col_lb = st.columns([1.05, 1.05, 1.15])
 
-    col_arch, col_lb = st.columns([1.05, 1.25])
+    with col_card3d:
+        render_holo_3d_card(
+            player_name=p_name,
+            vip_title=st.session_state.get("vip_badge_title"),
+            earned_title=earned_title,
+            archetype_title=archetype["title"],
+            diff_name=diff_cfg["name"],
+            seed_code=st.session_state.seed_code,
+            final_cap=final_cap,
+            roi_pct=roi_pct,
+            earned_fc=earned_fc,
+            is_victory=is_victory,
+            npc_mood="npc_rich" if is_victory else "npc_sad",
+            equipped_items=st.session_state.equipped_accessories
+        )
 
     with col_arch:
         st.markdown(
             f"""
             <div class="archetype-box">
                 <div style="font-size:12px; letter-spacing:1.2px; color:#D8B4FE; font-weight:800;">🧬 HỒ SƠ TÍNH CÁCH TÀI CHÍNH</div>
-                <div style="font-size:21px; font-weight:900; color:#FBBF24; margin:5px 0;">{archetype['title']}</div>
-                <div style="font-size:14px; color:#E2E8F0; font-style:italic; margin-bottom:8px;">"{archetype['tagline']}"</div>
-                <div style="font-size:13.5px; color:#CBD5E1; line-height:1.5;">
+                <div style="font-size:20px; font-weight:900; color:#FBBF24; margin:5px 0;">{archetype['title']}</div>
+                <div style="font-size:13.5px; color:#E2E8F0; font-style:italic; margin-bottom:8px;">"{archetype['tagline']}"</div>
+                <div style="font-size:13px; color:#CBD5E1; line-height:1.48;">
                     ✅ <b>Điểm mạnh:</b> {archetype['strength']}<br>
                     💡 <b>Lời khuyên từ Mèo Fin:</b> {archetype['advice']}
                 </div>
@@ -3169,6 +3912,8 @@ elif st.session_state.stage == "gameover":
                 y=df_hist["Tổng vốn (triệu)"],
                 mode="lines+markers",
                 name=f"Vốn của {p_name}",
+                fill="tozeroy",
+                fillcolor="rgba(52, 211, 153, 0.14)" if is_victory else "rgba(248, 113, 113, 0.14)",
                 line=dict(color="#34D399" if is_victory else "#F87171", width=3.5)
             ))
             fig.add_trace(go.Scatter(
@@ -3182,7 +3927,7 @@ elif st.session_state.stage == "gameover":
                 paper_bgcolor="rgba(0,0,0,0)",
                 plot_bgcolor="rgba(15,23,42,0.45)",
                 font=dict(color="#F8FAFC"),
-                height=205,
+                height=195,
                 margin=dict(l=8, r=8, t=8, b=8)
             )
             st.plotly_chart(fig, use_container_width=True)
@@ -3203,7 +3948,7 @@ elif st.session_state.stage == "gameover":
                     "Chế Độ": entry["diff"],
                     "ROI": f"{entry['roi']:+.1f}%"
                 })
-            st.dataframe(pd.DataFrame(lb_rows), use_container_width=True, hide_index=True, height=330)
+            st.dataframe(pd.DataFrame(lb_rows), use_container_width=True, hide_index=True, height=345)
 
     b1, b2, b3 = st.columns([1.3, 1.3, 1.1])
     if b1.button("🔁 CHƠI TRẬN MỚI (MÃ MỚI)", type="primary", use_container_width=True):
