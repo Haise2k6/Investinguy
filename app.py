@@ -40,23 +40,23 @@ header[data-testid="stHeader"] {
 [data-testid="stMainBlockContainer"] {
     position: relative;
     z-index: 2;
-    padding-top: 1.1rem !important;
+    padding-top: 0.9rem !important;
 }
 
 div[data-testid="stMetric"] {
-    background: rgba(11, 17, 32, 0.78) !important;
+    background: rgba(11, 17, 32, 0.80) !important;
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border: 1.5px solid rgba(56, 189, 248, 0.35);
     border-radius: 18px;
-    padding: 14px 18px;
+    padding: 13px 16px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 div[data-testid="stMetricValue"] {
     font-family: 'JetBrains Mono', monospace !important;
     font-weight: 800 !important;
     color: #38BDF8 !important;
-    font-size: 1.4rem !important;
+    font-size: 1.35rem !important;
 }
 div[data-testid="stMetricLabel"] {
     color: #CBD5E1 !important;
@@ -64,10 +64,10 @@ div[data-testid="stMetricLabel"] {
 }
 
 div[data-testid="stVerticalBlockBorderWrapper"] {
-    background: rgba(11, 17, 32, 0.80) !important;
+    background: rgba(11, 17, 32, 0.82) !important;
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(56, 189, 248, 0.25) !important;
+    border: 1px solid rgba(56, 189, 248, 0.28) !important;
     border-radius: 20px !important;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
 }
@@ -76,8 +76,8 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     border-radius: 14px !important;
     font-family: 'Nunito', sans-serif !important;
     font-weight: 800 !important;
-    font-size: 15px !important;
-    padding: 10px 18px !important;
+    font-size: 14.5px !important;
+    padding: 9px 16px !important;
     transition: transform 0.15s ease, box-shadow 0.15s ease !important;
 }
 .stButton > button:hover {
@@ -91,7 +91,7 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
 }
 
 div[data-testid="stTextInput"] input {
-    background: rgba(15, 23, 42, 0.9) !important;
+    background: rgba(15, 23, 42, 0.92) !important;
     color: #F8FAFC !important;
     border: 2px solid #38BDF8 !important;
     border-radius: 14px !important;
@@ -102,14 +102,33 @@ div[data-testid="stTextInput"] input {
 }
 
 .news-banner {
-    background: rgba(14, 24, 48, 0.82);
+    background: rgba(14, 24, 48, 0.84);
     backdrop-filter: blur(12px);
     border: 1.5px solid #38BDF8;
     border-radius: 16px;
-    padding: 14px 18px;
-    margin: 8px 0 14px 0;
+    padding: 13px 18px;
+    margin: 8px 0 12px 0;
     font-size: 15px;
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+.intel-banner {
+    background: rgba(49, 16, 66, 0.88);
+    backdrop-filter: blur(12px);
+    border: 1.5px solid #E879F9;
+    border-radius: 14px;
+    padding: 11px 16px;
+    margin-bottom: 12px;
+    color: #FAE8FF;
+    font-size: 14.5px;
+}
+
+.archetype-box {
+    background: linear-gradient(135deg, rgba(15, 23, 42, 0.92) 0%, rgba(30, 27, 75, 0.92) 100%);
+    border: 2px solid #A855F7;
+    border-radius: 20px;
+    padding: 20px;
+    margin: 10px 0;
 }
 
 .lose-banner {
@@ -117,9 +136,9 @@ div[data-testid="stTextInput"] input {
     backdrop-filter: blur(12px);
     border: 2px solid #F87171;
     border-radius: 22px;
-    padding: 24px;
+    padding: 22px;
     text-align: center;
-    margin: 14px 0;
+    margin: 12px 0;
     box-shadow: 0 10px 30px rgba(239, 68, 68, 0.35);
 }
 
@@ -128,9 +147,9 @@ div[data-testid="stTextInput"] input {
     backdrop-filter: blur(12px);
     border: 2px solid #FBBF24;
     border-radius: 22px;
-    padding: 24px;
+    padding: 22px;
     text-align: center;
-    margin: 14px 0;
+    margin: 12px 0;
     box-shadow: 0 10px 35px rgba(251, 191, 36, 0.35);
 }
 </style>
@@ -142,6 +161,139 @@ def fmt_vnd(val):
 
 def fmt_tr(val):
     return f"{val / 1_000_000:,.2f} triệu"
+
+# --- DỮ LIỆU PHỤ KIỆN CỬA HÀNG CHO MÈO FIN ---
+SHOP_ACCESSORIES = [
+    {
+        "id": "tophat",
+        "name": "🎩 Mũ Chóp Phố Wall",
+        "price": 15,
+        "slot": "head",
+        "desc": "Biểu tượng của giới tài phiệt cổ điển, tăng thần thái tự tin cho Mèo Fin."
+    },
+    {
+        "id": "vr_visor",
+        "name": "🥽 Kính Cyber-VR Neon",
+        "price": 35,
+        "slot": "eyes",
+        "desc": "Kính thực tế ảo quét biểu đồ nến 24/7 đậm chất đô thị 2077."
+    },
+    {
+        "id": "briefcase",
+        "name": "💼 Cặp Táp Quỹ Đầu Tư",
+        "price": 45,
+        "slot": "hand",
+        "desc": "Chiếc cặp chứa đầy hợp đồng triệu đô và bí kíp phân bổ vốn."
+    },
+    {
+        "id": "crown",
+        "name": "👑 Vương Miện Cá Mập",
+        "price": 60,
+        "slot": "head",
+        "desc": "Vương miện vàng ròng chỉ dành cho những nhà đầu tư bản lĩnh nhất."
+    },
+    {
+        "id": "jetpack",
+        "name": "🚀 Tên Lửa Phản Lực",
+        "price": 80,
+        "slot": "back",
+        "desc": "Động cơ đẩy neon giúp tài khoản và Mèo Fin bay thẳng lên mặt trăng!"
+    }
+]
+
+# --- BẢNG XẾP HẠNG CÁ MẬP DÙNG CHUNG QUA CACHE ---
+@st.cache_resource
+def get_global_leaderboard():
+    return [
+        {"name": "Warren Mèofett", "archetype": "🛡️ Hệ Pháo Đài Phòng Thủ", "diff": "🟡 Trung bình", "profit": 58_500_000, "roi": 58.5},
+        {"name": "Sói Già Phố Fin", "archetype": "🦈 Hệ Chiến Thần All-In", "diff": "🔴 Khó", "profit": 94_000_000, "roi": 94.0},
+        {"name": "Nữ Hoàng Trái Phiếu", "archetype": "⚖️ Hệ Kiến Trúc Sư Cân Bằng", "diff": "🟢 Dễ", "profit": 34_200_000, "roi": 34.2},
+        {"name": "Elon Meowsk", "archetype": "🚀 Hệ Thợ Săn Kỳ Lân", "diff": "🔴 Khó", "profit": 76_800_000, "roi": 76.8},
+        {"name": "Cá Mập Quận 1", "archetype": "🏄 Hệ Thánh Lướt Sóng", "diff": "🟡 Trung bình", "profit": 46_000_000, "roi": 46.0},
+    ]
+
+def record_to_leaderboard(player_name, archetype_title, diff_name, profit, roi_pct):
+    board = get_global_leaderboard()
+    short_diff = diff_name.split("•")[0].strip()
+    # Cập nhật nếu người chơi đã có kỷ lục tốt hơn hoặc thêm mới
+    existing = next((x for x in board if x["name"].lower() == player_name.lower() and x["diff"] == short_diff), None)
+    if existing:
+        if roi_pct > existing["roi"]:
+            existing["profit"] = profit
+            existing["roi"] = round(roi_pct, 1)
+            existing["archetype"] = archetype_title
+    else:
+        board.append({
+            "name": player_name,
+            "archetype": archetype_title,
+            "diff": short_diff,
+            "profit": profit,
+            "roi": round(roi_pct, 1)
+        })
+    board.sort(key=lambda x: x["roi"], reverse=True)
+    del board[12:]
+
+# --- HÀM PHÂN TÍCH "HỆ ĐẦU TƯ" DỰA TRÊN LỊCH SỬ PHÂN BỔ ---
+def analyze_investment_archetype(alloc_history):
+    if not alloc_history:
+        return {
+            "title": "⚖️ Hệ Kiến Trúc Sư Cân Bằng",
+            "tagline": "Công thủ toàn diện, giữ nhịp độ ổn định qua từng biến động.",
+            "strength": "Kiểm soát tâm lý tốt, không để danh mục rơi vào trạng thái quá cực đoan.",
+            "advice": "Có thể tận dụng thẻ Đòn Bẩy x1.5 ở những vòng có tin vĩ mô thuận lợi để bứt phá nhanh hơn."
+        }
+
+    n = len(alloc_history)
+    avg_safe = sum(r["bonds"] + r["gold"] for r in alloc_history) / n
+    avg_risky = sum(r["tech"] + r["crypto"] for r in alloc_history) / n
+    avg_tech_stocks = sum(r["tech"] + r["stocks"] for r in alloc_history) / n
+    max_single = max(max(r.values()) for r in alloc_history)
+
+    # Tính mức độ xoay vòng danh mục giữa các vòng
+    if n > 1:
+        shifts = []
+        for i in range(1, n):
+            diff_sum = sum(abs(alloc_history[i][k] - alloc_history[i - 1][k]) for k in alloc_history[i]) / 2.0
+            shifts.append(diff_sum)
+        avg_shift = sum(shifts) / len(shifts)
+    else:
+        avg_shift = 0.0
+
+    if max_single >= 65 or avg_risky >= 55:
+        return {
+            "title": "🦈 Hệ Chiến Thần All-In",
+            "tagline": "Tim thép gan vàng — dám đặt cược lớn vào cơ hội bứt phá!",
+            "strength": "Khả năng nhân tài khoản cực nhanh khi bắt đúng sóng Crypto và Startup.",
+            "advice": "Luôn thủ sẵn Thẻ Bảo Hiểm Vốn để tránh cú sập bất ngờ làm bay thành quả."
+        }
+    elif avg_safe >= 65:
+        return {
+            "title": "🛡️ Hệ Pháo Đài Phòng Thủ",
+            "tagline": "Ưu tiên bảo toàn từng đồng vốn — vững vàng trước mọi cơn bão!",
+            "strength": "Hầu như không bao giờ bị chia tài khoản, tăng trưởng đều đặn và chắc chắn.",
+            "advice": "Ở các mức độ Khó, hãy mạnh dạn trích 20–30% sang VN30 hoặc Tech để kịp chạm mốc lãi."
+        }
+    elif avg_shift >= 32:
+        return {
+            "title": "🏄 Hệ Thánh Lướt Sóng Tin Tức",
+            "tagline": "Phản xạ cực nhạy bén theo từng bản tin vĩ mô của thị trường!",
+            "strength": "Linh hoạt đảo chiều danh mục giữa tài sản trú ẩn và tăng trưởng đúng thời điểm.",
+            "advice": "Kết hợp cùng Thẻ Tin Tình Báo sẽ biến bạn thành tay lướt sóng bất khả chiến bại."
+        }
+    elif avg_tech_stocks >= 55:
+        return {
+            "title": "🚀 Hệ Thợ Săn Kỳ Lân Công Nghệ",
+            "tagline": "Đặt niềm tin vào sức mạnh tăng trưởng của doanh nghiệp và công nghệ!",
+            "strength": "Tỷ suất sinh lời cao hơn nhóm phòng thủ nhưng vẫn kiểm soát rủi ro tốt hơn Crypto.",
+            "advice": "Chú ý những vòng có tin lạm phát tăng nóng để tạm trú ẩn bớt sang Vàng SJC."
+        }
+    else:
+        return {
+            "title": "⚖️ Hệ Kiến Trúc Sư Cân Bằng",
+            "tagline": "Phân bổ chuẩn mực giữa An Toàn, Tăng Trưởng và Bứt Phá!",
+            "strength": "Danh mục đa dạng hóa tối ưu giúp giảm thiểu rủi ro hệ thống.",
+            "advice": "Bạn có tố chất của một nhà quản lý quỹ chuyên nghiệp — hãy thử sức ở mức Khó!"
+        }
 
 # --- ĐỌC TOÀN BỘ BỘ BIỂU CẢM MÈO FIN TỪ THƯ MỤC ASSETS ---
 def load_all_npc_sprites():
@@ -158,7 +310,6 @@ def load_all_npc_sprites():
                 break
         if key not in sprites:
             sprites[key] = ""
-    # Dự phòng nếu chưa có npc_sad thì dùng tạm npc_warn nếu có
     if not sprites["npc_sad"]:
         for ext in [".png", ".PNG", ".jpg", ".jpeg"]:
             fallback = assets_dir / f"npc_warn{ext}"
@@ -389,10 +540,11 @@ def render_fullscreen_cyberpunk_city(mood_state="neutral", growth_ratio=1.0):
     html_code = template.replace("__PAYLOAD__", payload)
     components.html(html_code, height=0)
 
-# --- COMPONENT 2: MÈO FIN TOÀN THÂN TƯƠNG TÁC + ĐA BIỂU CẢM + HỘP THOẠI ---
-def render_interactive_meo_fin(npc_mood, player_name, message_html, dialogue_id="dlg_0"):
+# --- COMPONENT 2: MÈO FIN TOÀN THÂN TƯƠNG TÁC + PHỤ KIỆN TRANG BỊ + ĐA BIỂU CẢM ---
+def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_items=None, dialogue_id="dlg_0"):
     sprites = load_all_npc_sprites()
     safe_name = player_name if player_name else "Bạn"
+    equipped_items = equipped_items or []
 
     mood_reactions = {
         "npc_hi": f"Chào <span class='hl-orange'>{safe_name}</span>! Mèo Fin đã sẵn sàng cùng bạn chinh phục phố tài chính!",
@@ -404,6 +556,7 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, dialogue_id=
     payload = json.dumps({
         "mood": npc_mood if npc_mood in sprites else "npc_hi",
         "sprites": sprites,
+        "equipped": equipped_items,
         "msg": message_html,
         "moodReactions": mood_reactions,
         "id": dialogue_id
@@ -426,17 +579,16 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, dialogue_id=
         .playground {
             position: relative;
             width: 100%;
-            height: 245px;
+            height: 248px;
             max-width: 1180px;
             margin: 0 auto;
         }
-        /* Nhân vật Mèo Fin toàn thân (đủ tay chân) */
         #cat-actor {
             position: absolute;
             left: 16px;
-            top: 12px;
-            width: 156px;
-            height: 176px;
+            top: 14px;
+            width: 158px;
+            height: 178px;
             cursor: grab;
             z-index: 10;
             display: flex;
@@ -451,19 +603,19 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, dialogue_id=
         .cat-aura {
             position: absolute;
             bottom: 14px;
-            width: 136px;
-            height: 136px;
+            width: 138px;
+            height: 138px;
             border-radius: 50%;
-            background: radial-gradient(circle, rgba(56,189,248,0.34) 0%, rgba(15,23,42,0) 72%);
+            background: radial-gradient(circle, rgba(56,189,248,0.36) 0%, rgba(15,23,42,0) 72%);
             pointer-events: none;
         }
-        .cat-shadow {
-            width: 84px;
-            height: 14px;
-            background: rgba(0, 0, 0, 0.55);
-            border-radius: 50%;
-            margin-top: -8px;
-            filter: blur(2px);
+        #cat-visual-rig {
+            position: relative;
+            width: 150px;
+            height: 154px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             pointer-events: none;
         }
         .cat-img {
@@ -471,13 +623,51 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, dialogue_id=
             height: 148px;
             object-fit: contain;
             filter: drop-shadow(0 8px 14px rgba(0,0,0,0.5));
-            pointer-events: none;
+            position: relative;
+            z-index: 2;
         }
         .cat-fallback {
             font-size: 88px;
+            position: relative;
+            z-index: 2;
+        }
+        /* Lớp phụ kiện trang bị trên người Mèo Fin */
+        .acc-layer {
+            position: absolute;
+            pointer-events: none;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.55));
+        }
+        .acc-head {
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 5;
+        }
+        .acc-eyes {
+            top: 46px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 4;
+        }
+        .acc-hand {
+            bottom: 24px;
+            right: 4px;
+            z-index: 5;
+        }
+        .acc-back {
+            bottom: 26px;
+            left: 2px;
+            z-index: 1;
+        }
+        .cat-shadow {
+            width: 86px;
+            height: 14px;
+            background: rgba(0, 0, 0, 0.55);
+            border-radius: 50%;
+            margin-top: -8px;
+            filter: blur(2px);
             pointer-events: none;
         }
-        /* Thanh điều khiển hành động & biểu cảm của Mèo Fin */
         .cat-controls {
             position: absolute;
             left: 12px;
@@ -510,11 +700,10 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, dialogue_id=
             border-color: #F59E0B;
             color: #FEF3C7;
         }
-        /* Khung thoại Animal Crossing tự động né vị trí Mèo Fin */
         #bubble-wrap {
             position: absolute;
             top: 28px;
-            left: 184px;
+            left: 186px;
             right: 12px;
             cursor: pointer;
             z-index: 5;
@@ -588,7 +777,13 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, dialogue_id=
         <div class="playground" id="stage">
             <div id="cat-actor" title="Kéo thả Mèo Fin di chuyển hoặc bấm để đổi biểu cảm!">
                 <div class="cat-aura"></div>
-                <div id="cat-sprite"></div>
+                <div id="cat-visual-rig">
+                    <div id="acc-back-slot" class="acc-layer acc-back"></div>
+                    <div id="cat-sprite"></div>
+                    <div id="acc-eyes-slot" class="acc-layer acc-eyes"></div>
+                    <div id="acc-head-slot" class="acc-layer acc-head"></div>
+                    <div id="acc-hand-slot" class="acc-layer acc-hand"></div>
+                </div>
                 <div class="cat-shadow"></div>
             </div>
 
@@ -601,7 +796,7 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, dialogue_id=
             </div>
 
             <div id="bubble-wrap" title="Bấm vào khung để hiện nhanh toàn bộ chữ">
-                <div class="name-pill" id="speaker-badge">🐾 Mèo Fin</div>
+                <div class="name-pill">🐾 Mèo Fin</div>
                 <div class="speech-box">
                     <div class="speech-text" id="speech-txt"></div>
                     <div class="skip-hint">Kéo mèo hoặc bấm để hiện nhanh ▸</div>
@@ -614,13 +809,80 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, dialogue_id=
             const DATA = __PAYLOAD__;
             const stage = document.getElementById("stage");
             const cat = document.getElementById("cat-actor");
+            const rig = document.getElementById("cat-visual-rig");
             const spriteBox = document.getElementById("cat-sprite");
             const bubble = document.getElementById("bubble-wrap");
             const target = document.getElementById("speech-txt");
             const btnPatrol = document.getElementById("btn-patrol");
             const moodBtns = document.querySelectorAll(".mood-btn");
 
-            // Tự động tách nền trắng ngoài viền ảnh sprite (giữ nguyên lông trắng & mắt)
+            // Render SVG Phụ kiện lên người Mèo Fin
+            function renderAccessories(items) {
+                const headSlot = document.getElementById("acc-head-slot");
+                const eyesSlot = document.getElementById("acc-eyes-slot");
+                const handSlot = document.getElementById("acc-hand-slot");
+                const backSlot = document.getElementById("acc-back-slot");
+
+                headSlot.innerHTML = "";
+                eyesSlot.innerHTML = "";
+                handSlot.innerHTML = "";
+                backSlot.innerHTML = "";
+
+                if (items.includes("crown")) {
+                    headSlot.innerHTML = `
+                        <svg width="56" height="34" viewBox="0 0 56 34">
+                            <polygon points="4,28 10,8 21,20 28,4 35,20 46,8 52,28" fill="#FBBF24" stroke="#92400E" stroke-width="2.5" stroke-linejoin="round"/>
+                            <rect x="6" y="26" width="44" height="6" rx="2" fill="#F59E0B" stroke="#92400E" stroke-width="2"/>
+                            <circle cx="28" cy="18" r="3" fill="#EF4444"/>
+                            <circle cx="15" cy="21" r="2.2" fill="#38BDF8"/>
+                            <circle cx="41" cy="21" r="2.2" fill="#38BDF8"/>
+                        </svg>`;
+                } else if (items.includes("tophat")) {
+                    headSlot.innerHTML = `
+                        <svg width="64" height="38" viewBox="0 0 64 38">
+                            <ellipse cx="32" cy="31" rx="28" ry="5.5" fill="#1E293B" stroke="#0F172A" stroke-width="2"/>
+                            <rect x="16" y="6" width="32" height="25" rx="3" fill="#0F172A" stroke="#334155" stroke-width="2"/>
+                            <rect x="16" y="23" width="32" height="5" fill="#F59E0B"/>
+                        </svg>`;
+                }
+
+                if (items.includes("vr_visor")) {
+                    eyesSlot.innerHTML = `
+                        <svg width="74" height="26" viewBox="0 0 74 26">
+                            <rect x="4" y="3" width="66" height="20" rx="8" fill="#0F172A" stroke="#38BDF8" stroke-width="2.5"/>
+                            <rect x="9" y="7" width="56" height="12" rx="5" fill="url(#vrGrad)"/>
+                            <defs>
+                                <linearGradient id="vrGrad" x1="0" y1="0" x2="1" y2="0">
+                                    <stop offset="0%" stop-color="#00F5D4"/>
+                                    <stop offset="50%" stop-color="#38BDF8"/>
+                                    <stop offset="100%" stop-color="#D946EF"/>
+                                </linearGradient>
+                            </defs>
+                        </svg>`;
+                }
+
+                if (items.includes("briefcase")) {
+                    handSlot.innerHTML = `
+                        <svg width="36" height="32" viewBox="0 0 36 32">
+                            <path d="M12,9 L12,5 C12,3.5 13.5,3 15,3 L21,3 C22.5,3 24,3.5 24,5 L24,9" fill="none" stroke="#FBBF24" stroke-width="2.5"/>
+                            <rect x="3" y="9" width="30" height="20" rx="4" fill="#78350F" stroke="#FBBF24" stroke-width="2"/>
+                            <rect x="15" y="15" width="6" height="5" rx="1" fill="#FBBF24"/>
+                        </svg>`;
+                }
+
+                if (items.includes("jetpack")) {
+                    backSlot.innerHTML = `
+                        <svg width="42" height="58" viewBox="0 0 42 58">
+                            <rect x="8" y="6" width="18" height="34" rx="7" fill="#334155" stroke="#38BDF8" stroke-width="2"/>
+                            <polygon points="10,40 17,56 24,40" fill="#F97316"/>
+                            <polygon points="13,40 17,50 21,40" fill="#FDE047"/>
+                        </svg>`;
+                }
+            }
+
+            renderAccessories(DATA.equipped);
+
+            // Tự động tách nền trắng ngoài viền ảnh sprite
             const transparentCache = {};
             function removeOuterWhiteBg(dataUrl, callback) {
                 if (!dataUrl) { callback(""); return; }
@@ -675,7 +937,6 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, dialogue_id=
                         pushIfBg(x, y + 1);
                     }
 
-                    // Làm mượt viền răng cưa
                     for (let y = 1; y < size - 1; y++) {
                         for (let x = 1; x < size - 1; x++) {
                             const idx = y * size + x;
@@ -721,7 +982,6 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, dialogue_id=
 
             setCatSprite(currentMood);
 
-            // Hiệu ứng chạy chữ Typewriter
             let activeTimer = null;
             let currentFullHtml = DATA.msg;
             let isTyping = false;
@@ -758,10 +1018,9 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, dialogue_id=
                 }
             });
 
-            // Chuyển động nhún thở tự nhiên bằng GSAP
             if (window.gsap) {
                 gsap.from("#bubble-wrap", { scale: 0.94, opacity: 0, duration: 0.35, ease: "back.out(1.6)" });
-                gsap.to("#cat-sprite", { y: -6, scaleY: 1.02, duration: 1.05, repeat: -1, yoyo: true, ease: "sine.inOut" });
+                gsap.to("#cat-visual-rig", { y: -6, scaleY: 1.02, duration: 1.05, repeat: -1, yoyo: true, ease: "sine.inOut" });
                 gsap.to("#tri-node", { y: 5, duration: 0.55, repeat: -1, yoyo: true, ease: "sine.inOut" });
             }
 
@@ -769,9 +1028,9 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, dialogue_id=
                 const stageW = stage.clientWidth;
                 if (catX > stageW * 0.46) {
                     bubble.style.left = "12px";
-                    bubble.style.right = "184px";
+                    bubble.style.right = "186px";
                 } else {
-                    bubble.style.left = "184px";
+                    bubble.style.left = "186px";
                     bubble.style.right = "12px";
                 }
             }
@@ -812,17 +1071,17 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, dialogue_id=
                 spawnEmotes(cat.offsetLeft, cat.offsetTop, moodKey);
                 if (window.gsap) {
                     if (moodKey === "npc_cheer" || moodKey === "npc_rich") {
-                        gsap.fromTo("#cat-sprite",
+                        gsap.fromTo("#cat-visual-rig",
                             { y: 0, scale: 1 },
                             { y: -22, scale: 1.1, duration: 0.45, ease: "back.out(2)", clearProps: "scale" }
                         );
                     } else if (moodKey === "npc_sad") {
-                        gsap.fromTo("#cat-sprite",
+                        gsap.fromTo("#cat-visual-rig",
                             { x: -6 },
                             { x: 0, duration: 0.4, ease: "elastic.out(1, 0.3)" }
                         );
                     } else {
-                        gsap.fromTo("#cat-sprite",
+                        gsap.fromTo("#cat-visual-rig",
                             { rotation: -8 },
                             { rotation: 0, duration: 0.45, ease: "elastic.out(1, 0.4)" }
                         );
@@ -837,11 +1096,10 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, dialogue_id=
                 btn.addEventListener("click", () => triggerMoodSwitch(btn.dataset.mood, true));
             });
 
-            // Kéo thả tự do + chạm để xoay vòng biểu cảm
             const moodCycle = ["npc_hi", "npc_cheer", "npc_rich", "npc_sad"];
             let isDragging = false;
             let movedDist = 0;
-            let startX = 0, startY = 0, origLeft = 16, origTop = 12;
+            let startX = 0, startY = 0, origLeft = 16, origTop = 14;
             let patrolActive = false;
             let patrolTimer = null;
             let patrolDir = 1;
@@ -865,17 +1123,17 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, dialogue_id=
                     if (nextX >= maxX) {
                         nextX = maxX;
                         patrolDir = -1;
-                        spriteBox.style.transform = "scaleX(-1)";
+                        rig.style.transform = "scaleX(-1)";
                     } else if (nextX <= 16) {
                         nextX = 16;
                         patrolDir = 1;
-                        spriteBox.style.transform = "scaleX(1)";
+                        rig.style.transform = "scaleX(1)";
                     }
                     stepToggle = !stepToggle;
                     if (window.gsap) {
                         gsap.to(cat, {
                             left: nextX,
-                            top: stepToggle ? 8 : 14,
+                            top: stepToggle ? 8 : 16,
                             duration: 0.26,
                             ease: "power1.out"
                         });
@@ -911,8 +1169,8 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, dialogue_id=
                 const newLeft = Math.max(10, Math.min(maxX, origLeft + dx));
                 const newTop = Math.max(4, Math.min(maxY, origTop + dy));
 
-                if (dx > 2) spriteBox.style.transform = "scaleX(1)";
-                if (dx < -2) spriteBox.style.transform = "scaleX(-1)";
+                if (dx > 2) rig.style.transform = "scaleX(1)";
+                if (dx < -2) rig.style.transform = "scaleX(-1)";
 
                 cat.style.left = newLeft + "px";
                 cat.style.top = newTop + "px";
@@ -952,7 +1210,7 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, dialogue_id=
     </html>
     """
     html_code = template.replace("__PAYLOAD__", payload)
-    components.html(html_code, height=248)
+    components.html(html_code, height=250)
 
 # --- DỮ LIỆU 3 MỨC ĐỘ THỬ THÁCH ---
 DIFFICULTIES = {
@@ -1064,6 +1322,21 @@ MARKET_SCENARIOS = [
     }
 ]
 
+# --- HÀM TẠO SẴN KẾT QUẢ THỊ TRƯỜNG CHO VÒNG (ĐỂ THẺ TIN TÌNH BÁO HOẠT ĐỘNG TRUNG THỰC) ---
+def roll_round_market(scenario):
+    outcomes = {}
+    for asset in ASSETS_CONFIG:
+        k = asset["key"]
+        eff_prob = max(0.10, min(0.96, asset["win_prob"] + scenario["prob_shift"].get(k, 0.0)))
+        is_win = random.random() < eff_prob
+        ret_rate = random.uniform(*asset["win_range"]) if is_win else random.uniform(*asset["lose_range"])
+        outcomes[k] = {
+            "name": asset["name"],
+            "is_win": is_win,
+            "ret_rate": ret_rate
+        }
+    return outcomes
+
 # --- KHỞI TẠO SESSION STATE ---
 if "stage" not in st.session_state:
     st.session_state.stage = "enter_name"
@@ -1073,10 +1346,19 @@ if "intro_idx" not in st.session_state:
     st.session_state.intro_idx = 0
 if "world_mood" not in st.session_state:
     st.session_state.world_mood = "neutral"
+if "fin_coins" not in st.session_state:
+    st.session_state.fin_coins = 25
+if "owned_accessories" not in st.session_state:
+    st.session_state.owned_accessories = []
+if "equipped_accessories" not in st.session_state:
+    st.session_state.equipped_accessories = []
+if "active_drawer" not in st.session_state:
+    st.session_state.active_drawer = None
 
 def start_new_game(diff_key):
     cfg = DIFFICULTIES[diff_key]
     p_name = st.session_state.player_name
+    scen = random.choice(MARKET_SCENARIOS)
     st.session_state.diff_key = diff_key
     st.session_state.diff_name = cfg["name"]
     st.session_state.initial_capital = cfg["capital"]
@@ -1084,14 +1366,20 @@ def start_new_game(diff_key):
     st.session_state.max_rounds = cfg["rounds"]
     st.session_state.target_profit = cfg["target_profit"]
     st.session_state.current_round = 1
-    st.session_state.scenario = random.choice(MARKET_SCENARIOS)
+    st.session_state.scenario = scen
+    st.session_state.pre_rolled_outcomes = roll_round_market(scen)
     st.session_state.last_round_results = None
     st.session_state.world_mood = "neutral"
     st.session_state.npc_mood = "npc_cheer"
+    st.session_state.cards_used = {"shield": False, "intel": False, "leverage": False}
+    st.session_state.active_card = None
+    st.session_state.intel_tip = None
+    st.session_state.alloc_history = []
+    st.session_state.active_drawer = None
     st.session_state.npc_msg = (
-        f"Tiến lên nào <span class='hl-orange'>{p_name}</span>! Với thử thách <span class='hl-blue'>{cfg['name']}</span>, "
-        f"bạn có <span class='hl-blue'>{fmt_tr(cfg['capital'])}</span> và <span class='hl-blue'>{cfg['rounds']} vòng</span> "
-        f"để đạt ít nhất <span class='hl-green'>+{fmt_tr(cfg['target_profit'])}</span> tiền lãi. Mình luôn cổ vũ cho bạn!"
+        f"Tiến lên nào <span class='hl-orange'>{p_name}</span>! Với mức <span class='hl-blue'>{cfg['name']}</span>, "
+        f"bạn có <span class='hl-blue'>{fmt_tr(cfg['capital'])}</span>, <span class='hl-blue'>{cfg['rounds']} vòng</span> "
+        f"và <span class='hl-green'>3 Thẻ Quyền Năng</span> để chinh phục mốc lãi <span class='hl-green'>+{fmt_tr(cfg['target_profit'])}</span>!"
     )
     st.session_state.history = [{
         "Vòng": 0,
@@ -1111,6 +1399,99 @@ growth_ratio = (
 render_fullscreen_cyberpunk_city(mood_state=st.session_state.world_mood, growth_ratio=growth_ratio)
 
 # ==============================================================================
+# THANH TIỆN ÍCH TRÊN CÙNG: VÍ FINCOIN, CỬA HÀNG PHỤ KIỆN & BẢNG XẾP HẠNG CÁ MẬP
+# ==============================================================================
+if st.session_state.stage != "enter_name":
+    top_c1, top_c2, top_c3, top_c4 = st.columns([1.8, 1.1, 1.1, 1.1])
+    with top_c1:
+        eq_count = len(st.session_state.equipped_accessories)
+        st.markdown(
+            f"<div style='padding:6px 12px; background:rgba(15,23,42,0.8); border-radius:12px; border:1px solid rgba(56,189,248,0.3); font-size:14px;'>"
+            f"👤 <b>{st.session_state.player_name}</b> &nbsp;|&nbsp; 🐾 Phụ kiện đang đeo: <b>{eq_count}</b></div>",
+            unsafe_allow_html=True
+        )
+    with top_c2:
+        st.markdown(
+            f"<div style='padding:6px 12px; background:rgba(120,53,15,0.75); border-radius:12px; border:1px solid #F59E0B; text-align:center; font-size:14px;'>"
+            f"🪙 Ví FinCoin: <b style='color:#FDE047;'>{st.session_state.fin_coins} FC</b></div>",
+            unsafe_allow_html=True
+        )
+    with top_c3:
+        shop_label = "✖️ Đóng Cửa Hàng" if st.session_state.active_drawer == "shop" else "🛍️ Cửa Hàng Mèo Fin"
+        if st.button(shop_label, use_container_width=True):
+            st.session_state.active_drawer = None if st.session_state.active_drawer == "shop" else "shop"
+            st.rerun()
+    with top_c4:
+        lb_label = "✖️ Đóng BXH" if st.session_state.active_drawer == "leaderboard" else "🏆 BXH Cá Mập"
+        if st.button(lb_label, use_container_width=True):
+            st.session_state.active_drawer = None if st.session_state.active_drawer == "leaderboard" else "leaderboard"
+            st.rerun()
+
+# --- NGĂN KÉO CỬA HÀNG PHỤ KIỆN CHO MÈO FIN ---
+if st.session_state.active_drawer == "shop":
+    with st.container(border=True):
+        st.subheader(f"🛍️ Cửa Hàng Phụ Kiện Mèo Fin (Số dư: {st.session_state.fin_coins} 🪙 FC)")
+        st.caption("Dùng FinCoin kiếm được từ lợi nhuận đầu tư để mua và trang bị phụ kiện trực tiếp lên Mèo Fin!")
+        s_cols = st.columns(len(SHOP_ACCESSORIES))
+        for idx, item in enumerate(SHOP_ACCESSORIES):
+            with s_cols[idx]:
+                with st.container(border=True):
+                    st.markdown(f"**{item['name']}**")
+                    st.caption(item["desc"])
+                    owned = item["id"] in st.session_state.owned_accessories
+                    equipped = item["id"] in st.session_state.equipped_accessories
+
+                    if not owned:
+                        can_buy = st.session_state.fin_coins >= item["price"]
+                        if st.button(
+                            f"Mua • {item['price']} 🪙",
+                            key=f"buy_{item['id']}",
+                            type="primary" if can_buy else "secondary",
+                            disabled=not can_buy,
+                            use_container_width=True
+                        ):
+                            st.session_state.fin_coins -= item["price"]
+                            st.session_state.owned_accessories.append(item["id"])
+                            # Nếu cùng slot (ví dụ mũ và vương miện), thay thế món cùng slot
+                            for other in SHOP_ACCESSORIES:
+                                if other["slot"] == item["slot"] and other["id"] in st.session_state.equipped_accessories:
+                                    st.session_state.equipped_accessories.remove(other["id"])
+                            st.session_state.equipped_accessories.append(item["id"])
+                            st.rerun()
+                    else:
+                        if equipped:
+                            if st.button("✅ Đang đeo (Tháo)", key=f"unequip_{item['id']}", use_container_width=True):
+                                st.session_state.equipped_accessories.remove(item["id"])
+                                st.rerun()
+                        else:
+                            if st.button("👕 Đeo ngay", key=f"equip_{item['id']}", type="primary", use_container_width=True):
+                                for other in SHOP_ACCESSORIES:
+                                    if other["slot"] == item["slot"] and other["id"] in st.session_state.equipped_accessories:
+                                        st.session_state.equipped_accessories.remove(other["id"])
+                                st.session_state.equipped_accessories.append(item["id"])
+                                st.rerun()
+
+# --- NGĂN KÉO BẢNG XẾP HẠNG CÁ MẬP ---
+if st.session_state.active_drawer == "leaderboard":
+    with st.container(border=True):
+        st.subheader("🏆 Bảng Xếp Hạng Cá Mập Phố FIN-CITY")
+        board = get_global_leaderboard()
+        rows_display = []
+        medals = ["🥇", "🥈", "🥉"]
+        for i, entry in enumerate(board[:10]):
+            rank_str = medals[i] if i < 3 else f"#{i + 1}"
+            is_me = (entry["name"].lower() == st.session_state.player_name.lower())
+            rows_display.append({
+                "Hạng": rank_str,
+                "Nhà Đầu Tư": f"⭐ {entry['name']} (Bạn)" if is_me else entry["name"],
+                "Hệ Đầu Tư": entry["archetype"],
+                "Mức Độ": entry["diff"],
+                "Tiền Lãi": f"{entry['profit']:+,.0f} đ",
+                "ROI (%)": f"{entry['roi']:+.1f}%"
+            })
+        st.dataframe(pd.DataFrame(rows_display), use_container_width=True, hide_index=True)
+
+# ==============================================================================
 # GIAI ĐOẠN 0: NHẬP TÊN NGƯỜI CHƠI TRƯỚC KHI VÀO LUẬT CHƠI
 # ==============================================================================
 if st.session_state.stage == "enter_name":
@@ -1118,6 +1499,7 @@ if st.session_state.stage == "enter_name":
         "npc_hi",
         "Cư dân mới",
         "Xin chào lữ khách! Chào mừng đến với đô thị tài chính <span class='hl-blue'>FIN-CITY 2077</span>. Trước khi mình phổ biến luật chơi, hãy cho mình biết <span class='hl-orange'>tên (hoặc biệt danh)</span> của bạn nhé!",
+        equipped_items=st.session_state.equipped_accessories,
         dialogue_id="name_prompt"
     )
 
@@ -1153,20 +1535,26 @@ elif st.session_state.stage == "intro":
     intro_dialogues = [
         (
             "npc_hi",
-            f"Rất vui được gặp <span class='hl-orange'>{p_name}</span>! Mình là <span class='hl-blue'>Mèo Fin</span>. Bạn có thể <span class='hl-green'>kéo thả mình đi khắp sân khấu</span>, bật nút <span class='hl-orange'>Đi dạo</span> hoặc bấm các nút biểu cảm bên dưới chân mình!"
+            f"Rất vui được gặp <span class='hl-orange'>{p_name}</span>! Mình là <span class='hl-blue'>Mèo Fin</span>. Bạn có thể <span class='hl-green'>kéo thả mình đi khắp sân khấu</span>, bật nút <span class='hl-orange'>Đi dạo</span> hoặc vào <span class='hl-blue'>Cửa Hàng</span> sắm phụ kiện cho mình!"
         ),
         (
             "npc_cheer",
-            f"Luật chơi dành cho <span class='hl-orange'>{p_name}</span>: Bạn sẽ chọn 1 trong 3 mức độ (<span class='hl-green'>Dễ</span>, <span class='hl-orange'>Trung bình</span>, <span class='hl-red'>Khó</span>), nhận vốn <span class='hl-blue'>100 triệu</span> và tự do chia tỷ trọng vào 5 kênh đầu tư qua từng vòng."
+            f"Luật chơi dành cho <span class='hl-orange'>{p_name}</span>: Bạn nhận vốn <span class='hl-blue'>100 triệu</span> và chia tỷ trọng vào 5 kênh đầu tư qua từng vòng. Mỗi trận bạn có <span class='hl-green'>3 Thẻ Quyền Năng</span> (Bảo Hiểm, Tin Tình Báo, Đòn Bẩy x1.5) để lật ngược tình thế!"
         ),
         (
             "npc_rich",
-            f"Quy luật thực tế tại FIN-CITY: Danh mục <span class='hl-red'>rủi ro càng cao</span> thì tỷ lệ thua càng lớn, nhưng khi thắng lợi nhuận sẽ <span class='hl-green'>bứt phá vượt trội</span>! Vượt mốc tiền lãi yêu cầu để nhận danh hiệu nhé <span class='hl-orange'>{p_name}</span>!"
+            f"Cuối trận, mình sẽ phân tích <span class='hl-orange'>Hệ Đầu Tư</span> của bạn, vinh danh trên <span class='hl-blue'>Bảng Xếp Hạng Cá Mập</span> và thưởng <span class='hl-green'>FinCoin</span>! Vượt chỉ tiêu để nhận danh hiệu nhé <span class='hl-orange'>{p_name}</span>!"
         )
     ]
 
     mood, text = intro_dialogues[st.session_state.intro_idx]
-    render_interactive_meo_fin(mood, p_name, text, dialogue_id=f"intro_{st.session_state.intro_idx}")
+    render_interactive_meo_fin(
+        mood,
+        p_name,
+        text,
+        equipped_items=st.session_state.equipped_accessories,
+        dialogue_id=f"intro_{st.session_state.intro_idx}"
+    )
 
     st.write("")
     _, c_btn1, c_btn2, _ = st.columns([1.1, 1.4, 1.4, 1.1])
@@ -1194,7 +1582,8 @@ elif st.session_state.stage == "select_difficulty":
     render_interactive_meo_fin(
         "npc_cheer",
         p_name,
-        f"Nào <span class='hl-orange'>{p_name}</span>, hãy chọn <span class='hl-blue'>cấp độ thử thách</span> phù hợp với bản lĩnh của bạn! Độ khó càng cao, số vòng càng ít và <span class='hl-red'>mục tiêu tiền lãi</span> càng khốc liệt đó nha!",
+        f"Nào <span class='hl-orange'>{p_name}</span>, hãy chọn <span class='hl-blue'>cấp độ thử thách</span> phù hợp với bản lĩnh của bạn! Độ khó càng cao, tiền thưởng <span class='hl-green'>FinCoin</span> khi chiến thắng càng hậu hĩnh đó nha!",
+        equipped_items=st.session_state.equipped_accessories,
         dialogue_id="select_diff"
     )
 
@@ -1214,7 +1603,7 @@ elif st.session_state.stage == "select_difficulty":
                     st.rerun()
 
 # ==============================================================================
-# GIAI ĐOẠN 3: ĐANG CHƠI — PHÂN BỔ VỐN THEO TỪNG VÒNG
+# GIAI ĐOẠN 3: ĐANG CHƠI — PHÂN BỔ VỐN + THẺ QUYỀN NĂNG THEO TỪNG VÒNG
 # ==============================================================================
 elif st.session_state.stage == "playing":
     p_name = st.session_state.player_name
@@ -1222,6 +1611,7 @@ elif st.session_state.stage == "playing":
         st.session_state.npc_mood,
         p_name,
         st.session_state.npc_msg,
+        equipped_items=st.session_state.equipped_accessories,
         dialogue_id=f"round_{st.session_state.current_round}"
     )
 
@@ -1247,6 +1637,67 @@ elif st.session_state.stage == "playing":
         f"<span style='color:#CBD5E1;'>💡 Gợi ý cho {p_name}: {scen['hint']}</span></div>",
         unsafe_allow_html=True
     )
+
+    if st.session_state.intel_tip:
+        st.markdown(f"<div class='intel-banner'>{st.session_state.intel_tip}</div>", unsafe_allow_html=True)
+
+    # --- THANH BỘ 3 THẺ QUYỀN NĂNG CHIẾN THUẬT ---
+    with st.container(border=True):
+        st.markdown("#### 🃏 Bộ Thẻ Quyền Năng Chiến Thuật (Mỗi thẻ dùng 1 lần/trận)")
+        tc1, tc2, tc3 = st.columns(3)
+
+        # Thẻ 1: Bảo Hiểm Vốn
+        with tc1:
+            used_shield = st.session_state.cards_used["shield"]
+            is_active_shield = (st.session_state.active_card == "shield")
+            st.markdown("**🛡️ Thẻ Bảo Hiểm Vốn**")
+            st.caption("Chặn mức lỗ tối đa của cả danh mục vòng này không vượt quá -5%.")
+            if is_active_shield:
+                st.success("✨ ĐANG KÍCH HOẠT CHO VÒNG NÀY")
+            elif used_shield:
+                st.button("Đã sử dụng", key="btn_card_shield_used", disabled=True, use_container_width=True)
+            else:
+                if st.button("Kích hoạt Bảo Hiểm 🛡️", key="btn_card_shield", disabled=(st.session_state.active_card is not None), use_container_width=True):
+                    st.session_state.cards_used["shield"] = True
+                    st.session_state.active_card = "shield"
+                    st.rerun()
+
+        # Thẻ 2: Tin Tình Báo
+        with tc2:
+            used_intel = st.session_state.cards_used["intel"]
+            st.markdown("**🕵️ Thẻ Tin Tình Báo**")
+            st.caption("Mèo Fin tiết lộ ngay 1 kênh chắc chắn tăng hoặc sập trong vòng này.")
+            if used_intel:
+                st.button("Đã sử dụng", key="btn_card_intel_used", disabled=True, use_container_width=True)
+            else:
+                if st.button("Dùng Tin Tình Báo 🕵️", key="btn_card_intel", disabled=(st.session_state.active_card is not None), use_container_width=True):
+                    st.session_state.cards_used["intel"] = True
+                    # Tìm kênh có biến động rõ rệt nhất từ kết quả đã gieo sẵn của vòng
+                    outcomes = st.session_state.pre_rolled_outcomes
+                    best_k = max(outcomes.keys(), key=lambda x: abs(outcomes[x]["ret_rate"]))
+                    info = outcomes[best_k]
+                    direction = "TĂNG MẠNH 📈" if info["ret_rate"] >= 0 else "GIẢM SÂU 📉"
+                    st.session_state.intel_tip = (
+                        f"🕵️ <b>MẬT BÁO ĐỘC QUYỀN TỪ MÈO FIN:</b> Dữ liệu nội bộ cho thấy ở vòng {st.session_state.current_round} này, "
+                        f"kênh <b>{info['name']}</b> chắc chắn sẽ <b>{direction} ({info['ret_rate'] * 100:+.1f}%)</b>!"
+                    )
+                    st.rerun()
+
+        # Thẻ 3: Đòn Bẩy x1.5
+        with tc3:
+            used_lev = st.session_state.cards_used["leverage"]
+            is_active_lev = (st.session_state.active_card == "leverage")
+            st.markdown("**⚡ Thẻ Đòn Bẩy x1.5**")
+            st.caption("Nhân 1.5 lần biến động (cả lời lẫn lỗ) của kênh có tỷ trọng cao nhất.")
+            if is_active_lev:
+                st.success("⚡ ĐANG KÍCH HOẠT CHO VÒNG NÀY")
+            elif used_lev:
+                st.button("Đã sử dụng", key="btn_card_lev_used", disabled=True, use_container_width=True)
+            else:
+                if st.button("Kích hoạt Đòn Bẩy ⚡", key="btn_card_lev", disabled=(st.session_state.active_card is not None), use_container_width=True):
+                    st.session_state.cards_used["leverage"] = True
+                    st.session_state.active_card = "leverage"
+                    st.rerun()
 
     col_left, col_right = st.columns([1.45, 1])
 
@@ -1312,6 +1763,14 @@ elif st.session_state.stage == "playing":
                 use_container_width=True,
                 disabled=(total_pct != 100)
             ):
+                # Lưu lịch sử phân bổ để phân tích "Hệ Đầu Tư" cuối trận
+                st.session_state.alloc_history.append(dict(allocations))
+
+                # Xác định kênh có tỷ trọng cao nhất (nếu bật Đòn Bẩy x1.5)
+                top_asset_key = max(allocations.keys(), key=lambda x: allocations[x])
+                active_card = st.session_state.active_card
+                outcomes = st.session_state.pre_rolled_outcomes
+
                 round_results = []
                 new_capital = 0.0
                 for asset in ASSETS_CONFIG:
@@ -1328,26 +1787,45 @@ elif st.session_state.stage == "playing":
                         })
                         continue
 
-                    eff_prob = max(0.10, min(0.96, asset["win_prob"] + scen["prob_shift"].get(k, 0.0)))
-                    is_win = random.random() < eff_prob
-                    ret_rate = random.uniform(*asset["win_range"]) if is_win else random.uniform(*asset["lose_range"])
+                    ret_rate = outcomes[k]["ret_rate"]
+                    note_tag = ""
+                    if active_card == "leverage" and k == top_asset_key:
+                        ret_rate = ret_rate * 1.5
+                        note_tag = " ⚡x1.5"
 
                     end_val = max(0.0, invested * (1 + ret_rate))
                     pnl = end_val - invested
                     new_capital += end_val
 
                     round_results.append({
-                        "Danh mục": asset["name"],
+                        "Danh mục": asset["name"] + note_tag,
                         "Tỷ trọng": f"{pct}%",
                         "Vốn đặt": invested,
                         "Biến động": ret_rate * 100,
                         "Lời / Lỗ": pnl
                     })
 
+                # Áp dụng Thẻ Bảo Hiểm Vốn (-5% tối đa) nếu được bật
+                shield_saved = 0.0
+                if active_card == "shield":
+                    min_allowed_cap = cur_cap * 0.95
+                    if new_capital < min_allowed_cap:
+                        shield_saved = min_allowed_cap - new_capital
+                        new_capital = min_allowed_cap
+                        round_results.append({
+                            "Danh mục": "🛡️ Lá Chắn Bảo Hiểm Vốn",
+                            "Tỷ trọng": "Kích hoạt",
+                            "Vốn đặt": cur_cap,
+                            "Biến động": 0.0,
+                            "Lời / Lỗ": shield_saved
+                        })
+
                 round_pnl = new_capital - cur_cap
                 new_profit = new_capital - init_cap
                 st.session_state.current_capital = new_capital
                 st.session_state.last_round_results = round_results
+                st.session_state.active_card = None
+                st.session_state.intel_tip = None
                 st.session_state.history.append({
                     "Vòng": st.session_state.current_round,
                     "Tổng vốn (triệu)": round(new_capital / 1_000_000, 2),
@@ -1359,14 +1837,24 @@ elif st.session_state.stage == "playing":
                     st.rerun()
                 else:
                     st.session_state.current_round += 1
-                    st.session_state.scenario = random.choice(MARKET_SCENARIOS)
-                    if round_pnl >= 0:
+                    next_scen = random.choice(MARKET_SCENARIOS)
+                    st.session_state.scenario = next_scen
+                    st.session_state.pre_rolled_outcomes = roll_round_market(next_scen)
+
+                    if shield_saved > 0:
+                        st.session_state.world_mood = "neutral"
+                        st.session_state.npc_mood = "npc_cheer"
+                        st.session_state.npc_msg = (
+                            f"Hú hồn chưa <span class='hl-orange'>{p_name}</span>! <span class='hl-blue'>Thẻ Bảo Hiểm Vốn</span> vừa cứu bạn khỏi cú sập nặng và hoàn lại "
+                            f"<span class='hl-green'>+{fmt_vnd(shield_saved)}</span>! Sẵn sàng cho vòng {st.session_state.current_round} nào!"
+                        )
+                    elif round_pnl >= 0:
                         st.session_state.world_mood = "bull"
                         if new_profit >= target_profit:
                             st.session_state.npc_mood = "npc_rich"
                             st.session_state.npc_msg = (
                                 f"Đỉnh quá <span class='hl-orange'>{p_name}</span> ơi! Bạn đã vượt chỉ tiêu lãi (<span class='hl-green'>+{fmt_tr(new_profit)}</span>) rồi! "
-                                f"Giữ vững phong độ trong các vòng còn lại để lập kỷ lục mới nhé!"
+                                f"Giữ vững phong độ trong các vòng còn lại để lập kỷ lục trên BXH Cá Mập nhé!"
                             )
                         else:
                             st.session_state.npc_mood = "npc_cheer"
@@ -1419,9 +1907,10 @@ elif st.session_state.stage == "playing":
                 for r in st.session_state.last_round_results:
                     if r["Vốn đặt"] > 0:
                         color = "#34D399" if r["Lời / Lỗ"] >= 0 else "#F87171"
+                        pct_txt = f"{r['Biến động']:+.1f}% " if r["Biến động"] != 0 else ""
                         st.markdown(
                             f"**{r['Danh mục']}** ({r['Tỷ trọng']}): "
-                            f"<span style='color:{color}; font-weight:800;'>{r['Biến động']:+.1f}% ({r['Lời / Lỗ']:+,.0f} đ)</span>",
+                            f"<span style='color:{color}; font-weight:800;'>{pct_txt}({r['Lời / Lỗ']:+,.0f} đ)</span>",
                             unsafe_allow_html=True
                         )
 
@@ -1430,16 +1919,28 @@ elif st.session_state.stage == "playing":
             st.rerun()
 
 # ==============================================================================
-# GIAI ĐOẠN 4: TỔNG KẾT — THẮNG NHẬN DANH HIỆU / THUA HIỆN KHUNG CHƠI LẠI
+# GIAI ĐOẠN 4: TỔNG KẾT — DANH HIỆU + PHÂN TÍCH HỆ ĐẦU TƯ + BXH CÁ MẬP + THƯỞNG FC
 # ==============================================================================
 elif st.session_state.stage == "gameover":
     p_name = st.session_state.player_name
     final_cap = st.session_state.current_capital
     init_cap = st.session_state.initial_capital
     final_profit = final_cap - init_cap
+    roi_pct = (final_profit / init_cap) * 100.0
     target_profit = st.session_state.target_profit
     diff_cfg = DIFFICULTIES[st.session_state.diff_key]
     is_victory = final_profit >= target_profit
+
+    # Phân tích Hệ Đầu Tư & Ghi danh BXH Cá Mập (chỉ cộng thưởng FinCoin 1 lần cho mỗi trận)
+    archetype = analyze_investment_archetype(st.session_state.alloc_history)
+    if "reward_granted_round" not in st.session_state or st.session_state.reward_granted_round != id(st.session_state.alloc_history):
+        earned_fc = max(5, int(max(0, final_profit) / 1_500_000) + (25 if is_victory else 5))
+        st.session_state.fin_coins += earned_fc
+        st.session_state.last_earned_fc = earned_fc
+        st.session_state.reward_granted_round = id(st.session_state.alloc_history)
+        record_to_leaderboard(p_name, archetype["title"], diff_cfg["name"], final_profit, roi_pct)
+
+    earned_fc = st.session_state.get("last_earned_fc", 10)
 
     if is_victory:
         st.session_state.world_mood = "win"
@@ -1449,8 +1950,9 @@ elif st.session_state.stage == "gameover":
         render_interactive_meo_fin(
             "npc_rich",
             p_name,
-            f"CHÚC MỪNG <span class='hl-orange'>{p_name.upper()}</span>! Bạn đã đạt tiền lãi <span class='hl-green'>+{fmt_tr(final_profit)}</span> "
-            f"(vượt mốc <span class='hl-blue'>+{fmt_tr(target_profit)}</span>) và chính thức nhận danh hiệu <span class='hl-orange'>{earned_title}</span>!",
+            f"CHÚC MỪNG <span class='hl-orange'>{p_name.upper()}</span>! Bạn lãi <span class='hl-green'>+{fmt_tr(final_profit)}</span> ({roi_pct:+.1f}%), "
+            f"nhận thưởng <span class='hl-orange'>+{earned_fc} 🪙 FinCoin</span> và chính thức ghi danh lên <span class='hl-blue'>Bảng Xếp Hạng Cá Mập</span>!",
+            equipped_items=st.session_state.equipped_accessories,
             dialogue_id="win_dlg"
         )
 
@@ -1458,10 +1960,9 @@ elif st.session_state.stage == "gameover":
             f"""
             <div class="win-banner">
                 <div style="font-size:14px; letter-spacing:2px; color:#A7F3D0; font-weight:800;">🏆 CHỨNG NHẬN DANH HIỆU CHÍNH THỨC • VINH DANH {p_name.upper()}</div>
-                <div style="font-size:32px; font-weight:900; color:#FBBF24; margin:10px 0;">{earned_title}</div>
-                <div style="font-size:17px; color:#F8FAFC;">
-                    Nhà đầu tư: <b>{p_name}</b> • Mức độ: <b>{diff_cfg['name']}</b><br>
-                    Tổng vốn cuối kỳ: <b>{fmt_vnd(final_cap)}</b> • Tiền lãi ròng: <b>+{fmt_vnd(final_profit)}</b>
+                <div style="font-size:30px; font-weight:900; color:#FBBF24; margin:8px 0;">{earned_title}</div>
+                <div style="font-size:16px; color:#F8FAFC;">
+                    Tổng vốn cuối kỳ: <b>{fmt_vnd(final_cap)}</b> • Tiền lãi: <b>+{fmt_vnd(final_profit)} ({roi_pct:+.1f}%)</b> • Thưởng: <b style="color:#FDE047;">+{earned_fc} 🪙 FinCoin</b>
                 </div>
             </div>
             """,
@@ -1473,28 +1974,45 @@ elif st.session_state.stage == "gameover":
         render_interactive_meo_fin(
             "npc_sad",
             p_name,
-            f"Tiếc quá <span class='hl-orange'>{p_name}</span> ơi... Sau {st.session_state.max_rounds} vòng, tiền lãi của bạn là <span class='hl-orange'>{final_profit / 1_000_000:+,.2f} triệu</span>, "
-            f"vẫn còn thiếu <span class='hl-red'>{fmt_tr(shortfall)}</span> so với mục tiêu. Bấm <span class='hl-blue'>Chơi Lại</span> để phục thù nhé!",
+            f"Tiếc quá <span class='hl-orange'>{p_name}</span> ơi... Bạn còn thiếu <span class='hl-red'>{fmt_tr(shortfall)}</span> so với mục tiêu, "
+            f"nhưng mình vẫn tặng bạn <span class='hl-orange'>+{earned_fc} 🪙 FinCoin</span> khích lệ! Xem phân tích <span class='hl-blue'>Hệ Đầu Tư</span> bên dưới để phục thù nhé!",
+            equipped_items=st.session_state.equipped_accessories,
             dialogue_id="lose_dlg"
         )
 
         st.markdown(
             f"""
             <div class="lose-banner">
-                <div style="font-size:28px; font-weight:900; color:#FCA5A5;">💥 {p_name.upper()} CHƯA ĐẠT MỤC TIÊU LỢI NHUẬN</div>
-                <p style="font-size:16px; color:#FEE2E2; margin-top:8px;">
-                    Bạn cần đạt lãi tối thiểu <b>+{fmt_vnd(target_profit)}</b> nhưng kết thúc ở mức <b>{final_profit:+,.0f} đ</b>.<br>
-                    Hãy thử điều chỉnh lại tỷ trọng giữa các kênh an toàn và bứt phá để chiến thắng nhé!
+                <div style="font-size:26px; font-weight:900; color:#FCA5A5;">💥 {p_name.upper()} CHƯA ĐẠT MỤC TIÊU LỢI NHUẬN</div>
+                <p style="font-size:15.5px; color:#FEE2E2; margin-top:6px;">
+                    Yêu cầu: <b>+{fmt_vnd(target_profit)}</b> • Kết quả của bạn: <b>{final_profit:+,.0f} đ ({roi_pct:+.1f}%)</b> • Thưởng khích lệ: <b style="color:#FDE047;">+{earned_fc} 🪙 FinCoin</b>
                 </p>
             </div>
             """,
             unsafe_allow_html=True
         )
 
-    c_chart, c_last = st.columns([1.4, 1])
-    with c_chart:
+    # --- KHU VỰC PHÂN TÍCH "HỆ ĐẦU TƯ" & BẢNG XẾP HẠNG CÁ MẬP ---
+    col_arch, col_lb = st.columns([1.05, 1.25])
+
+    with col_arch:
+        st.markdown(
+            f"""
+            <div class="archetype-box">
+                <div style="font-size:12.5px; letter-spacing:1.5px; color:#D8B4FE; font-weight:800;">🧬 HỒ SƠ PHÂN TÍCH TÍNH CÁCH TÀI CHÍNH</div>
+                <div style="font-size:24px; font-weight:900; color:#FBBF24; margin:6px 0;">{archetype['title']}</div>
+                <div style="font-size:14.5px; color:#E2E8F0; font-style:italic; margin-bottom:10px;">"{archetype['tagline']}"</div>
+                <div style="font-size:14px; color:#CBD5E1; line-height:1.55;">
+                    ✅ <b>Điểm mạnh:</b> {archetype['strength']}<br>
+                    💡 <b>Lời khuyên từ Mèo Fin:</b> {archetype['advice']}
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
         with st.container(border=True):
-            st.subheader(f"📈 Biểu Đồ Biến Động Vốn Của {p_name}")
+            st.subheader(f"📈 Biểu Đồ Vốn Của {p_name}")
             df_hist = pd.DataFrame(st.session_state.history)
             fig = go.Figure()
             fig.add_trace(go.Scatter(
@@ -1515,31 +2033,36 @@ elif st.session_state.stage == "gameover":
                 paper_bgcolor="rgba(0,0,0,0)",
                 plot_bgcolor="rgba(15,23,42,0.45)",
                 font=dict(color="#F8FAFC"),
-                height=260,
+                height=210,
                 margin=dict(l=10, r=10, t=10, b=10)
             )
             st.plotly_chart(fig, use_container_width=True)
 
-    with c_last:
-        if st.session_state.last_round_results is not None:
-            with st.container(border=True):
-                st.subheader("🧾 Kết Quả Vòng Cuối Cùng")
-                for r in st.session_state.last_round_results:
-                    if r["Vốn đặt"] > 0:
-                        color = "#34D399" if r["Lời / Lỗ"] >= 0 else "#F87171"
-                        st.markdown(
-                            f"**{r['Danh mục']}** ({r['Tỷ trọng']}): "
-                            f"<span style='color:{color}; font-weight:800;'>{r['Biến động']:+.1f}% ({r['Lời / Lỗ']:+,.0f} đ)</span>",
-                            unsafe_allow_html=True
-                        )
+    with col_lb:
+        with st.container(border=True):
+            st.subheader("🏆 Bảng Xếp Hạng Cá Mập FIN-CITY (Top ROI %)")
+            board = get_global_leaderboard()
+            medals = ["🥇", "🥈", "🥉"]
+            lb_rows = []
+            for i, entry in enumerate(board[:8]):
+                rank_str = medals[i] if i < 3 else f"#{i + 1}"
+                is_me = (entry["name"].lower() == p_name.lower())
+                lb_rows.append({
+                    "Hạng": rank_str,
+                    "Nhà Đầu Tư": f"⭐ {entry['name']}" if is_me else entry["name"],
+                    "Hệ Đầu Tư": entry["archetype"],
+                    "Mức": entry["diff"],
+                    "ROI": f"{entry['roi']:+.1f}%"
+                })
+            st.dataframe(pd.DataFrame(lb_rows), use_container_width=True, hide_index=True, height=345)
 
-    b1, b2, b3 = st.columns([1.3, 1.3, 1])
+    b1, b2, b3 = st.columns([1.3, 1.3, 1.1])
     if b1.button("🔁 CHƠI LẠI MỨC NÀY NGAY", type="primary", use_container_width=True):
         start_new_game(st.session_state.diff_key)
         st.rerun()
     if b2.button("🎯 ĐỔI MỨC ĐỘ KHÁC", use_container_width=True):
         st.session_state.stage = "select_difficulty"
         st.rerun()
-    if b3.button("✏️ Đổi tên người chơi", use_container_width=True):
-        st.session_state.stage = "enter_name"
+    if b3.button("🛍️ VÀO CỬA HÀNG MÈO FIN", use_container_width=True):
+        st.session_state.active_drawer = "shop"
         st.rerun()
