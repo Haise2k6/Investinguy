@@ -3214,7 +3214,7 @@ def start_new_game(diff_key, custom_seed=""):
     st.session_state.seed_code = seed_code
     st.session_state.diff_key = diff_key
     st.session_state.diff_name = cfg["name"]
-   ensure_extension_state()
+    ensure_extension_state()
     bank_lv = st.session_state.city_upgrades.get("central_bank", 0)
     boosted_cap = int(cfg["capital"] * (1.0 + 0.05 * bank_lv))
     st.session_state.initial_capital = boosted_cap
@@ -3229,7 +3229,6 @@ def start_new_game(diff_key, custom_seed=""):
     st.session_state.round_journal = []
     st.session_state.ghost_history = build_ghost_rival_curve(seed_code, boosted_cap, cfg["rounds"])
     update_share_query_params(seed_code, diff_key)
-    st.session_state.max_rounds = cfg["rounds"]
     st.session_state.target_profit = cfg["target_profit"]
     st.session_state.current_round = 1
     st.session_state.scenario = scen
