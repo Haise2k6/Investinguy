@@ -7,6 +7,15 @@ import base64
 import json
 from pathlib import Path
 
+# ==============================================================================
+# CẤU HÌNH MẬT MÃ TÁC GIẢ (BẠN CÓ THỂ ĐỔI THÀNH TÊN / KÊNH CỦA RIÊNG BẠN Ở ĐÂY)
+# ==============================================================================
+CREATOR_SECRET_CODES = {
+    "FIN2077VIP": "Sếp Tổng FIN-CITY",
+    "ADMINFIN": "Nhà Sáng Lập",
+    "MEOFIN999": "Fan Cứng Mèo Fin",
+}
+
 # --- CẤU HÌNH TRANG ---
 st.set_page_config(
     page_title="FIN-CITY 2077 | 3D Cyberpunk Edition",
@@ -15,10 +24,22 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
-# --- CSS GLASSMORPHISM, CYBER-HUD BUTTONS & RESPONSIVE MOBILE ---
+# --- CSS ẨN THANH CÔNG CỤ STREAMLIT, GLASSMORPHISM & CYBER-HUD BUTTONS ---
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Nunito:wght@600;700;800;900&display=swap');
+
+/* ẨN TOÀN BỘ THANH CÔNG CỤ MẶC ĐỊNH CỦA STREAMLIT ĐỂ TRÔNG NHƯ GAME ĐỘC LẬP */
+#MainMenu { visibility: hidden !important; }
+header[data-testid="stHeader"] { display: none !important; }
+footer { visibility: hidden !important; }
+[data-testid="stToolbar"] { display: none !important; }
+[data-testid="stDecoration"] { display: none !important; }
+[data-testid="stStatusWidget"] { display: none !important; }
+.stDeployButton { display: none !important; }
+[data-testid="manage-app-button"] { display: none !important; }
+button[title="Manage app"] { display: none !important; }
+div[class*="viewerBadge"] { display: none !important; }
 
 html, body, [class*="css"] {
     font-family: 'Nunito', sans-serif;
@@ -33,15 +54,10 @@ section.main {
     background: transparent !important;
 }
 
-header[data-testid="stHeader"] {
-    background: transparent !important;
-    height: 2.2rem !important;
-}
-
 [data-testid="stMainBlockContainer"] {
     position: relative;
     z-index: 2;
-    padding-top: 0.6rem !important;
+    padding-top: 0.75rem !important;
     padding-bottom: 2rem !important;
 }
 
@@ -90,10 +106,10 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     border-radius: 14px !important;
     font-family: 'Nunito', sans-serif !important;
     font-weight: 800 !important;
-    font-size: 14px !important;
-    letter-spacing: 0.3px !important;
+    font-size: 13.5px !important;
+    letter-spacing: 0.25px !important;
     min-height: 44px !important;
-    padding: 8px 12px !important;
+    padding: 8px 10px !important;
     color: #F0F9FF !important;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55) !important;
     background: linear-gradient(180deg, rgba(14, 116, 144, 0.82) 0%, rgba(15, 23, 42, 0.96) 100%) !important;
@@ -225,6 +241,15 @@ div[data-testid="stTextInput"] input {
     font-size: 12px;
     font-weight: 800;
 }
+.vip-tag {
+    background: linear-gradient(90deg, #B45309, #D97706);
+    color: #FEF3C7;
+    border: 1px solid #FDE047;
+    padding: 2px 8px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    font-weight: 900;
+}
 .coin-pill {
     background: rgba(120, 53, 15, 0.88);
     border: 1.5px solid #F59E0B;
@@ -234,6 +259,27 @@ div[data-testid="stTextInput"] input {
     border-radius: 999px;
     font-size: 13px;
     box-shadow: 0 0 12px rgba(245, 158, 11, 0.3);
+}
+
+.passive-bar {
+    background: rgba(14, 116, 144, 0.28);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    border-radius: 12px;
+    padding: 7px 12px;
+    margin-bottom: 8px;
+    font-size: 12.8px;
+    color: #BAE6FD;
+}
+
+.ach-toast {
+    background: linear-gradient(90deg, rgba(120, 53, 15, 0.94) 0%, rgba(88, 28, 135, 0.94) 100%);
+    border: 2px solid #FBBF24;
+    border-radius: 14px;
+    padding: 10px 14px;
+    margin-bottom: 10px;
+    color: #FEF3C7;
+    font-size: 13.8px;
+    box-shadow: 0 0 24px rgba(251, 191, 36, 0.42);
 }
 
 .news-banner {
@@ -312,7 +358,7 @@ div[data-testid="stTextInput"] input {
     [data-testid="stMainBlockContainer"] {
         padding-left: 0.65rem !important;
         padding-right: 0.65rem !important;
-        padding-top: 0.35rem !important;
+        padding-top: 0.45rem !important;
     }
     h3 {
         font-size: 1.18rem !important;
@@ -321,8 +367,8 @@ div[data-testid="stTextInput"] input {
         font-size: 1.10rem !important;
     }
     .stButton > button {
-        font-size: 13px !important;
-        padding: 7px 8px !important;
+        font-size: 12.5px !important;
+        padding: 7px 6px !important;
     }
 }
 </style>
@@ -478,44 +524,131 @@ def render_cyber_sound_engine(sound_enabled=True, sfx_event=None):
     html_code = template.replace("__PAYLOAD__", payload)
     components.html(html_code, height=0)
 
-# --- DỮ LIỆU PHỤ KIỆN CỬA HÀNG CHO MÈO FIN ---
+# --- DỮ LIỆU PHỤ KIỆN CỬA HÀNG + NỘI TẠI (PASSIVE SKILLS) ---
 SHOP_ACCESSORIES = [
     {
         "id": "tophat",
         "name": "🎩 Mũ Chóp Phố Wall",
         "price": 15,
         "slot": "head",
-        "desc": "Biểu tượng của giới tài phiệt cổ điển, tăng thần thái tự tin cho Mèo Fin."
+        "passive_short": "🎩 +1.5% lãi Trái phiếu/vòng",
+        "desc": "Nội tại Lãi Kép: Tăng thêm +1.5% lợi nhuận mỗi vòng cho kênh Trái phiếu & Tiết kiệm."
     },
     {
         "id": "vr_visor",
         "name": "🥽 Kính Cyber-VR Neon",
         "price": 35,
         "slot": "eyes",
-        "desc": "Kính thực tế ảo quét biểu đồ nến 24/7 đậm chất đô thị 2077."
+        "passive_short": "🥽 Quét Tin Giả Vòng 1",
+        "desc": "Nội tại Máy Quét: Tự động cảnh báo đỏ nếu Tin Đồn Hành Lang ở Vòng 1 là Bẫy Úp Bô."
     },
     {
         "id": "briefcase",
         "name": "💼 Cặp Táp Quỹ Đầu Tư",
         "price": 45,
         "slot": "hand",
-        "desc": "Chiếc cặp chứa đầy hợp đồng triệu đô và bí kíp phân bổ vốn."
+        "passive_short": "💼 +15% FinCoin cuối trận",
+        "desc": "Nội tại Phí Quản Lý: Cộng thêm +15% FinCoin thưởng khi kết thúc mỗi trận đấu."
     },
     {
         "id": "crown",
         "name": "👑 Vương Miện Cá Mập",
         "price": 60,
         "slot": "head",
-        "desc": "Vương miện vàng ròng chỉ dành cho những nhà đầu tư bản lĩnh nhất."
+        "passive_short": "👑 +3% lãi kênh chủ lực",
+        "desc": "Nội tại Uy Quyền: Tăng thêm +3% lợi nhuận cho kênh chiếm tỷ trọng cao nhất (khi có lãi)."
     },
     {
         "id": "jetpack",
         "name": "🚀 Tên Lửa Phản Lực",
         "price": 80,
         "slot": "back",
-        "desc": "Động cơ đẩy neon giúp tài khoản và Mèo Fin bay thẳng lên mặt trăng!"
+        "passive_short": "🚀 Hoàn 20% tiền lỗ vòng",
+        "desc": "Nội tại Giảm Chấn: Tự động hoàn lại 20% mức thiệt hại nếu tổng kết vòng bị lỗ."
+    },
+    {
+        "id": "founder_aura",
+        "name": "🌟 Hào Quang Nhà Sáng Lập",
+        "price": 0,
+        "slot": "back",
+        "exclusive": True,
+        "passive_short": "🌟 +2% nhóm tăng trưởng & +20% FC",
+        "desc": "Độc quyền Mật Mã Tác Giả: Tăng +2% lãi cho VN30, Tech, Crypto và +20% FinCoin cuối trận."
     }
 ]
+
+# --- DỮ LIỆU 8 HUY HIỆU THÀNH TỰU ẨN (MỖI HUY HIỆU THƯỞNG +15 FINCOIN) ---
+ACHIEVEMENTS_CONFIG = [
+    {
+        "id": "sharp_eye",
+        "icon": "👁️",
+        "name": "Tỉnh Táo Tàu",
+        "reward": 15,
+        "desc": "Né thành công 3 Tin Đồn Giả (Bẫy Úp Bô) trong cùng một trận đấu."
+    },
+    {
+        "id": "steel_heart",
+        "icon": "🫀",
+        "name": "Tim Thép Gan Vàng",
+        "reward": 15,
+        "desc": "Chọn Gồng Lệnh / Bắt Đáy trong sự kiện FOMO và chốt vòng lãi từ +25% trở lên."
+    },
+    {
+        "id": "rags_to_riches",
+        "icon": "🎓",
+        "name": "Tay Trắng Dựng Nghiệp",
+        "reward": 15,
+        "desc": "Phá đảo thành công kịch bản Sinh Viên Khởi Nghiệp từ vốn 15 triệu."
+    },
+    {
+        "id": "debt_slayer",
+        "icon": "💳",
+        "name": "Người Hùng Thoát Nợ",
+        "reward": 15,
+        "desc": "Hoàn thành mục tiêu trả sạch nợ trong kịch bản Vượt Bão Nợ Nần."
+    },
+    {
+        "id": "diamond_fortress",
+        "icon": "🏰",
+        "name": "Pháo Đài Bất Khả Xâm Phạm",
+        "reward": 15,
+        "desc": "Hoàn thành trọn vẹn một trận đấu mà không bị lỗ bất kỳ vòng nào."
+    },
+    {
+        "id": "whale_roi",
+        "icon": "🐋",
+        "name": "Cá Mập X2 Tài Khoản",
+        "reward": 15,
+        "desc": "Đạt mức sinh lời ROI từ +100% trở lên (nhân đôi tài sản ban đầu)."
+    },
+    {
+        "id": "collector",
+        "icon": "🛍️",
+        "name": "Tín Đồ Thời Trang 2077",
+        "reward": 15,
+        "desc": "Sở hữu từ 3 phụ kiện trở lên trong Cửa Hàng Mèo Fin."
+    },
+    {
+        "id": "founder_fan",
+        "icon": "🌟",
+        "name": "Fan Cứng Của Tác Giả",
+        "reward": 15,
+        "desc": "Kích hoạt thành công Mật Mã Tác Giả bí mật."
+    }
+]
+
+def unlock_achievement(ach_id):
+    if ach_id in st.session_state.unlocked_achievements:
+        return False
+    ach = next((a for a in ACHIEVEMENTS_CONFIG if a["id"] == ach_id), None)
+    if not ach:
+        return False
+    st.session_state.unlocked_achievements.append(ach_id)
+    st.session_state.fin_coins += ach["reward"]
+    st.session_state.achievement_notifications.append(
+        f"{ach['icon']} Mở khóa thành tựu <b>{ach['name']}</b> (+{ach['reward']} 🪙 FC)!"
+    )
+    return True
 
 # --- BẢNG XẾP HẠNG CÁ MẬP DÙNG CHUNG QUA CACHE ---
 @st.cache_resource
@@ -878,7 +1011,7 @@ def render_fullscreen_cyberpunk_city(mood_state="neutral", growth_ratio=1.0, ris
     html_code = template.replace("__PAYLOAD__", payload)
     components.html(html_code, height=0)
 
-# --- COMPONENT 2: MÈO FIN RESPONSIVE + TIẾNG KÊU MEOW TỔNG HỢP ---
+# --- COMPONENT 2: MÈO FIN RESPONSIVE + TRANG BỊ PHỤ KIỆN + TIẾNG KÊU MEOW ---
 def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_items=None, sound_enabled=True, dialogue_id="dlg_0"):
     sprites = load_all_npc_sprites()
     safe_name = player_name if player_name else "Bạn"
@@ -995,8 +1128,9 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
             z-index: 5;
         }
         .acc-back {
-            bottom: 24px;
-            left: 2px;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
             z-index: 1;
         }
         .cat-shadow {
@@ -1155,7 +1289,7 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
             .acc-head { top: -10px; transform: translateX(-50%) scale(0.8); }
             .acc-eyes { top: 33px; transform: translateX(-50%) scale(0.8); }
             .acc-hand { bottom: 16px; right: 2px; transform: scale(0.8); }
-            .acc-back { bottom: 18px; left: 0px; transform: scale(0.8); }
+            .acc-back { bottom: 12px; left: 50%; transform: translateX(-50%) scale(0.8); }
             .cat-shadow {
                 width: 64px;
                 height: 10px;
@@ -1352,12 +1486,20 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
                         </svg>`;
                 }
 
-                if (items.includes("jetpack")) {
+                if (items.includes("founder_aura")) {
                     backSlot.innerHTML = `
-                        <svg width="42" height="58" viewBox="0 0 42 58">
-                            <rect x="8" y="6" width="18" height="34" rx="7" fill="#334155" stroke="#38BDF8" stroke-width="2"/>
-                            <polygon points="10,40 17,56 24,40" fill="#F97316"/>
-                            <polygon points="13,40 17,50 21,40" fill="#FDE047"/>
+                        <svg width="136" height="122" viewBox="0 0 136 122">
+                            <circle cx="68" cy="62" r="54" fill="none" stroke="#FBBF24" stroke-width="3" stroke-dasharray="10 6"/>
+                            <circle cx="68" cy="62" r="44" fill="none" stroke="#38BDF8" stroke-width="2" stroke-dasharray="6 6"/>
+                            <polygon points="12,58 34,40 34,76" fill="#F59E0B" opacity="0.85"/>
+                            <polygon points="124,58 102,40 102,76" fill="#F59E0B" opacity="0.85"/>
+                        </svg>`;
+                } else if (items.includes("jetpack")) {
+                    backSlot.innerHTML = `
+                        <svg width="96" height="64" viewBox="0 0 96 64">
+                            <rect x="8" y="8" width="18" height="34" rx="7" fill="#334155" stroke="#38BDF8" stroke-width="2"/>
+                            <polygon points="10,42 17,58 24,42" fill="#F97316"/>
+                            <polygon points="13,42 17,52 21,42" fill="#FDE047"/>
                         </svg>`;
                 }
             }
@@ -1907,7 +2049,7 @@ FOMO_EVENTS = [
     }
 ]
 
-# --- BỘ SINH DỮ LIỆU VÒNG CHƠI THEO SEED CODE (ĐỒNG BỘ 100% GIỮA BẠN BÈ) ---
+# --- BỘ SINH DỮ LIỆU VÒNG CHƠI THEO SEED CODE ---
 def generate_round_bundle(seed_code, round_num):
     rng = random.Random(f"{seed_code}_ROUND_{round_num}")
     scenario = rng.choice(MARKET_SCENARIOS)
@@ -1923,7 +2065,6 @@ def generate_round_bundle(seed_code, round_num):
             "ret_rate": ret_rate
         }
 
-    # Sinh Tin Đồn Thật - Giả (FIN-LEAK)
     rumor_target_key = rng.choice(["crypto", "tech", "stocks", "gold"])
     target_asset = next(a for a in ASSETS_CONFIG if a["key"] == rumor_target_key)
     actual_up = outcomes[rumor_target_key]["ret_rate"] > 0
@@ -1935,7 +2076,6 @@ def generate_round_bundle(seed_code, round_num):
         else:
             rumor_text = f"Nguồn tin nội bộ tiết lộ nhiều cá mập đang rút thanh khoản khỏi <b>{target_asset['name']}</b> để phòng thủ."
     else:
-        # Tin giả (Fake News / Bẫy úp bô) luôn nói ngược kết quả thực tế với giọng điệu kích động
         if not actual_up:
             rumor_text = f"🔥 TIN MẬT KHẨN: <b>{target_asset['name']}</b> sắp được bơm vốn x3 trong ít phút tới, cơ hội làm giàu không thể bỏ lỡ!"
         else:
@@ -1956,6 +2096,7 @@ def ensure_session_defaults():
     defaults = {
         "stage": "enter_name",
         "player_name": "Cư dân FIN-CITY",
+        "vip_badge_title": None,
         "intro_idx": 0,
         "world_mood": "neutral",
         "sound_enabled": True,
@@ -1966,6 +2107,10 @@ def ensure_session_defaults():
         "fin_coins": 25,
         "owned_accessories": [],
         "equipped_accessories": [],
+        "unlocked_achievements": [],
+        "achievement_notifications": [],
+        "fake_rumors_dodged": 0,
+        "rounds_lost_count": 0,
         "active_drawer": None,
         "diff_key": "medium",
         "diff_name": STANDARD_MODES["medium"]["name"],
@@ -2004,6 +2149,19 @@ def ensure_session_defaults():
 
 ensure_session_defaults()
 
+def apply_creator_secret(code_upper):
+    vip_title = CREATOR_SECRET_CODES[code_upper]
+    st.session_state.vip_badge_title = vip_title
+    if "founder_aura" not in st.session_state.owned_accessories:
+        st.session_state.owned_accessories.append("founder_aura")
+        st.session_state.fin_coins += 100
+    for other in SHOP_ACCESSORIES:
+        if other["slot"] == "back" and other["id"] in st.session_state.equipped_accessories:
+            st.session_state.equipped_accessories.remove(other["id"])
+    st.session_state.equipped_accessories.append("founder_aura")
+    unlock_achievement("founder_fan")
+    return vip_title
+
 def start_new_game(diff_key, custom_seed=""):
     cfg = ALL_MODES[diff_key]
     p_name = st.session_state.player_name
@@ -2033,10 +2191,12 @@ def start_new_game(diff_key, custom_seed=""):
     st.session_state.pending_allocations = None
     st.session_state.fomo_resolved_rounds = []
     st.session_state.alloc_history = []
+    st.session_state.fake_rumors_dodged = 0
+    st.session_state.rounds_lost_count = 0
     st.session_state.active_drawer = None
     st.session_state.npc_msg = (
         f"Tiến lên nào <span class='hl-orange'>{p_name}</span>! Mã trận đấu của bạn là <span class='hl-blue'>{seed_code}</span>. "
-        f"Hãy cẩn thận với <span class='hl-red'>Tin Đồn Giả</span> và chinh phục mục tiêu lãi <span class='hl-green'>+{fmt_tr(cfg['target_profit'])}</span> nhé!"
+        f"Tận dụng nội tại phụ kiện của Mèo Fin và chinh phục mục tiêu lãi <span class='hl-green'>+{fmt_tr(cfg['target_profit'])}</span> nhé!"
     )
     st.session_state.history = [{
         "Vòng": 0,
@@ -2053,6 +2213,7 @@ def execute_round_settlement(allocations, fomo_choice=None):
     cur_cap = st.session_state.current_capital
     init_cap = st.session_state.initial_capital
     target_profit = st.session_state.target_profit
+    eq = st.session_state.equipped_accessories
 
     st.session_state.alloc_history.append(dict(allocations))
 
@@ -2083,6 +2244,20 @@ def execute_round_settlement(allocations, fomo_choice=None):
         ret_rate = outcomes[k]["ret_rate"]
         tags = []
 
+        # --- KÍCH HOẠT NỘI TẠI PHỤ KIỆN MÈO FIN ---
+        if "tophat" in eq and k == "bonds":
+            ret_rate += 0.015
+            tags.append("🎩+1.5%")
+
+        if "crown" in eq and k == top_asset_key and ret_rate > 0:
+            ret_rate += 0.03
+            tags.append("👑+3%")
+
+        if "founder_aura" in eq and k in risky_keys:
+            ret_rate += 0.02
+            tags.append("🌟+2%")
+
+        # --- KÍCH HOẠT THẺ ĐÒN BẨY & SỰ KIỆN FOMO ---
         if active_card == "leverage" and k == top_asset_key:
             ret_rate = ret_rate * 1.5
             tags.append("⚡x1.5")
@@ -2110,6 +2285,19 @@ def execute_round_settlement(allocations, fomo_choice=None):
             "Lời / Lỗ": pnl
         })
 
+    # --- NỘI TẠI TÊN LỬA PHẢN LỰC: HOÀN 20% LỖ VÒNG ---
+    if "jetpack" in eq and new_capital < cur_cap:
+        jetpack_saved = (cur_cap - new_capital) * 0.20
+        new_capital += jetpack_saved
+        round_results.append({
+            "Danh mục": "🚀 Nội Tại Tên Lửa Phản Lực",
+            "Tỷ trọng": "Giảm chấn 20%",
+            "Vốn đặt": cur_cap,
+            "Biến động": 0.0,
+            "Lời / Lỗ": jetpack_saved
+        })
+
+    # --- THẺ BẢO HIỂM VỐN ---
     shield_saved = 0.0
     if active_card == "shield":
         min_allowed_cap = cur_cap * 0.95
@@ -2124,7 +2312,24 @@ def execute_round_settlement(allocations, fomo_choice=None):
                 "Lời / Lỗ": shield_saved
             })
 
-    # Lưu kết quả đối chiếu Tin Đồn vòng này
+    # --- KIỂM TRA THÀNH TỰU ẨN TRONG VÒNG ---
+    round_pnl = new_capital - cur_cap
+    if round_pnl < 0:
+        st.session_state.rounds_lost_count += 1
+
+    # Kiểm tra né Tin Đồn Giả (Tỉnh Táo Tàu)
+    if not rumor["is_real"]:
+        tk = rumor["target_key"]
+        actual_up = outcomes[tk]["ret_rate"] > 0
+        if (not actual_up and allocations[tk] <= 15) or (actual_up and allocations[tk] >= 25):
+            st.session_state.fake_rumors_dodged += 1
+            if st.session_state.fake_rumors_dodged >= 3:
+                unlock_achievement("sharp_eye")
+
+    # Kiểm tra Tim Thép Gan Vàng
+    if fomo_choice == "A" and (round_pnl / max(1, cur_cap)) >= 0.25:
+        unlock_achievement("steel_heart")
+
     rumor_actual_rate = outcomes[rumor["target_key"]]["ret_rate"] * 100
     verdict_badge = "✅ TIN THẬT (ALPHA)" if rumor["is_real"] else "🚨 BẪY ÚP BÔ (FAKE NEWS)"
     st.session_state.last_rumor_verdict = (
@@ -2132,7 +2337,6 @@ def execute_round_settlement(allocations, fomo_choice=None):
         f"(Thực tế biến động: <b>{rumor_actual_rate:+.1f}%</b>)"
     )
 
-    round_pnl = new_capital - cur_cap
     new_profit = new_capital - init_cap
     st.session_state.current_capital = new_capital
     st.session_state.last_round_results = round_results
@@ -2220,9 +2424,9 @@ render_cyber_sound_engine(
 )
 
 # ==============================================================================
-# THANH TIỆN ÍCH TRÊN CÙNG (CÓ NÚT BẬT / TẮT ÂM THANH + MÃ TRẬN ĐẤU)
+# THANH TIỆN ÍCH TRÊN CÙNG (ÂM THANH + CỬA HÀNG + THÀNH TỰU + BXH)
 # ==============================================================================
-sound_btn_label = "🔊 Bật tiếng" if st.session_state.sound_enabled else "🔇 Tắt tiếng"
+sound_btn_label = "🔊 Tiếng: Bật" if st.session_state.sound_enabled else "🔇 Tiếng: Tắt"
 
 if st.session_state.stage == "enter_name":
     _, snd_col = st.columns([3.2, 1.1])
@@ -2233,19 +2437,31 @@ if st.session_state.stage == "enter_name":
                 trigger_sfx("click")
             st.rerun()
 else:
-    eq_count = len(st.session_state.equipped_accessories)
+    eq_items = [a for a in SHOP_ACCESSORIES if a["id"] in st.session_state.equipped_accessories]
+    vip_html = (
+        f" <span class='vip-tag'>🌟 {st.session_state.vip_badge_title}</span>"
+        if st.session_state.get("vip_badge_title") else ""
+    )
     seed_html = (
         f" &nbsp;•&nbsp; <span class='seed-badge'>⚔️ {st.session_state.seed_code}</span>"
         if st.session_state.stage in ("playing", "fomo_event", "gameover") else ""
     )
     st.markdown(
         f"<div class='top-status-bar'>"
-        f"<div>👤 <b>{st.session_state.player_name}</b> &nbsp;•&nbsp; 🐾 <b>{eq_count}</b>{seed_html}</div>"
+        f"<div>👤 <b>{st.session_state.player_name}</b>{vip_html}{seed_html}</div>"
         f"<div class='coin-pill'>🪙 Ví: {st.session_state.fin_coins} FC</div>"
         f"</div>",
         unsafe_allow_html=True
     )
-    nav1, nav2, nav3 = st.columns(3)
+
+    if eq_items:
+        passive_texts = " &nbsp;|&nbsp; ".join(f"<b>{it['passive_short']}</b>" for it in eq_items)
+        st.markdown(
+            f"<div class='passive-bar'>⚡ <b>Nội tại Mèo Fin đang kích hoạt:</b> {passive_texts}</div>",
+            unsafe_allow_html=True
+        )
+
+    nav1, nav2, nav3, nav4 = st.columns(4)
     with nav1:
         if st.button(sound_btn_label, key="btn_snd_top", use_container_width=True):
             st.session_state.sound_enabled = not st.session_state.sound_enabled
@@ -2253,26 +2469,44 @@ else:
                 trigger_sfx("click")
             st.rerun()
     with nav2:
-        shop_label = "✖️ Đóng Shop" if st.session_state.active_drawer == "shop" else "🛍️ Cửa hàng"
+        shop_label = "✖️ Đóng Shop" if st.session_state.active_drawer == "shop" else "🛍️ Shop"
         if st.button(shop_label, use_container_width=True):
             st.session_state.active_drawer = None if st.session_state.active_drawer == "shop" else "shop"
             st.rerun()
     with nav3:
+        ach_count = len(st.session_state.unlocked_achievements)
+        ach_total = len(ACHIEVEMENTS_CONFIG)
+        ach_label = "✖️ Đóng" if st.session_state.active_drawer == "achievements" else f"🏅 Thành tựu ({ach_count}/{ach_total})"
+        if st.button(ach_label, use_container_width=True):
+            st.session_state.active_drawer = None if st.session_state.active_drawer == "achievements" else "achievements"
+            st.rerun()
+    with nav4:
         lb_label = "✖️ Đóng BXH" if st.session_state.active_drawer == "leaderboard" else "🏆 BXH"
         if st.button(lb_label, use_container_width=True):
             st.session_state.active_drawer = None if st.session_state.active_drawer == "leaderboard" else "leaderboard"
             st.rerun()
 
-# --- NGĂN KÉO CỬA HÀNG PHỤ KIỆN CHO MÈO FIN ---
+# --- THÔNG BÁO MỞ KHÓA THÀNH TỰU MỚI (NẾU CÓ) ---
+if st.session_state.achievement_notifications:
+    for note in st.session_state.achievement_notifications:
+        st.markdown(f"<div class='ach-toast'>🎉 {note}</div>", unsafe_allow_html=True)
+    st.session_state.achievement_notifications = []
+
+# --- NGĂN KÉO CỬA HÀNG PHỤ KIỆN CÓ NỘI TẠI CHO MÈO FIN ---
 if st.session_state.active_drawer == "shop":
     with st.container(border=True):
-        st.subheader(f"🛍️ Cửa Hàng Phụ Kiện Mèo Fin ({st.session_state.fin_coins} 🪙 FC)")
-        st.caption("Dùng FinCoin kiếm được từ lợi nhuận đầu tư để mua và trang bị phụ kiện trực tiếp lên Mèo Fin!")
-        s_cols = st.columns(len(SHOP_ACCESSORIES))
-        for idx, item in enumerate(SHOP_ACCESSORIES):
-            with s_cols[idx]:
+        st.subheader(f"🛍️ Cửa Hàng Trang Bị Mèo Fin ({st.session_state.fin_coins} 🪙 FC)")
+        st.caption("Mỗi trang bị đều mang Nội Tại (Passive Skill) hỗ trợ trực tiếp trong trận đấu!")
+        visible_items = [
+            it for it in SHOP_ACCESSORIES
+            if not it.get("exclusive") or it["id"] in st.session_state.owned_accessories
+        ]
+        s_cols = st.columns(3)
+        for idx, item in enumerate(visible_items):
+            with s_cols[idx % 3]:
                 with st.container(border=True):
                     st.markdown(f"**{item['name']}**")
+                    st.markdown(f"<span style='color:#38BDF8; font-size:12.5px; font-weight:800;'>{item['passive_short']}</span>", unsafe_allow_html=True)
                     st.caption(item["desc"])
                     owned = item["id"] in st.session_state.owned_accessories
                     equipped = item["id"] in st.session_state.equipped_accessories
@@ -2292,21 +2526,45 @@ if st.session_state.active_drawer == "shop":
                                 if other["slot"] == item["slot"] and other["id"] in st.session_state.equipped_accessories:
                                     st.session_state.equipped_accessories.remove(other["id"])
                             st.session_state.equipped_accessories.append(item["id"])
+                            if len(st.session_state.owned_accessories) >= 3:
+                                unlock_achievement("collector")
                             trigger_sfx("coin")
                             st.rerun()
                     else:
                         if equipped:
-                            if st.button("✅ Đang đeo (Tháo)", key=f"unequip_{item['id']}", use_container_width=True):
+                            if st.button("✅ Đang trang bị (Tháo)", key=f"unequip_{item['id']}", use_container_width=True):
                                 st.session_state.equipped_accessories.remove(item["id"])
                                 st.rerun()
                         else:
-                            if st.button("👕 Đeo ngay", key=f"equip_{item['id']}", type="primary", use_container_width=True):
+                            if st.button("👕 Trang bị ngay", key=f"equip_{item['id']}", type="primary", use_container_width=True):
                                 for other in SHOP_ACCESSORIES:
                                     if other["slot"] == item["slot"] and other["id"] in st.session_state.equipped_accessories:
                                         st.session_state.equipped_accessories.remove(other["id"])
                                 st.session_state.equipped_accessories.append(item["id"])
                                 trigger_sfx("coin")
                                 st.rerun()
+
+# --- NGĂN KÉO HUY HIỆU THÀNH TỰU ẨN ---
+if st.session_state.active_drawer == "achievements":
+    with st.container(border=True):
+        unlocked_set = set(st.session_state.unlocked_achievements)
+        st.subheader(f"🏅 Bộ Sưu Tập Huy Hiệu Thành Tựu ({len(unlocked_set)} / {len(ACHIEVEMENTS_CONFIG)})")
+        st.caption("Mỗi huy hiệu mở khóa sẽ thưởng nóng +15 🪙 FinCoin vào ví của bạn!")
+        a_cols = st.columns(2)
+        for idx, ach in enumerate(ACHIEVEMENTS_CONFIG):
+            is_unlocked = ach["id"] in unlocked_set
+            with a_cols[idx % 2]:
+                with st.container(border=True):
+                    status_badge = "✅ ĐÃ MỞ KHÓA" if is_unlocked else f"🔒 Thưởng +{ach['reward']} 🪙"
+                    title_color = "#FBBF24" if is_unlocked else "#94A3B8"
+                    st.markdown(
+                        f"<div style='display:flex; justify-content:space-between; align-items:center;'>"
+                        f"<span style='font-size:15.5px; font-weight:900; color:{title_color};'>{ach['icon']} {ach['name']}</span>"
+                        f"<span style='font-size:12px; font-weight:800; color:#38BDF8;'>{status_badge}</span>"
+                        f"</div>",
+                        unsafe_allow_html=True
+                    )
+                    st.caption(ach["desc"])
 
 # --- NGĂN KÉO BẢNG XẾP HẠNG CÁ MẬP ---
 if st.session_state.active_drawer == "leaderboard":
@@ -2329,7 +2587,7 @@ if st.session_state.active_drawer == "leaderboard":
         st.dataframe(pd.DataFrame(rows_display), use_container_width=True, hide_index=True)
 
 # ==============================================================================
-# GIAI ĐOẠN 0: NHẬP TÊN NGƯỜI CHƠI TRƯỚC KHI VÀO LUẬT CHƠI
+# GIAI ĐOẠN 0: NHẬP TÊN NGƯỜI CHƠI & MẬT MÃ TÁC GIẢ
 # ==============================================================================
 if st.session_state.stage == "enter_name":
     render_interactive_meo_fin(
@@ -2355,14 +2613,36 @@ if st.session_state.stage == "enter_name":
                 label_visibility="collapsed"
             )
 
+            secret_val = st.text_input(
+                "Mật mã tác giả (nếu có):",
+                value="",
+                placeholder="🔑 Mật mã bí mật từ tác giả (không bắt buộc)",
+                label_visibility="collapsed"
+            )
+
             if st.button("🚀 XÁC NHẬN TÊN & XEM LUẬT CHƠI", type="primary", use_container_width=True):
                 clean_name = name_val.strip()
-                if len(clean_name) == 0:
+                clean_secret = secret_val.strip().upper()
+                name_as_code = clean_name.upper()
+
+                if len(clean_name) == 0 and clean_secret not in CREATOR_SECRET_CODES:
                     st.warning("⚠️ Bạn hãy nhập tên trước khi tiếp tục nhé!")
                 else:
-                    st.session_state.player_name = clean_name
+                    matched_code = None
+                    if clean_secret in CREATOR_SECRET_CODES:
+                        matched_code = clean_secret
+                    elif name_as_code in CREATOR_SECRET_CODES:
+                        matched_code = name_as_code
+
+                    if matched_code:
+                        vip_title = apply_creator_secret(matched_code)
+                        st.session_state.player_name = clean_name if name_as_code != matched_code else vip_title
+                        trigger_sfx("coin")
+                    else:
+                        st.session_state.player_name = clean_name
+                        trigger_sfx("confirm")
+
                     st.session_state.intro_idx = 0
-                    trigger_sfx("confirm")
                     st.session_state.stage = "intro"
                     st.rerun()
 
@@ -2371,18 +2651,21 @@ if st.session_state.stage == "enter_name":
 # ==============================================================================
 elif st.session_state.stage == "intro":
     p_name = st.session_state.player_name
+    vip_greeting = (
+        f"Á đù, <span class='hl-orange'>{st.session_state.vip_badge_title}</span> xuất hiện!! Mèo Fin xin kính chào <span class='hl-orange'>{p_name}</span> và tặng ngay <span class='hl-green'>+100 🪙 FinCoin</span> cùng <span class='hl-blue'>Hào Quang Nhà Sáng Lập</span> độc quyền!"
+        if st.session_state.get("vip_badge_title")
+        else f"Rất vui được gặp <span class='hl-orange'>{p_name}</span>! Mình là <span class='hl-blue'>Mèo Fin</span>. Vào <span class='hl-blue'>Shop</span> sắm trang bị sẽ kích hoạt thêm <span class='hl-green'>Nội Tại (Passive Skill)</span> giúp mình hỗ trợ bạn kiếm tiền!"
+    )
+
     intro_dialogues = [
-        (
-            "npc_hi",
-            f"Rất vui được gặp <span class='hl-orange'>{p_name}</span>! Mình là <span class='hl-blue'>Mèo Fin</span>. Bạn có thể chạm vào mình để đổi biểu cảm, bật <span class='hl-orange'>Đi dạo</span> hoặc vào <span class='hl-blue'>Cửa Hàng</span> sắm phụ kiện cho mình!"
-        ),
+        ("npc_rich" if st.session_state.get("vip_badge_title") else "npc_hi", vip_greeting),
         (
             "npc_cheer",
             f"Luật chơi dành cho <span class='hl-orange'>{p_name}</span>: Chia tỷ trọng vào 5 kênh đầu tư qua từng vòng. Hãy cảnh giác với <span class='hl-red'>Tin Đồn Giả (Bẫy Úp Bô)</span>, phản xạ nhanh trước <span class='hl-orange'>Cơn Sốt FOMO giữa phiên</span> và dùng <span class='hl-green'>3 Thẻ Quyền Năng</span> đúng lúc!"
         ),
         (
             "npc_rich",
-            f"Bạn có thể chọn <span class='hl-blue'>Kịch Bản Đời Thực</span> (Sinh viên vốn 15 triệu hoặc Vượt bão nợ nần) và chia sẻ <span class='hl-orange'>Mã Trận Đấu (FIN-XXXX)</span> để so kèo cùng bạn bè trên cùng một thị trường nha <span class='hl-orange'>{p_name}</span>!"
+            f"Chinh phục các thử thách để mở khóa <span class='hl-orange'>8 Huy Hiệu Thành Tựu Ẩn</span> (+15 FC mỗi huy hiệu) và gửi <span class='hl-blue'>Mã Trận Đấu (FIN-XXXX)</span> so kèo cùng bạn bè nhé <span class='hl-orange'>{p_name}</span>!"
         )
     ]
 
@@ -2440,7 +2723,7 @@ elif st.session_state.stage == "select_difficulty":
                 label_visibility="collapsed"
             )
 
-    st.subheader(f"🏆 Chế Độ Tiêu Chuẩn (Vốn 100 Triệu)")
+    st.subheader("🏆 Chế Độ Tiêu Chuẩn (Vốn 100 Triệu)")
     cols = st.columns(3)
     for idx, (key, cfg) in enumerate(STANDARD_MODES.items()):
         with cols[idx]:
@@ -2544,9 +2827,21 @@ elif st.session_state.stage == "playing":
     progress_val = max(0.0, min(1.0, cur_profit / target_profit)) if target_profit > 0 else 1.0
     m4.metric("🎯 Hoàn Thành Chỉ Tiêu", f"{int(progress_val * 100)}%")
 
-    # --- BẢN TIN VĨ MÔ & TIN ĐỒN HÀNH LANG THẬT - GIẢ ---
+    # --- BẢN TIN VĨ MÔ & TIN ĐỒN HÀNH LANG + NỘI TẠI KÍNH CYBER-VR ---
     scen = st.session_state.scenario
     rumor = st.session_state.current_rumor
+    vr_warning_html = ""
+    if (
+        "vr_visor" in st.session_state.equipped_accessories
+        and st.session_state.current_round == 1
+        and not rumor["is_real"]
+    ):
+        vr_warning_html = (
+            "<br><span style='color:#FCA5A5; font-weight:900;'>"
+            "🥽 [NỘI TẠI KÍNH CYBER-VR]: Cảnh báo! Hệ thống quét phát hiện tin đồn này là BẪY ÚP BÔ (FAKE NEWS)!"
+            "</span>"
+        )
+
     st.markdown(
         f"<div class='news-banner'><b>{scen['headline']}</b><br>"
         f"<span style='color:#CBD5E1;'>💡 Gợi ý vĩ mô: {scen['hint']}</span></div>",
@@ -2554,7 +2849,8 @@ elif st.session_state.stage == "playing":
     )
     st.markdown(
         f"<div class='rumor-banner'><b>📡 TIN ĐỒN HÀNH LANG (FIN-LEAK):</b> {rumor['text']}<br>"
-        f"<span style='font-size:12.5px; color:#D8B4FE;'>⚠️ Lưu ý: Tin đồn có thể là Alpha thật hoặc Bẫy Úp Bô — hãy đối chiếu với tin vĩ mô!</span></div>",
+        f"<span style='font-size:12.5px; color:#D8B4FE;'>⚠️ Lưu ý: Tin đồn có thể là Alpha thật hoặc Bẫy Úp Bô — hãy đối chiếu với tin vĩ mô!</span>"
+        f"{vr_warning_html}</div>",
         unsafe_allow_html=True
     )
 
@@ -2625,9 +2921,9 @@ elif st.session_state.stage == "playing":
     with col_left:
         with st.container(border=True):
             risk_label_map = {
-                "safe": "🛡️ Đô thị 3D: Chế độ Pháo Đài Vàng Kim",
-                "balanced": "⚖️ Đô thị 3D: Chế độ Cân Bằng",
-                "risky": "🔥 Đô thị 3D: Chế độ Cao Tốc Rủi Ro Cao"
+                "safe": "🛡️ Đô thị 3D: Pháo Đài Vàng Kim",
+                "balanced": "⚖️ Đô thị 3D: Cân Bằng",
+                "risky": "🔥 Đô thị 3D: Cao Tốc Rủi Ro Cao"
             }
             st.subheader(f"⚖️ Phân Bổ Vốn Vòng {st.session_state.current_round} (Tổng = 100%)")
             st.caption(f"🏙️ {risk_label_map[current_risk_appetite]} • Mã trận: {st.session_state.seed_code}")
@@ -2688,7 +2984,6 @@ elif st.session_state.stage == "playing":
                 disabled=(total_pct != 100)
             ):
                 cur_r = st.session_state.current_round
-                # Kích hoạt sự kiện tâm lý FOMO / Cắt lỗ ở Vòng 2 và Vòng 4
                 if cur_r in (2, 4) and cur_r not in st.session_state.fomo_resolved_rounds:
                     st.session_state.pending_allocations = dict(allocations)
                     trigger_sfx("siren")
@@ -2747,7 +3042,7 @@ elif st.session_state.stage == "playing":
             st.rerun()
 
 # ==============================================================================
-# GIAI ĐOẠN 4: TỔNG KẾT — DANH HIỆU + MÃ THÁCH ĐẤU + HỆ ĐẦU TƯ + BXH CÁ MẬP
+# GIAI ĐOẠN 4: TỔNG KẾT — DANH HIỆU + THÀNH TỰU + NỘI TẠI THƯỞNG FC + BXH CÁ MẬP
 # ==============================================================================
 elif st.session_state.stage == "gameover":
     p_name = st.session_state.player_name
@@ -2758,15 +3053,34 @@ elif st.session_state.stage == "gameover":
     target_profit = st.session_state.target_profit
     diff_cfg = ALL_MODES[st.session_state.diff_key]
     is_victory = final_profit >= target_profit
+    eq = st.session_state.equipped_accessories
 
     archetype = analyze_investment_archetype(st.session_state.alloc_history)
     match_token = f"{st.session_state.match_counter}_{st.session_state.seed_code}"
     if st.session_state.get("reward_granted_token") != match_token:
-        earned_fc = max(5, int(max(0, roi_pct) * 0.75) + (25 if is_victory else 5))
+        # Mở khóa các thành tựu cuối trận
+        if is_victory and st.session_state.diff_key == "student":
+            unlock_achievement("rags_to_riches")
+        if is_victory and st.session_state.diff_key == "debt":
+            unlock_achievement("debt_slayer")
+        if st.session_state.rounds_lost_count == 0 and len(st.session_state.alloc_history) >= st.session_state.max_rounds:
+            unlock_achievement("diamond_fortress")
+        if roi_pct >= 100.0:
+            unlock_achievement("whale_roi")
+
+        base_fc = max(5, int(max(0, roi_pct) * 0.75) + (25 if is_victory else 5))
+        fc_mult = 1.0
+        if "briefcase" in eq:
+            fc_mult += 0.15
+        if "founder_aura" in eq:
+            fc_mult += 0.20
+
+        earned_fc = int(round(base_fc * fc_mult))
         st.session_state.fin_coins += earned_fc
         st.session_state.last_earned_fc = earned_fc
         st.session_state.reward_granted_token = match_token
         record_to_leaderboard(p_name, archetype["title"], diff_cfg["name"], final_profit, roi_pct)
+        st.rerun()
 
     earned_fc = st.session_state.get("last_earned_fc", 10)
 
