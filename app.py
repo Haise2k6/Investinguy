@@ -4,12 +4,13 @@ import pandas as pd
 import plotly.graph_objects as go
 import random
 import base64
+import json
 from pathlib import Path
 
 # --- CẤU HÌNH TRANG ---
 st.set_page_config(
-    page_title="FIN-CITY 2077 | Thử Thách Phân Bổ Vốn",
-    page_icon="🐾",
+    page_title="FIN-CITY 2077 | Three.js & GSAP Edition",
+    page_icon="🌃",
     layout="wide",
     initial_sidebar_state="collapsed"
 )
@@ -21,21 +22,20 @@ st.markdown("""
 
 html, body, [class*="css"] {
     font-family: 'Nunito', sans-serif;
-    background-color: #0B1120;
+    background-color: #070B14;
     color: #F8FAFC;
 }
 
 .stApp {
-    background: radial-gradient(circle at 20% 0%, #1E293B 0%, #0B1120 65%);
+    background: radial-gradient(circle at 20% 0%, #162038 0%, #070B14 68%);
 }
 
 header[data-testid="stHeader"] {
     background: transparent;
 }
 
-/* Thẻ chỉ số HUD */
 div[data-testid="stMetric"] {
-    background: #131C31;
+    background: #11192C;
     border: 1.5px solid rgba(56, 189, 248, 0.28);
     border-radius: 18px;
     padding: 14px 18px;
@@ -45,21 +45,19 @@ div[data-testid="stMetricValue"] {
     font-family: 'JetBrains Mono', monospace !important;
     font-weight: 800 !important;
     color: #38BDF8 !important;
-    font-size: 1.45rem !important;
+    font-size: 1.4rem !important;
 }
 div[data-testid="stMetricLabel"] {
     color: #94A3B8 !important;
     font-weight: 700 !important;
 }
 
-/* Khung thẻ nội dung */
 div[data-testid="stVerticalBlockBorderWrapper"] {
-    background-color: #111827 !important;
+    background-color: #0F172A !important;
     border: 1px solid rgba(148, 163, 184, 0.2) !important;
     border-radius: 20px !important;
 }
 
-/* Nút bấm nổi bật */
 .stButton > button {
     border-radius: 14px !important;
     font-family: 'Nunito', sans-serif !important;
@@ -78,7 +76,6 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     border: none !important;
 }
 
-/* Hộp bản tin thị trường */
 .news-banner {
     background: linear-gradient(135deg, rgba(14, 165, 233, 0.14) 0%, rgba(99, 102, 241, 0.14) 100%);
     border: 1.5px solid #38BDF8;
@@ -88,7 +85,6 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     font-size: 15px;
 }
 
-/* Khung thua cuộc / chơi lại */
 .lose-banner {
     background: linear-gradient(135deg, #450A0A 0%, #7F1D1D 100%);
     border: 2px solid #F87171;
@@ -99,7 +95,6 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     box-shadow: 0 10px 30px rgba(239, 68, 68, 0.3);
 }
 
-/* Khung chiến thắng / danh hiệu */
 .win-banner {
     background: linear-gradient(135deg, #064E3B 0%, #1E3A8A 100%);
     border: 2px solid #FBBF24;
@@ -130,110 +125,101 @@ def get_npc_base64(base_name):
             return f"data:{mime};base64,{b64}"
     return ""
 
-# --- COMPONENT HỘP THOẠI KIỂU ANIMAL CROSSING + CHẠY CHỮ ---
+# --- COMPONENT 1: HỘP THOẠI MÈO FIN (ANIMAL CROSSING + GSAP) ---
 def render_ac_dialogue(npc_mood, speaker_name, message_html, dialogue_id="dlg_0"):
     img_src = get_npc_base64(npc_mood)
-    if img_src:
-        avatar_html = f'<img src="{img_src}" class="cat-avatar" alt="{speaker_name}"/>'
-    else:
-        avatar_html = '<div class="cat-fallback">🐱</div>'
+    avatar_html = (
+        f'<img src="{img_src}" class="cat-avatar" alt="{speaker_name}"/>'
+        if img_src else '<div class="cat-fallback">🐱</div>'
+    )
 
-    safe_msg = message_html.replace("\\", "\\\\").replace("`", "\\`").replace("${", "\\${")
+    payload = json.dumps({
+        "msg": message_html,
+        "id": dialogue_id
+    })
 
-    html_code = f"""
+    template = """
     <!DOCTYPE html>
     <html>
     <head>
     <meta charset="utf-8">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap');
-        * {{ box-sizing: border-box; margin: 0; padding: 0; }}
-        body {{
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
             background: transparent;
             font-family: 'Nunito', sans-serif;
             overflow: hidden;
             padding: 8px 6px 14px 6px;
-        }}
-        .stage {{
+        }
+        .stage {
             display: flex;
             align-items: center;
             gap: 18px;
-            max-width: 1100px;
+            max-width: 1150px;
             margin: 0 auto;
-        }}
-        @keyframes catBob {{
-            0%, 100% {{ transform: translateY(0px) rotate(0deg); }}
-            50% {{ transform: translateY(-7px) rotate(1.5deg); }}
-        }}
-        .cat-wrap {{
+        }
+        .cat-wrap {
             flex-shrink: 0;
-            width: 128px;
-            height: 128px;
+            width: 120px;
+            height: 120px;
             display: flex;
             align-items: center;
             justify-content: center;
             background: radial-gradient(circle, rgba(56,189,248,0.22) 0%, rgba(15,23,42,0) 72%);
             border-radius: 50%;
-        }}
-        .cat-avatar {{
-            width: 120px;
-            height: 120px;
+        }
+        .cat-avatar {
+            width: 112px;
+            height: 112px;
             object-fit: contain;
-            animation: catBob 2.4s ease-in-out infinite;
             filter: drop-shadow(0 8px 14px rgba(0,0,0,0.45));
-        }}
-        .cat-fallback {{
-            font-size: 76px;
-            animation: catBob 2.4s ease-in-out infinite;
-        }}
-        .bubble-container {{
+        }
+        .cat-fallback { font-size: 72px; }
+        .bubble-container {
             position: relative;
             flex: 1;
-            margin-top: 12px;
+            margin-top: 10px;
             cursor: pointer;
-        }}
-        .name-pill {{
+        }
+        .name-pill {
             position: absolute;
             top: -15px;
             left: 26px;
             background: #92400E;
             color: #FEF3C7;
-            font-size: 14px;
+            font-size: 13px;
             font-weight: 900;
             padding: 4px 18px;
             border-radius: 999px;
-            letter-spacing: 0.4px;
             box-shadow: 0 4px 10px rgba(0,0,0,0.25);
             z-index: 2;
             border: 2px solid #F59E0B;
-        }}
-        .speech-box {{
+        }
+        .speech-box {
             background: #FFFBEB;
             color: #451A03;
-            border-radius: 34px;
-            padding: 24px 30px 22px 30px;
-            min-height: 108px;
+            border-radius: 30px;
+            padding: 22px 28px 20px 28px;
+            min-height: 100px;
             display: flex;
             align-items: center;
             box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35), inset 0 -4px 0 #FDE68A;
             border: 3px solid #FDE68A;
             position: relative;
-        }}
-        .speech-text {{
-            font-size: 18px;
+        }
+        .speech-text {
+            font-size: 17px;
             font-weight: 800;
-            line-height: 1.5;
+            line-height: 1.48;
             color: #451A03;
-        }}
-        .hl-blue {{ color: #0284C7; font-weight: 900; }}
-        .hl-orange {{ color: #D97706; font-weight: 900; }}
-        .hl-red {{ color: #DC2626; font-weight: 900; }}
-        .hl-green {{ color: #059669; font-weight: 900; }}
-        @keyframes triBounce {{
-            0%, 100% {{ transform: translateX(-50%) translateY(0px); }}
-            50% {{ transform: translateX(-50%) translateY(5px); }}
-        }}
-        .next-indicator {{
+        }
+        .hl-blue { color: #0284C7; font-weight: 900; }
+        .hl-orange { color: #D97706; font-weight: 900; }
+        .hl-red { color: #DC2626; font-weight: 900; }
+        .hl-green { color: #059669; font-weight: 900; }
+        .next-indicator {
             position: absolute;
             bottom: -11px;
             left: 50%;
@@ -243,72 +229,550 @@ def render_ac_dialogue(npc_mood, speaker_name, message_html, dialogue_id="dlg_0"
             border-left: 11px solid transparent;
             border-right: 11px solid transparent;
             border-top: 13px solid #F59E0B;
-            animation: triBounce 0.9s ease-in-out infinite;
-        }}
-        .skip-hint {{
+        }
+        .skip-hint {
             position: absolute;
             right: 22px;
-            bottom: 8px;
+            bottom: 7px;
             font-size: 11px;
             color: #B45309;
             opacity: 0.75;
             font-weight: 700;
-        }}
+        }
     </style>
     </head>
     <body>
         <div class="stage">
-            <div class="cat-wrap">{avatar_html}</div>
-            <div class="bubble-container" id="box-{dialogue_id}" title="Bấm vào khung để hiện nhanh toàn bộ chữ">
-                <div class="name-pill">{speaker_name}</div>
+            <div class="cat-wrap" id="cat-node">__AVATAR__</div>
+            <div class="bubble-container" id="bubble-node" title="Bấm để hiện nhanh toàn bộ chữ">
+                <div class="name-pill">__SPEAKER__</div>
                 <div class="speech-box">
-                    <div class="speech-text" id="txt-{dialogue_id}"></div>
+                    <div class="speech-text" id="speech-txt"></div>
                     <div class="skip-hint">Bấm để hiện nhanh ▸</div>
-                    <div class="next-indicator"></div>
+                    <div class="next-indicator" id="tri-node"></div>
                 </div>
             </div>
         </div>
-
         <script>
-            (function() {{
-                const fullHtml = `{safe_msg}`;
-                const target = document.getElementById("txt-{dialogue_id}");
-                const box = document.getElementById("box-{dialogue_id}");
-                const tokens = fullHtml.match(/(<[^>]+>|[^<])/g) || [];
-                let idx = 0;
-                let current = "";
-                let finished = false;
+            const DATA = __PAYLOAD__;
+            if (window.gsap) {
+                gsap.from("#bubble-node", { scale: 0.94, opacity: 0, duration: 0.35, ease: "back.out(1.6)" });
+                gsap.to("#cat-node", { y: -7, rotation: 1.5, duration: 1.3, repeat: -1, yoyo: true, ease: "sine.inOut" });
+                gsap.to("#tri-node", { y: 5, duration: 0.55, repeat: -1, yoyo: true, ease: "sine.inOut" });
+            }
+            const target = document.getElementById("speech-txt");
+            const box = document.getElementById("bubble-node");
+            const tokens = DATA.msg.match(/(<[^>]+>|[^<])/g) || [];
+            let idx = 0, current = "", finished = false;
 
-                const timer = setInterval(() => {{
-                    if (idx >= tokens.length) {{
-                        clearInterval(timer);
-                        finished = true;
-                        return;
-                    }}
-                    current += tokens[idx];
-                    idx++;
-                    while (idx < tokens.length && tokens[idx].startsWith("<")) {{
-                        current += tokens[idx];
-                        idx++;
-                    }}
-                    target.innerHTML = current;
-                }}, 22);
+            const timer = setInterval(() => {
+                if (idx >= tokens.length) {
+                    clearInterval(timer);
+                    finished = true;
+                    return;
+                }
+                current += tokens[idx++];
+                while (idx < tokens.length && tokens[idx].startsWith("<")) {
+                    current += tokens[idx++];
+                }
+                target.innerHTML = current;
+            }, 20);
 
-                box.addEventListener("click", () => {{
-                    if (!finished) {{
-                        clearInterval(timer);
-                        target.innerHTML = fullHtml;
-                        finished = true;
-                    }}
-                }});
-            }})();
+            box.addEventListener("click", () => {
+                if (!finished) {
+                    clearInterval(timer);
+                    target.innerHTML = DATA.msg;
+                    finished = true;
+                }
+            });
         </script>
     </body>
     </html>
     """
-    components.html(html_code, height=175)
+    html_code = (
+        template
+        .replace("__AVATAR__", avatar_html)
+        .replace("__SPEAKER__", speaker_name)
+        .replace("__PAYLOAD__", payload)
+    )
+    components.html(html_code, height=162)
 
-# --- DỮ LIỆU CẤU HÌNH 3 MỨC ĐỘ ---
+# --- COMPONENT 2: THẾ GIỚI THÀNH PHỐ TÀI CHÍNH 3D (THREE.JS + GSAP HUD) ---
+def render_3d_financial_world(
+    prev_cap,
+    cur_cap,
+    init_cap,
+    target_profit,
+    allocations,
+    last_results,
+    mood_state="neutral",
+    height=340
+):
+    payload = json.dumps({
+        "prevCap": round(prev_cap / 1_000_000, 2),
+        "curCap": round(cur_cap / 1_000_000, 2),
+        "prevProfit": round((prev_cap - init_cap) / 1_000_000, 2),
+        "curProfit": round((cur_cap - init_cap) / 1_000_000, 2),
+        "targetProfit": round(target_profit / 1_000_000, 2),
+        "allocations": allocations,
+        "lastResults": last_results or [],
+        "mood": mood_state
+    })
+
+    template = """
+    <!DOCTYPE html>
+    <html>
+    <head>
+    <meta charset="utf-8">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800&family=Nunito:wght@700;800;900&display=swap');
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: transparent;
+            font-family: 'Nunito', sans-serif;
+            overflow: hidden;
+        }
+        .world-frame {
+            position: relative;
+            width: 100%;
+            height: __HEIGHT__px;
+            border-radius: 22px;
+            overflow: hidden;
+            border: 1.5px solid rgba(56, 189, 248, 0.35);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+            background: #060A14;
+        }
+        #three-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        /* HUD Overlay trên nền 3D */
+        .hud-top {
+            position: absolute;
+            top: 14px;
+            left: 16px;
+            right: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .status-pill {
+            background: rgba(9, 13, 26, 0.78);
+            backdrop-filter: blur(8px);
+            border: 1px solid #38BDF8;
+            color: #38BDF8;
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11.5px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+        }
+        .counter-group {
+            display: flex;
+            gap: 10px;
+        }
+        .counter-card {
+            background: rgba(9, 13, 26, 0.82);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 14px;
+            padding: 8px 14px;
+            text-align: right;
+            min-width: 145px;
+        }
+        .counter-lbl {
+            font-size: 10.5px;
+            color: #94A3B8;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+        .counter-val {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 18px;
+            font-weight: 800;
+            color: #F8FAFC;
+        }
+        /* Nhãn chân 5 cột 3D */
+        .pillar-legend {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 12px;
+            background: rgba(9, 13, 26, 0.75);
+            backdrop-filter: blur(6px);
+            padding: 5px 14px;
+            border-radius: 999px;
+            border: 1px solid rgba(255,255,255,0.12);
+            pointer-events: none;
+            white-space: nowrap;
+        }
+        .leg-item {
+            font-size: 11px;
+            font-weight: 800;
+            color: #E2E8F0;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        /* Thẻ kết quả GSAP Stagger ở đáy màn hình */
+        .results-bar {
+            position: absolute;
+            bottom: 42px;
+            left: 14px;
+            right: 14px;
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            pointer-events: none;
+        }
+        .res-chip {
+            background: rgba(15, 23, 42, 0.9);
+            backdrop-filter: blur(8px);
+            border-radius: 12px;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 800;
+            color: #F8FAFC;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+        }
+    </style>
+    </head>
+    <body>
+        <div class="world-frame" id="world-box">
+            <canvas id="three-canvas"></canvas>
+
+            <div class="hud-top">
+                <div class="status-pill" id="world-badge">🌃 FIN-CITY 3D METROPOLIS • DI CHUỘT ĐỂ XOAY GÓC NHÌN</div>
+                <div class="counter-group">
+                    <div class="counter-card" id="cap-card">
+                        <div class="counter-lbl">Tổng Vốn 3D</div>
+                        <div class="counter-val" id="cap-num">0.00 tr</div>
+                    </div>
+                    <div class="counter-card" id="pnl-card">
+                        <div class="counter-lbl">Lãi / Lỗ Ròng</div>
+                        <div class="counter-val" id="pnl-num">+0.00 tr</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="results-bar" id="results-bar"></div>
+
+            <div class="pillar-legend">
+                <span class="leg-item"><i class="dot" style="background:#10B981;"></i>Trái phiếu</span>
+                <span class="leg-item"><i class="dot" style="background:#F59E0B;"></i>Vàng</span>
+                <span class="leg-item"><i class="dot" style="background:#38BDF8;"></i>VN30</span>
+                <span class="leg-item"><i class="dot" style="background:#A855F7;"></i>Công nghệ</span>
+                <span class="leg-item"><i class="dot" style="background:#F43F5E;"></i>Crypto</span>
+            </div>
+        </div>
+
+        <script>
+            const DATA = __PAYLOAD__;
+
+            // 1. GSAP COUNTER ROLL-UP (NHẢY SỐ MƯỢT MÀ)
+            const capObj = { val: DATA.prevCap };
+            const pnlObj = { val: DATA.prevProfit };
+            const capEl = document.getElementById("cap-num");
+            const pnlEl = document.getElementById("pnl-num");
+            const badgeEl = document.getElementById("world-badge");
+
+            if (DATA.mood === "bull" || DATA.mood === "win") {
+                badgeEl.style.borderColor = "#34D399";
+                badgeEl.style.color = "#34D399";
+                badgeEl.textContent = "🚀 BULL RUN • DÒNG TIỀN TĂNG TRƯỞNG MẠNH";
+            } else if (DATA.mood === "bear" || DATA.mood === "lose") {
+                badgeEl.style.borderColor = "#F87171";
+                badgeEl.style.color = "#F87171";
+                badgeEl.textContent = "⛈️ BEAR ALERT • THỊ TRƯỜNG ĐIỀU CHỈNH MẠNH";
+            }
+
+            if (window.gsap) {
+                gsap.to(capObj, {
+                    val: DATA.curCap,
+                    duration: 1.15,
+                    ease: "power2.out",
+                    onUpdate: () => { capEl.textContent = capObj.val.toFixed(2) + " tr"; }
+                });
+                gsap.to(pnlObj, {
+                    val: DATA.curProfit,
+                    duration: 1.15,
+                    ease: "power2.out",
+                    onUpdate: () => {
+                        const sign = pnlObj.val >= 0 ? "+" : "";
+                        pnlEl.textContent = sign + pnlObj.val.toFixed(2) + " tr";
+                        pnlEl.style.color = pnlObj.val >= 0 ? "#34D399" : "#F87171";
+                    }
+                });
+
+                // Rung nhẹ màn hình nếu vòng vừa rồi thua lỗ
+                if (DATA.mood === "bear" || DATA.mood === "lose") {
+                    gsap.fromTo("#world-box", { x: -7 }, { x: 0, duration: 0.45, ease: "elastic.out(1, 0.3)" });
+                }
+            } else {
+                capEl.textContent = DATA.curCap.toFixed(2) + " tr";
+                pnlEl.textContent = (DATA.curProfit >= 0 ? "+" : "") + DATA.curProfit.toFixed(2) + " tr";
+            }
+
+            // 2. GSAP STAGGER REVEAL CHO KẾT QUẢ VÒNG VỪA QUA
+            const resBar = document.getElementById("results-bar");
+            if (DATA.lastResults && DATA.lastResults.length > 0) {
+                DATA.lastResults.forEach(item => {
+                    if (item["Vốn đặt"] > 0) {
+                        const isPos = item["Lời / Lỗ"] >= 0;
+                        const chip = document.createElement("div");
+                        chip.className = "res-chip";
+                        chip.style.border = isPos ? "1.5px solid #34D399" : "1.5px solid #F87171";
+                        const pctStr = (item["Biến động"] >= 0 ? "+" : "") + item["Biến động"].toFixed(1) + "%";
+                        const col = isPos ? "#34D399" : "#F87171";
+                        chip.innerHTML = `${item["Danh mục"]}: <span style="color:${col}">${pctStr}</span>`;
+                        resBar.appendChild(chip);
+                    }
+                });
+                if (window.gsap && resBar.children.length > 0) {
+                    gsap.from(".res-chip", {
+                        y: 22,
+                        opacity: 0,
+                        scale: 0.85,
+                        duration: 0.45,
+                        stagger: 0.1,
+                        ease: "back.out(1.7)"
+                    });
+                }
+            }
+
+            // 3. THREE.JS 3D FINANCIAL METROPOLIS & PORTFOLIO TOWERS
+            if (window.THREE) {
+                const container = document.getElementById("world-box");
+                const canvas = document.getElementById("three-canvas");
+                const scene = new THREE.Scene();
+
+                const isBear = (DATA.mood === "bear" || DATA.mood === "lose");
+                const isBull = (DATA.mood === "bull" || DATA.mood === "win");
+                const fogColor = isBear ? 0x1a070b : (isBull ? 0x071a1c : 0x070d1c);
+                scene.fog = new THREE.FogExp2(fogColor, 0.032);
+
+                const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 120);
+                camera.position.set(0, 8.5, 16.5);
+                camera.lookAt(0, 1.8, 0);
+
+                const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+                renderer.setSize(container.clientWidth, container.clientHeight);
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+                // Ánh sáng 3D
+                const ambient = new THREE.AmbientLight(0xffffff, 0.65);
+                scene.add(ambient);
+
+                const mainLight = new THREE.PointLight(isBear ? 0xf43f5e : (isBull ? 0xfbbf24 : 0x38bdf8), 2.2, 45);
+                mainLight.position.set(0, 12, 6);
+                scene.add(mainLight);
+
+                const rimLight = new THREE.PointLight(0xa855f7, 1.5, 40);
+                rimLight.position.set(-10, 8, -8);
+                scene.add(rimLight);
+
+                // Sàn lưới Cyber Grid
+                const gridColor = isBear ? 0x991b1b : (isBull ? 0x059669 : 0x0284c7);
+                const gridHelper = new THREE.GridHelper(44, 32, gridColor, 0x1e293b);
+                scene.add(gridHelper);
+
+                // Đế trung tâm (Holo Platform)
+                const baseGeo = new THREE.CylinderGeometry(5.6, 6.2, 0.35, 32);
+                const baseMat = new THREE.MeshStandardMaterial({
+                    color: 0x0f172a,
+                    metalness: 0.8,
+                    roughness: 0.25,
+                    emissive: isBear ? 0x450a0a : 0x0c4a6e,
+                    emissiveIntensity: 0.45
+                });
+                const baseMesh = new THREE.Mesh(baseGeo, baseMat);
+                baseMesh.position.y = 0.18;
+                scene.add(baseMesh);
+
+                // Vòng hào quang xoay quanh trung tâm
+                const ringGeo = new THREE.TorusGeometry(6.0, 0.06, 12, 64);
+                const ringMat = new THREE.MeshBasicMaterial({ color: isBear ? 0xf87171 : (isBull ? 0xfbbf24 : 0x38bdf8) });
+                const holoRing = new THREE.Mesh(ringGeo, ringMat);
+                holoRing.rotation.x = Math.PI / 2;
+                holoRing.position.y = 0.42;
+                scene.add(holoRing);
+
+                // 5 CỘT THÁP DANH MỤC ĐẦU TƯ 3D (CO GIÃN THEO TỶ TRỌNG %)
+                const cityGroup = new THREE.Group();
+                scene.add(cityGroup);
+
+                const assetSpecs = [
+                    { key: "bonds",  color: 0x10b981, x: -3.6, z: 0.8 },
+                    { key: "gold",   color: 0xf59e0b, x: -1.8, z: -0.4 },
+                    { key: "stocks", color: 0x38bdf8, x:  0.0, z: -1.0 },
+                    { key: "tech",   color: 0xa855f7, x:  1.8, z: -0.4 },
+                    { key: "crypto", color: 0xf43f5e, x:  3.6, z: 0.8 }
+                ];
+
+                const caps = [];
+                assetSpecs.forEach((spec) => {
+                    const pct = (DATA.allocations && DATA.allocations[spec.key] !== undefined)
+                        ? DATA.allocations[spec.key] : 20;
+                    const targetH = Math.max(0.45, (pct / 100) * 6.5);
+
+                    const geo = new THREE.BoxGeometry(1.05, 1, 1.05);
+                    geo.translate(0, 0.5, 0); // Neo gốc ở đáy cột
+                    const mat = new THREE.MeshStandardMaterial({
+                        color: spec.color,
+                        emissive: spec.color,
+                        emissiveIntensity: 0.35,
+                        metalness: 0.65,
+                        roughness: 0.2,
+                        transparent: true,
+                        opacity: 0.92
+                    });
+                    const pillar = new THREE.Mesh(geo, mat);
+                    pillar.position.set(spec.x, 0.35, spec.z);
+                    pillar.scale.y = 0.05;
+
+                    // Viền phát sáng
+                    const edges = new THREE.EdgesGeometry(geo);
+                    const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0xffffff }));
+                    pillar.add(line);
+                    cityGroup.add(pillar);
+
+                    // Viên ngọc nổi trên đỉnh cột
+                    const gemGeo = new THREE.OctahedronGeometry(0.32, 0);
+                    const gemMat = new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true });
+                    const gem = new THREE.Mesh(gemGeo, gemMat);
+                    gem.position.set(spec.x, 0.35 + targetH + 0.55, spec.z);
+                    cityGroup.add(gem);
+                    caps.push({ mesh: gem, baseY: 0.35 + targetH + 0.55 });
+
+                    if (window.gsap) {
+                        gsap.to(pillar.scale, {
+                            y: targetH,
+                            duration: 0.95,
+                            ease: "elastic.out(1, 0.6)"
+                        });
+                    } else {
+                        pillar.scale.y = targetH;
+                    }
+                });
+
+                // ĐÔ THỊ CYBERPUNK BAO QUANH (TĂNG CHIỀU CAO KHI VỐN TĂNG)
+                const growthFactor = Math.max(0.6, Math.min(2.2, DATA.curCap / 100));
+                for (let i = 0; i < 26; i++) {
+                    const angle = (i / 26) * Math.PI * 2;
+                    const radius = 9.5 + (i % 3) * 2.8;
+                    const bx = Math.cos(angle) * radius;
+                    const bz = Math.sin(angle) * radius;
+                    if (bz > 7.5 && Math.abs(bx) < 6) continue; // Giữ trống lối nhìn camera
+
+                    const bh = (1.5 + ((i * 7) % 5) * 0.85) * growthFactor;
+                    const bGeo = new THREE.BoxGeometry(1.15, bh, 1.15);
+                    const bMat = new THREE.MeshStandardMaterial({
+                        color: 0x0f172a,
+                        emissive: isBear ? 0x7f1d1d : (isBull ? 0x065f46 : 0x1e3a8a),
+                        emissiveIntensity: 0.45,
+                        roughness: 0.4
+                    });
+                    const bMesh = new THREE.Mesh(bGeo, bMat);
+                    bMesh.position.set(bx, bh / 2, bz);
+                    cityGroup.add(bMesh);
+                }
+
+                // HỆ THỐNG HẠT 3D (TIỀN VÀNG BAY LÊN HOẶC MƯA BÃO)
+                const partCount = 260;
+                const partGeo = new THREE.BufferGeometry();
+                const positions = new Float32Array(partCount * 3);
+                for (let i = 0; i < partCount * 3; i += 3) {
+                    positions[i] = (Math.random() - 0.5) * 26;
+                    positions[i + 1] = Math.random() * 14;
+                    positions[i + 2] = (Math.random() - 0.5) * 26;
+                }
+                partGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+                const partMat = new THREE.PointsMaterial({
+                    color: isBear ? 0xf87171 : (isBull ? 0xfbbf24 : 0x38bdf8),
+                    size: isBull ? 0.22 : 0.15,
+                    transparent: true,
+                    opacity: 0.85
+                });
+                const particles = new THREE.Points(partGeo, partMat);
+                scene.add(particles);
+
+                // Tương tác di chuột xoay nhẹ góc nhìn 3D
+                let mouseX = 0, mouseY = 0;
+                container.addEventListener("mousemove", (e) => {
+                    const rect = container.getBoundingClientRect();
+                    mouseX = ((e.clientX - rect.left) / rect.width - 0.5) * 0.55;
+                    mouseY = ((e.clientY - rect.top) / rect.height - 0.5) * 0.25;
+                });
+
+                window.addEventListener("resize", () => {
+                    const w = container.clientWidth;
+                    const h = container.clientHeight;
+                    if (w > 0 && h > 0) {
+                        camera.aspect = w / h;
+                        camera.updateProjectionMatrix();
+                        renderer.setSize(w, h);
+                    }
+                });
+
+                let clock = 0;
+                function animate() {
+                    requestAnimationFrame(animate);
+                    clock += 0.02;
+
+                    holoRing.rotation.z += 0.008;
+                    cityGroup.rotation.y += (mouseX - cityGroup.rotation.y) * 0.05;
+                    camera.position.y += (8.5 - mouseY * 4 - camera.position.y) * 0.05;
+                    camera.lookAt(0, 1.8, 0);
+
+                    caps.forEach((c, idx) => {
+                        c.mesh.rotation.y += 0.03;
+                        c.mesh.position.y = c.baseY + Math.sin(clock * 2 + idx) * 0.14;
+                    });
+
+                    const posArr = particles.geometry.attributes.position.array;
+                    for (let i = 1; i < posArr.length; i += 3) {
+                        if (isBear) {
+                            posArr[i] -= 0.09; // Mưa rơi khi thị trường giảm
+                            if (posArr[i] < 0) posArr[i] = 14;
+                        } else {
+                            posArr[i] += 0.035; // Hạt năng lượng / tiền vàng bay lên
+                            if (posArr[i] > 14) posArr[i] = 0;
+                        }
+                    }
+                    particles.geometry.attributes.position.needsUpdate = true;
+
+                    renderer.render(scene, camera);
+                }
+                animate();
+            }
+        </script>
+    </body>
+    </html>
+    """
+    html_code = (
+        template
+        .replace("__HEIGHT__", str(height))
+        .replace("__PAYLOAD__", payload)
+    )
+    components.html(html_code, height=height + 8)
+
+# --- DỮ LIỆU 3 MỨC ĐỘ THỬ THÁCH ---
 DIFFICULTIES = {
     "easy": {
         "name": "🟢 DỄ • Tập Sự Phố Wall",
@@ -429,17 +893,19 @@ def start_new_game(diff_key):
     st.session_state.diff_key = diff_key
     st.session_state.diff_name = cfg["name"]
     st.session_state.initial_capital = cfg["capital"]
+    st.session_state.prev_capital = cfg["capital"]
     st.session_state.current_capital = cfg["capital"]
     st.session_state.max_rounds = cfg["rounds"]
     st.session_state.target_profit = cfg["target_profit"]
     st.session_state.current_round = 1
     st.session_state.scenario = random.choice(MARKET_SCENARIOS)
     st.session_state.last_round_results = None
+    st.session_state.world_mood = "neutral"
     st.session_state.npc_mood = "npc_hi"
     st.session_state.npc_msg = (
         f"Chào mừng bạn đến với thử thách <span class='hl-orange'>{cfg['name']}</span>! "
         f"Bạn có <span class='hl-blue'>{fmt_tr(cfg['capital'])}</span> và <span class='hl-blue'>{cfg['rounds']} vòng</span> "
-        f"để kiếm ít nhất <span class='hl-green'>+{fmt_tr(cfg['target_profit'])}</span> tiền lãi. Hãy phân bổ tỷ trọng đầu tư bên dưới nhé!"
+        f"để kiếm ít nhất <span class='hl-green'>+{fmt_tr(cfg['target_profit'])}</span> tiền lãi. Kéo thanh trượt bên dưới để thấy 5 cột tháp 3D thay đổi nhé!"
     )
     st.session_state.history = [{
         "Vòng": 0,
@@ -457,22 +923,32 @@ if st.session_state.stage == "intro":
     intro_dialogues = [
         (
             "npc_hi",
-            "Chào mừng bạn đến với <span class='hl-blue'>FIN-CITY 2077</span>! Mình là <span class='hl-orange'>Mèo Fin</span> — người đồng hành tài chính của bạn tại thế giới này."
+            "Chào mừng bạn đến với <span class='hl-blue'>FIN-CITY 2077 (3D Edition)</span>! Mình là <span class='hl-orange'>Mèo Fin</span> — hướng dẫn viên tài chính của bạn tại thành phố này."
         ),
         (
             "npc_hi",
-            "Luật chơi rất đơn giản: Sau khi chọn <span class='hl-orange'>mức độ thử thách</span>, bạn sẽ được cấp vốn và tự do chia tiền vào <span class='hl-blue'>Trái phiếu, Vàng, Cổ phiếu, Startup và Crypto</span> qua từng vòng."
+            "Sau khi chọn <span class='hl-orange'>mức độ thử thách</span>, bạn sẽ được cấp vốn và tự do chia tỷ trọng vào <span class='hl-blue'>Trái phiếu, Vàng, VN30, Startup và Crypto</span> qua từng vòng."
         ),
         (
             "npc_rich",
-            "Danh mục <span class='hl-red'>rủi ro càng cao</span> thì tỷ lệ thua càng lớn, nhưng khi thắng lợi nhuận sẽ <span class='hl-green'>bứt phá vượt trội</span>! Hãy vượt qua chỉ tiêu tiền lãi để nhận danh hiệu nhé!"
+            "Danh mục <span class='hl-red'>rủi ro càng cao</span> thì tỷ lệ thua càng lớn, nhưng khi thắng lợi nhuận sẽ <span class='hl-green'>bứt phá vượt trội</span>! Hãy vượt chỉ tiêu tiền lãi để mở khóa danh hiệu nhé!"
         )
     ]
 
     mood, text = intro_dialogues[st.session_state.intro_idx]
     render_ac_dialogue(mood, "Mèo Fin", text, dialogue_id=f"intro_{st.session_state.intro_idx}")
 
-    st.write("")
+    render_3d_financial_world(
+        prev_cap=100_000_000,
+        cur_cap=100_000_000,
+        init_cap=100_000_000,
+        target_profit=25_000_000,
+        allocations={"bonds": 30, "gold": 25, "stocks": 25, "tech": 10, "crypto": 10},
+        last_results=None,
+        mood_state="neutral",
+        height=265
+    )
+
     c_space1, c_btn1, c_btn2, c_space2 = st.columns([1.2, 1.5, 1.5, 1.2])
     if st.session_state.intro_idx < len(intro_dialogues) - 1:
         if c_btn1.button("Tiếp theo ➡️", type="primary", use_container_width=True):
@@ -513,7 +989,7 @@ elif st.session_state.stage == "select_difficulty":
                     st.rerun()
 
 # ==============================================================================
-# GIAI ĐOẠN 3: ĐANG CHƠI — PHÂN BỔ VỐN THEO TỪNG VÒNG
+# GIAI ĐOẠN 3: ĐANG CHƠI — THÀNH PHỐ 3D + PHÂN BỔ VỐN THEO VÒNG
 # ==============================================================================
 elif st.session_state.stage == "playing":
     render_ac_dialogue(
@@ -524,9 +1000,23 @@ elif st.session_state.stage == "playing":
     )
 
     cur_cap = st.session_state.current_capital
+    prev_cap = st.session_state.prev_capital
     init_cap = st.session_state.initial_capital
     cur_profit = cur_cap - init_cap
     target_profit = st.session_state.target_profit
+
+    live_alloc = {a["key"]: st.session_state.get(f"alloc_{a['key']}", a["default_pct"]) for a in ASSETS_CONFIG}
+
+    render_3d_financial_world(
+        prev_cap=prev_cap,
+        cur_cap=cur_cap,
+        init_cap=init_cap,
+        target_profit=target_profit,
+        allocations=live_alloc,
+        last_results=st.session_state.last_round_results,
+        mood_state=st.session_state.world_mood,
+        height=330
+    )
 
     # Thanh chỉ số tổng quan
     m1, m2, m3, m4 = st.columns(4)
@@ -554,7 +1044,6 @@ elif st.session_state.stage == "playing":
         with st.container(border=True):
             st.subheader(f"⚖️ Phân Bổ Danh Mục Vòng {st.session_state.current_round} (Tổng phải bằng 100%)")
 
-            # Nút hỗ trợ chia nhanh
             q1, q2, q3 = st.columns(3)
             if q1.button("🛡️ An Toàn (60% Trái phiếu / 40% Vàng)", use_container_width=True):
                 st.session_state["alloc_bonds"] = 60
@@ -613,7 +1102,6 @@ elif st.session_state.stage == "playing":
                 use_container_width=True,
                 disabled=(total_pct != 100)
             ):
-                # Tính toán kết quả vòng dựa trên xác suất thực tế + tác động bản tin
                 round_results = []
                 new_capital = 0.0
                 for asset in ASSETS_CONFIG:
@@ -632,10 +1120,7 @@ elif st.session_state.stage == "playing":
 
                     eff_prob = max(0.10, min(0.96, asset["win_prob"] + scen["prob_shift"].get(k, 0.0)))
                     is_win = random.random() < eff_prob
-                    if is_win:
-                        ret_rate = random.uniform(*asset["win_range"])
-                    else:
-                        ret_rate = random.uniform(*asset["lose_range"])
+                    ret_rate = random.uniform(*asset["win_range"]) if is_win else random.uniform(*asset["lose_range"])
 
                     end_val = max(0.0, invested * (1 + ret_rate))
                     pnl = end_val - invested
@@ -650,6 +1135,7 @@ elif st.session_state.stage == "playing":
                     })
 
                 round_pnl = new_capital - cur_cap
+                st.session_state.prev_capital = cur_cap
                 st.session_state.current_capital = new_capital
                 st.session_state.last_round_results = round_results
                 st.session_state.history.append({
@@ -658,7 +1144,6 @@ elif st.session_state.stage == "playing":
                     "Mục tiêu (triệu)": round((init_cap + target_profit) / 1_000_000, 2)
                 })
 
-                # Kiểm tra điều kiện kết thúc (hết vòng hoặc cháy sạch vốn)
                 if st.session_state.current_round >= st.session_state.max_rounds or new_capital <= 1_000_000:
                     st.session_state.stage = "gameover"
                     st.rerun()
@@ -666,12 +1151,14 @@ elif st.session_state.stage == "playing":
                     st.session_state.current_round += 1
                     st.session_state.scenario = random.choice(MARKET_SCENARIOS)
                     if round_pnl >= 0:
+                        st.session_state.world_mood = "bull"
                         st.session_state.npc_mood = "npc_rich" if round_pnl >= init_cap * 0.12 else "npc_hi"
                         st.session_state.npc_msg = (
                             f"Tuyệt vời! Vòng vừa rồi danh mục của bạn lãi <span class='hl-green'>+{fmt_vnd(round_pnl)}</span>! "
                             f"Tổng lãi hiện tại là <span class='hl-blue'>{fmt_tr(new_capital - init_cap)}</span> / mục tiêu <span class='hl-orange'>{fmt_tr(target_profit)}</span>. Tiếp tục vòng {st.session_state.current_round} nào!"
                         )
                     else:
+                        st.session_state.world_mood = "bear"
                         st.session_state.npc_mood = "npc_warn"
                         st.session_state.npc_msg = (
                             f"Ối! Thị trường vừa quay xe khiến bạn lỗ <span class='hl-red'>{fmt_vnd(round_pnl)}</span> ở vòng trước. "
@@ -680,7 +1167,6 @@ elif st.session_state.stage == "playing":
                     st.rerun()
 
     with col_right:
-        # Biểu đồ tiến độ vốn so với mục tiêu
         with st.container(border=True):
             st.subheader("📊 Hành Trình Vốn & Mục Tiêu")
             df_hist = pd.DataFrame(st.session_state.history)
@@ -704,13 +1190,12 @@ elif st.session_state.stage == "playing":
                 paper_bgcolor="rgba(0,0,0,0)",
                 plot_bgcolor="rgba(15,23,42,0.55)",
                 font=dict(color="#F8FAFC"),
-                height=260,
+                height=250,
                 margin=dict(l=10, r=10, t=10, b=10),
                 legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
             )
             st.plotly_chart(fig, use_container_width=True)
 
-        # Kết quả chi tiết vòng vừa qua
         if st.session_state.last_round_results is not None:
             with st.container(border=True):
                 st.subheader(f"🧾 Kết Quả Chi Tiết Vòng {st.session_state.current_round - 1}")
@@ -732,19 +1217,18 @@ elif st.session_state.stage == "playing":
 # ==============================================================================
 elif st.session_state.stage == "gameover":
     final_cap = st.session_state.current_capital
+    prev_cap = st.session_state.prev_capital
     init_cap = st.session_state.initial_capital
     final_profit = final_cap - init_cap
     target_profit = st.session_state.target_profit
     diff_cfg = DIFFICULTIES[st.session_state.diff_key]
     is_victory = final_profit >= target_profit
 
+    live_alloc = {a["key"]: st.session_state.get(f"alloc_{a['key']}", a["default_pct"]) for a in ASSETS_CONFIG}
+
     if is_victory:
         st.balloons()
-        # Danh hiệu thưởng thêm nếu vượt xa mục tiêu
-        if final_profit >= target_profit * 1.6:
-            earned_title = "💎 ĐẾ VƯƠNG ĐẦU TƯ PHỐ FIN-CITY"
-        else:
-            earned_title = diff_cfg["win_title"]
+        earned_title = "💎 ĐẾ VƯƠNG ĐẦU TƯ PHỐ FIN-CITY" if final_profit >= target_profit * 1.6 else diff_cfg["win_title"]
 
         render_ac_dialogue(
             "npc_rich",
@@ -752,6 +1236,17 @@ elif st.session_state.stage == "gameover":
             f"CHÚC MỪNG CHIẾN THẮNG! Bạn đã đạt tiền lãi <span class='hl-green'>+{fmt_tr(final_profit)}</span> "
             f"(vượt mốc <span class='hl-blue'>+{fmt_tr(target_profit)}</span>) và chính thức mở khóa danh hiệu <span class='hl-orange'>{earned_title}</span>!",
             dialogue_id="win_dlg"
+        )
+
+        render_3d_financial_world(
+            prev_cap=prev_cap,
+            cur_cap=final_cap,
+            init_cap=init_cap,
+            target_profit=target_profit,
+            allocations=live_alloc,
+            last_results=st.session_state.last_round_results,
+            mood_state="win",
+            height=300
         )
 
         st.markdown(
@@ -776,6 +1271,17 @@ elif st.session_state.stage == "gameover":
             dialogue_id="lose_dlg"
         )
 
+        render_3d_financial_world(
+            prev_cap=prev_cap,
+            cur_cap=final_cap,
+            init_cap=init_cap,
+            target_profit=target_profit,
+            allocations=live_alloc,
+            last_results=st.session_state.last_round_results,
+            mood_state="lose",
+            height=300
+        )
+
         st.markdown(
             f"""
             <div class="lose-banner">
@@ -789,7 +1295,6 @@ elif st.session_state.stage == "gameover":
             unsafe_allow_html=True
         )
 
-    # Hiển thị biểu đồ tổng kết & bảng kết quả vòng cuối
     c_chart, c_last = st.columns([1.4, 1])
     with c_chart:
         with st.container(border=True):
@@ -814,7 +1319,7 @@ elif st.session_state.stage == "gameover":
                 paper_bgcolor="rgba(0,0,0,0)",
                 plot_bgcolor="rgba(15,23,42,0.55)",
                 font=dict(color="#F8FAFC"),
-                height=280,
+                height=260,
                 margin=dict(l=10, r=10, t=10, b=10)
             )
             st.plotly_chart(fig, use_container_width=True)
@@ -832,7 +1337,6 @@ elif st.session_state.stage == "gameover":
                             unsafe_allow_html=True
                         )
 
-    # Vòng lặp chơi lại
     b1, b2 = st.columns(2)
     if b1.button("🔁 CHƠI LẠI MỨC NÀY NGAY", type="primary", use_container_width=True):
         start_new_game(st.session_state.diff_key)
