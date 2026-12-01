@@ -15,7 +15,7 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
-# --- CSS GLASSMORPHISM XUYÊN THẤU NỀN 3D TOÀN MÀN HÌNH ---
+# --- CSS GLASSMORPHISM & RESPONSIVE MOBILE ---
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Nunito:wght@600;700;800;900&display=swap');
@@ -35,40 +35,43 @@ section.main {
 
 header[data-testid="stHeader"] {
     background: transparent !important;
+    height: 2.2rem !important;
 }
 
 [data-testid="stMainBlockContainer"] {
     position: relative;
     z-index: 2;
-    padding-top: 0.9rem !important;
+    padding-top: 0.6rem !important;
+    padding-bottom: 2rem !important;
 }
 
 div[data-testid="stMetric"] {
-    background: rgba(11, 17, 32, 0.80) !important;
+    background: rgba(11, 17, 32, 0.82) !important;
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border: 1.5px solid rgba(56, 189, 248, 0.35);
-    border-radius: 18px;
-    padding: 13px 16px;
+    border-radius: 16px;
+    padding: 11px 14px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 div[data-testid="stMetricValue"] {
     font-family: 'JetBrains Mono', monospace !important;
     font-weight: 800 !important;
     color: #38BDF8 !important;
-    font-size: 1.35rem !important;
+    font-size: 1.25rem !important;
 }
 div[data-testid="stMetricLabel"] {
     color: #CBD5E1 !important;
     font-weight: 700 !important;
+    font-size: 0.85rem !important;
 }
 
 div[data-testid="stVerticalBlockBorderWrapper"] {
-    background: rgba(11, 17, 32, 0.82) !important;
+    background: rgba(11, 17, 32, 0.84) !important;
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     border: 1px solid rgba(56, 189, 248, 0.28) !important;
-    border-radius: 20px !important;
+    border-radius: 18px !important;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
 }
 
@@ -77,7 +80,8 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     font-family: 'Nunito', sans-serif !important;
     font-weight: 800 !important;
     font-size: 14.5px !important;
-    padding: 9px 16px !important;
+    min-height: 42px !important;
+    padding: 8px 14px !important;
     transition: transform 0.15s ease, box-shadow 0.15s ease !important;
 }
 .stButton > button:hover {
@@ -91,66 +95,105 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
 }
 
 div[data-testid="stTextInput"] input {
-    background: rgba(15, 23, 42, 0.92) !important;
+    background: rgba(15, 23, 42, 0.94) !important;
     color: #F8FAFC !important;
     border: 2px solid #38BDF8 !important;
     border-radius: 14px !important;
-    font-size: 17px !important;
+    font-size: 16px !important;
     font-weight: 800 !important;
-    padding: 12px 16px !important;
+    padding: 11px 14px !important;
     text-align: center;
 }
 
+.top-status-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    background: rgba(11, 17, 32, 0.86);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 14px;
+    padding: 8px 14px;
+    margin-bottom: 8px;
+    font-size: 13.5px;
+    flex-wrap: wrap;
+}
+.coin-pill {
+    background: rgba(120, 53, 15, 0.85);
+    border: 1px solid #F59E0B;
+    color: #FDE047;
+    font-weight: 800;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 13px;
+}
+
 .news-banner {
-    background: rgba(14, 24, 48, 0.84);
+    background: rgba(14, 24, 48, 0.86);
     backdrop-filter: blur(12px);
     border: 1.5px solid #38BDF8;
-    border-radius: 16px;
-    padding: 13px 18px;
+    border-radius: 15px;
+    padding: 12px 15px;
     margin: 8px 0 12px 0;
-    font-size: 15px;
+    font-size: 14.5px;
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
 }
 
 .intel-banner {
-    background: rgba(49, 16, 66, 0.88);
+    background: rgba(49, 16, 66, 0.9);
     backdrop-filter: blur(12px);
     border: 1.5px solid #E879F9;
     border-radius: 14px;
-    padding: 11px 16px;
+    padding: 10px 14px;
     margin-bottom: 12px;
     color: #FAE8FF;
-    font-size: 14.5px;
+    font-size: 14px;
 }
 
 .archetype-box {
-    background: linear-gradient(135deg, rgba(15, 23, 42, 0.92) 0%, rgba(30, 27, 75, 0.92) 100%);
+    background: linear-gradient(135deg, rgba(15, 23, 42, 0.94) 0%, rgba(30, 27, 75, 0.94) 100%);
     border: 2px solid #A855F7;
-    border-radius: 20px;
-    padding: 20px;
-    margin: 10px 0;
+    border-radius: 18px;
+    padding: 16px;
+    margin: 8px 0;
 }
 
 .lose-banner {
-    background: rgba(69, 10, 10, 0.88);
+    background: rgba(69, 10, 10, 0.9);
     backdrop-filter: blur(12px);
     border: 2px solid #F87171;
-    border-radius: 22px;
-    padding: 22px;
+    border-radius: 20px;
+    padding: 18px;
     text-align: center;
-    margin: 12px 0;
+    margin: 10px 0;
     box-shadow: 0 10px 30px rgba(239, 68, 68, 0.35);
 }
 
 .win-banner {
-    background: rgba(6, 78, 59, 0.88);
+    background: rgba(6, 78, 59, 0.9);
     backdrop-filter: blur(12px);
     border: 2px solid #FBBF24;
-    border-radius: 22px;
-    padding: 22px;
+    border-radius: 20px;
+    padding: 18px;
     text-align: center;
-    margin: 12px 0;
+    margin: 10px 0;
     box-shadow: 0 10px 35px rgba(251, 191, 36, 0.35);
+}
+
+/* TỐI ƯU KHOẢNG CÁCH TRÊN MÀN HÌNH ĐIỆN THOẠI */
+@media (max-width: 768px) {
+    [data-testid="stMainBlockContainer"] {
+        padding-left: 0.65rem !important;
+        padding-right: 0.65rem !important;
+        padding-top: 0.35rem !important;
+    }
+    h3 {
+        font-size: 1.18rem !important;
+    }
+    div[data-testid="stMetricValue"] {
+        font-size: 1.12rem !important;
+    }
 }
 </style>
 """, unsafe_allow_html=True)
@@ -215,7 +258,6 @@ def get_global_leaderboard():
 def record_to_leaderboard(player_name, archetype_title, diff_name, profit, roi_pct):
     board = get_global_leaderboard()
     short_diff = diff_name.split("•")[0].strip()
-    # Cập nhật nếu người chơi đã có kỷ lục tốt hơn hoặc thêm mới
     existing = next((x for x in board if x["name"].lower() == player_name.lower() and x["diff"] == short_diff), None)
     if existing:
         if roi_pct > existing["roi"]:
@@ -249,7 +291,6 @@ def analyze_investment_archetype(alloc_history):
     avg_tech_stocks = sum(r["tech"] + r["stocks"] for r in alloc_history) / n
     max_single = max(max(r.values()) for r in alloc_history)
 
-    # Tính mức độ xoay vòng danh mục giữa các vòng
     if n > 1:
         shifts = []
         for i in range(1, n):
@@ -319,7 +360,7 @@ def load_all_npc_sprites():
                 break
     return sprites
 
-# --- COMPONENT 1: NỀN ĐÔ THỊ CYBERPUNK 3D TOÀN MÀN HÌNH (THREE.JS) ---
+# --- COMPONENT 1: NỀN ĐÔ THỊ CYBERPUNK 3D TOÀN MÀN HÌNH (TỐI ƯU CẢ MOBILE) ---
 def render_fullscreen_cyberpunk_city(mood_state="neutral", growth_ratio=1.0):
     payload = json.dumps({
         "mood": mood_state,
@@ -358,6 +399,7 @@ def render_fullscreen_cyberpunk_city(mood_state="neutral", growth_ratio=1.0):
         } catch (e) {}
 
         const DATA = __PAYLOAD__;
+        const isMobile = window.innerWidth < 680;
         const isBear = (DATA.mood === "bear" || DATA.mood === "lose");
         const isBull = (DATA.mood === "bull" || DATA.mood === "win");
 
@@ -368,13 +410,13 @@ def render_fullscreen_cyberpunk_city(mood_state="neutral", growth_ratio=1.0):
         scene.background = new THREE.Color(skyHex);
         scene.fog = new THREE.FogExp2(skyHex, 0.017);
 
-        const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 180);
+        const camera = new THREE.PerspectiveCamera(isMobile ? 60 : 52, window.innerWidth / window.innerHeight, 0.1, 180);
         camera.position.set(0, 11, 28);
         camera.lookAt(0, 6, -15);
 
-        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile });
         renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
 
         const ambient = new THREE.AmbientLight(0xffffff, 0.45);
         scene.add(ambient);
@@ -388,7 +430,7 @@ def render_fullscreen_cyberpunk_city(mood_state="neutral", growth_ratio=1.0):
         scene.add(neonMagenta);
 
         const gridMain = isBear ? 0xe11d48 : (isBull ? 0x10b981 : 0x0284c7);
-        const gridHelper = new THREE.GridHelper(140, 70, gridMain, 0x111c33);
+        const gridHelper = new THREE.GridHelper(140, isMobile ? 45 : 70, gridMain, 0x111c33);
         scene.add(gridHelper);
 
         const roadGeo = new THREE.PlaneGeometry(10, 140);
@@ -408,11 +450,12 @@ def render_fullscreen_cyberpunk_city(mood_state="neutral", growth_ratio=1.0):
             ? [0xf43f5e, 0xfb923c, 0x991b1b]
             : (isBull ? [0xfbbf24, 0x34d399, 0x38bdf8] : [0x38bdf8, 0xa855f7, 0x00f5d4, 0xf43f5e]);
 
-        for (let i = 0; i < 64; i++) {
+        const buildingTotal = isMobile ? 40 : 64;
+        for (let i = 0; i < buildingTotal; i++) {
             const side = (i % 2 === 0) ? -1 : 1;
             const laneOffset = 8.5 + (i % 4) * 5.2 + Math.random() * 2.2;
             const bx = side * laneOffset;
-            const bz = 22 - Math.floor(i / 2) * 3.8;
+            const bz = 22 - Math.floor(i / 2) * 4.5;
 
             const bw = 2.2 + (i % 3) * 0.9;
             const bd = 2.2 + ((i + 1) % 3) * 0.9;
@@ -448,7 +491,7 @@ def render_fullscreen_cyberpunk_city(mood_state="neutral", growth_ratio=1.0):
         }
 
         const flyers = [];
-        for (let i = 0; i < 18; i++) {
+        for (let i = 0; i < (isMobile ? 10 : 18); i++) {
             const fGeo = new THREE.BoxGeometry(0.35, 0.16, 2.4);
             const fColor = palette[i % palette.length];
             const fMat = new THREE.MeshBasicMaterial({ color: fColor });
@@ -464,7 +507,7 @@ def render_fullscreen_cyberpunk_city(mood_state="neutral", growth_ratio=1.0):
             scene.add(flyer);
         }
 
-        const partCount = 320;
+        const partCount = isMobile ? 160 : 320;
         const partGeo = new THREE.BufferGeometry();
         const pos = new Float32Array(partCount * 3);
         for (let i = 0; i < partCount * 3; i += 3) {
@@ -540,7 +583,7 @@ def render_fullscreen_cyberpunk_city(mood_state="neutral", growth_ratio=1.0):
     html_code = template.replace("__PAYLOAD__", payload)
     components.html(html_code, height=0)
 
-# --- COMPONENT 2: MÈO FIN TOÀN THÂN TƯƠNG TÁC + PHỤ KIỆN TRANG BỊ + ĐA BIỂU CẢM ---
+# --- COMPONENT 2: MÈO FIN RESPONSIVE (TỰ CĂN GIỮA TRÊN ĐIỆN THOẠI, KHÔNG ĐÈ CHỮ) ---
 def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_items=None, dialogue_id="dlg_0"):
     sprites = load_all_npc_sprites()
     safe_name = player_name if player_name else "Bạn"
@@ -567,6 +610,7 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
     <html>
     <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap');
@@ -579,16 +623,17 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
         .playground {
             position: relative;
             width: 100%;
-            height: 248px;
+            min-height: 236px;
             max-width: 1180px;
             margin: 0 auto;
+            padding-bottom: 10px;
         }
         #cat-actor {
             position: absolute;
             left: 16px;
-            top: 14px;
-            width: 158px;
-            height: 178px;
+            top: 8px;
+            width: 152px;
+            height: 170px;
             cursor: grab;
             z-index: 10;
             display: flex;
@@ -603,35 +648,34 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
         .cat-aura {
             position: absolute;
             bottom: 14px;
-            width: 138px;
-            height: 138px;
+            width: 132px;
+            height: 132px;
             border-radius: 50%;
             background: radial-gradient(circle, rgba(56,189,248,0.36) 0%, rgba(15,23,42,0) 72%);
             pointer-events: none;
         }
         #cat-visual-rig {
             position: relative;
-            width: 150px;
-            height: 154px;
+            width: 146px;
+            height: 148px;
             display: flex;
             align-items: center;
             justify-content: center;
             pointer-events: none;
         }
         .cat-img {
-            width: 148px;
-            height: 148px;
+            width: 144px;
+            height: 144px;
             object-fit: contain;
             filter: drop-shadow(0 8px 14px rgba(0,0,0,0.5));
             position: relative;
             z-index: 2;
         }
         .cat-fallback {
-            font-size: 88px;
+            font-size: 84px;
             position: relative;
             z-index: 2;
         }
-        /* Lớp phụ kiện trang bị trên người Mèo Fin */
         .acc-layer {
             position: absolute;
             pointer-events: none;
@@ -644,24 +688,24 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
             z-index: 5;
         }
         .acc-eyes {
-            top: 46px;
+            top: 44px;
             left: 50%;
             transform: translateX(-50%);
             z-index: 4;
         }
         .acc-hand {
-            bottom: 24px;
+            bottom: 22px;
             right: 4px;
             z-index: 5;
         }
         .acc-back {
-            bottom: 26px;
+            bottom: 24px;
             left: 2px;
             z-index: 1;
         }
         .cat-shadow {
-            width: 86px;
-            height: 14px;
+            width: 82px;
+            height: 13px;
             background: rgba(0, 0, 0, 0.55);
             border-radius: 50%;
             margin-top: -8px;
@@ -671,14 +715,14 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
         .cat-controls {
             position: absolute;
             left: 12px;
-            bottom: 4px;
+            top: 186px;
             z-index: 12;
             display: flex;
             gap: 5px;
             flex-wrap: wrap;
         }
         .mini-btn {
-            background: rgba(15, 23, 42, 0.88);
+            background: rgba(15, 23, 42, 0.9);
             border: 1px solid rgba(56, 189, 248, 0.55);
             color: #E2E8F0;
             font-family: 'Nunito', sans-serif;
@@ -701,23 +745,23 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
             color: #FEF3C7;
         }
         #bubble-wrap {
-            position: absolute;
-            top: 28px;
-            left: 186px;
-            right: 12px;
+            position: relative;
+            margin-top: 22px;
+            margin-left: 184px;
+            margin-right: 10px;
             cursor: pointer;
             z-index: 5;
-            transition: left 0.35s ease, right 0.35s ease;
+            transition: margin 0.35s ease;
         }
         .name-pill {
             position: absolute;
             top: -15px;
-            left: 26px;
+            left: 24px;
             background: #92400E;
             color: #FEF3C7;
-            font-size: 13.5px;
+            font-size: 13px;
             font-weight: 900;
-            padding: 4px 18px;
+            padding: 4px 16px;
             border-radius: 999px;
             box-shadow: 0 4px 10px rgba(0,0,0,0.3);
             z-index: 2;
@@ -726,9 +770,9 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
         .speech-box {
             background: #FFFBEB;
             color: #451A03;
-            border-radius: 30px;
-            padding: 22px 28px 20px 28px;
-            min-height: 120px;
+            border-radius: 26px;
+            padding: 20px 24px 24px 24px;
+            min-height: 118px;
             display: flex;
             align-items: center;
             box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45), inset 0 -4px 0 #FDE68A;
@@ -736,10 +780,11 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
             position: relative;
         }
         .speech-text {
-            font-size: 17px;
+            font-size: 16.5px;
             font-weight: 800;
             line-height: 1.48;
             color: #451A03;
+            word-break: break-word;
         }
         .hl-blue { color: #0284C7; font-weight: 900; }
         .hl-orange { color: #D97706; font-weight: 900; }
@@ -752,17 +797,17 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
             transform: translateX(-50%);
             width: 0;
             height: 0;
-            border-left: 11px solid transparent;
-            border-right: 11px solid transparent;
-            border-top: 13px solid #F59E0B;
+            border-left: 10px solid transparent;
+            border-right: 10px solid transparent;
+            border-top: 12px solid #F59E0B;
         }
         .skip-hint {
             position: absolute;
-            right: 22px;
-            bottom: 7px;
-            font-size: 11px;
+            right: 20px;
+            bottom: 6px;
+            font-size: 10.5px;
             color: #B45309;
-            opacity: 0.75;
+            opacity: 0.78;
             font-weight: 700;
         }
         .emote-pop {
@@ -771,11 +816,95 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
             pointer-events: none;
             z-index: 20;
         }
+
+        /* BỐ CỤC CÂN XỨNG CHO MÀN HÌNH ĐIỆN THOẠI (< 640PX) */
+        @media (max-width: 640px) {
+            .playground {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                min-height: auto;
+                padding: 4px 2px 12px 2px;
+            }
+            #cat-actor {
+                position: relative;
+                left: auto !important;
+                top: auto !important;
+                width: 118px;
+                height: 124px;
+                margin: 0 auto;
+            }
+            .cat-aura {
+                width: 104px;
+                height: 104px;
+                bottom: 8px;
+            }
+            #cat-visual-rig {
+                width: 112px;
+                height: 114px;
+            }
+            .cat-img {
+                width: 110px;
+                height: 110px;
+            }
+            .cat-fallback {
+                font-size: 66px;
+            }
+            .acc-head { top: -10px; transform: translateX(-50%) scale(0.8); }
+            .acc-eyes { top: 33px; transform: translateX(-50%) scale(0.8); }
+            .acc-hand { bottom: 16px; right: 2px; transform: scale(0.8); }
+            .acc-back { bottom: 18px; left: 0px; transform: scale(0.8); }
+            .cat-shadow {
+                width: 64px;
+                height: 10px;
+                margin-top: -6px;
+            }
+            .cat-controls {
+                position: relative;
+                left: auto;
+                top: auto;
+                justify-content: center;
+                margin: 6px 0 18px 0;
+                gap: 5px;
+                width: 100%;
+            }
+            .mini-btn {
+                font-size: 11px;
+                padding: 5px 9px;
+            }
+            #bubble-wrap {
+                margin: 0 !important;
+                width: 100%;
+            }
+            .name-pill {
+                left: 50%;
+                transform: translateX(-50%);
+                font-size: 12.5px;
+                padding: 3px 16px;
+                white-space: nowrap;
+            }
+            .speech-box {
+                border-radius: 22px;
+                padding: 18px 16px 24px 16px;
+                min-height: 92px;
+            }
+            .speech-text {
+                font-size: 15px;
+                line-height: 1.45;
+                text-align: center;
+                width: 100%;
+            }
+            .skip-hint {
+                right: 14px;
+                bottom: 5px;
+                font-size: 10px;
+            }
+        }
     </style>
     </head>
     <body>
         <div class="playground" id="stage">
-            <div id="cat-actor" title="Kéo thả Mèo Fin di chuyển hoặc bấm để đổi biểu cảm!">
+            <div id="cat-actor" title="Kéo thả Mèo Fin hoặc chạm để đổi biểu cảm!">
                 <div class="cat-aura"></div>
                 <div id="cat-visual-rig">
                     <div id="acc-back-slot" class="acc-layer acc-back"></div>
@@ -795,11 +924,11 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
                 <button class="mini-btn mood-btn" data-mood="npc_rich">😎 Ngầu</button>
             </div>
 
-            <div id="bubble-wrap" title="Bấm vào khung để hiện nhanh toàn bộ chữ">
-                <div class="name-pill">🐾 Mèo Fin</div>
+            <div id="bubble-wrap" title="Chạm vào khung để hiện nhanh toàn bộ chữ">
+                <div class="name-pill" id="speaker-badge">🐾 Mèo Fin</div>
                 <div class="speech-box">
                     <div class="speech-text" id="speech-txt"></div>
-                    <div class="skip-hint">Kéo mèo hoặc bấm để hiện nhanh ▸</div>
+                    <div class="skip-hint">Chạm để hiện nhanh ▸</div>
                     <div class="next-indicator" id="tri-node"></div>
                 </div>
             </div>
@@ -816,7 +945,20 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
             const btnPatrol = document.getElementById("btn-patrol");
             const moodBtns = document.querySelectorAll(".mood-btn");
 
-            // Render SVG Phụ kiện lên người Mèo Fin
+            function isMobileView() {
+                return window.innerWidth <= 640;
+            }
+
+            // Tự động điều chỉnh chiều cao iframe Streamlit để không bao giờ bị cắt chữ
+            function syncFrameHeight() {
+                try {
+                    if (window.frameElement) {
+                        const h = Math.max(stage.scrollHeight + 8, isMobileView() ? 275 : 238);
+                        window.frameElement.style.height = h + "px";
+                    }
+                } catch (e) {}
+            }
+
             function renderAccessories(items) {
                 const headSlot = document.getElementById("acc-head-slot");
                 const eyesSlot = document.getElementById("acc-eyes-slot");
@@ -882,7 +1024,6 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
 
             renderAccessories(DATA.equipped);
 
-            // Tự động tách nền trắng ngoài viền ảnh sprite
             const transparentCache = {};
             function removeOuterWhiteBg(dataUrl, callback) {
                 if (!dataUrl) { callback(""); return; }
@@ -973,10 +1114,12 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
 
                 if (!rawSrc) {
                     spriteBox.innerHTML = `<div class="cat-fallback">${emojiMap[moodKey] || "🐱"}</div>`;
+                    syncFrameHeight();
                     return;
                 }
                 removeOuterWhiteBg(rawSrc, (cleanSrc) => {
                     spriteBox.innerHTML = `<img src="${cleanSrc}" class="cat-img" draggable="false" alt="Mèo Fin"/>`;
+                    syncFrameHeight();
                 });
             }
 
@@ -993,11 +1136,13 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
                 let idx = 0, out = "";
                 isTyping = true;
                 target.innerHTML = "";
+                syncFrameHeight();
 
                 activeTimer = setInterval(() => {
                     if (idx >= tokens.length) {
                         clearInterval(activeTimer);
                         isTyping = false;
+                        syncFrameHeight();
                         return;
                     }
                     out += tokens[idx++];
@@ -1005,7 +1150,8 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
                         out += tokens[idx++];
                     }
                     target.innerHTML = out;
-                }, 18);
+                    if (idx % 8 === 0) syncFrameHeight();
+                }, 16);
             }
 
             playTypewriter(DATA.msg);
@@ -1015,23 +1161,29 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
                     clearInterval(activeTimer);
                     target.innerHTML = currentFullHtml;
                     isTyping = false;
+                    syncFrameHeight();
                 }
             });
 
             if (window.gsap) {
-                gsap.from("#bubble-wrap", { scale: 0.94, opacity: 0, duration: 0.35, ease: "back.out(1.6)" });
-                gsap.to("#cat-visual-rig", { y: -6, scaleY: 1.02, duration: 1.05, repeat: -1, yoyo: true, ease: "sine.inOut" });
-                gsap.to("#tri-node", { y: 5, duration: 0.55, repeat: -1, yoyo: true, ease: "sine.inOut" });
+                gsap.from("#bubble-wrap", { scale: 0.95, opacity: 0, duration: 0.35, ease: "back.out(1.6)" });
+                gsap.to("#cat-visual-rig", { y: -5, scaleY: 1.02, duration: 1.05, repeat: -1, yoyo: true, ease: "sine.inOut" });
+                gsap.to("#tri-node", { y: 4, duration: 0.55, repeat: -1, yoyo: true, ease: "sine.inOut" });
             }
 
             function updateBubbleSide(catX) {
+                if (isMobileView()) {
+                    bubble.style.marginLeft = "0px";
+                    bubble.style.marginRight = "0px";
+                    return;
+                }
                 const stageW = stage.clientWidth;
                 if (catX > stageW * 0.46) {
-                    bubble.style.left = "12px";
-                    bubble.style.right = "186px";
+                    bubble.style.marginLeft = "10px";
+                    bubble.style.marginRight = "184px";
                 } else {
-                    bubble.style.left = "186px";
-                    bubble.style.right = "12px";
+                    bubble.style.marginLeft = "184px";
+                    bubble.style.marginRight = "10px";
                 }
             }
 
@@ -1047,15 +1199,15 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
                     const el = document.createElement("div");
                     el.className = "emote-pop";
                     el.textContent = icons[(Math.random() * icons.length) | 0];
-                    el.style.left = (x + 55 + (Math.random() - 0.5) * 45) + "px";
-                    el.style.top = (y + 20) + "px";
+                    el.style.left = (x + 42 + (Math.random() - 0.5) * 45) + "px";
+                    el.style.top = (y + 15) + "px";
                     stage.appendChild(el);
                     if (window.gsap) {
                         gsap.to(el, {
-                            y: -52 - Math.random() * 25,
-                            x: (Math.random() - 0.5) * 55,
+                            y: -48 - Math.random() * 20,
+                            x: (Math.random() - 0.5) * 50,
                             opacity: 0,
-                            scale: 1.35,
+                            scale: 1.3,
                             duration: 0.85,
                             ease: "power2.out",
                             onComplete: () => el.remove()
@@ -1073,7 +1225,7 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
                     if (moodKey === "npc_cheer" || moodKey === "npc_rich") {
                         gsap.fromTo("#cat-visual-rig",
                             { y: 0, scale: 1 },
-                            { y: -22, scale: 1.1, duration: 0.45, ease: "back.out(2)", clearProps: "scale" }
+                            { y: -18, scale: 1.08, duration: 0.45, ease: "back.out(2)", clearProps: "scale" }
                         );
                     } else if (moodKey === "npc_sad") {
                         gsap.fromTo("#cat-visual-rig",
@@ -1099,7 +1251,7 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
             const moodCycle = ["npc_hi", "npc_cheer", "npc_rich", "npc_sad"];
             let isDragging = false;
             let movedDist = 0;
-            let startX = 0, startY = 0, origLeft = 16, origTop = 14;
+            let startX = 0, startY = 0, origLeft = 16, origTop = 8;
             let patrolActive = false;
             let patrolTimer = null;
             let patrolDir = 1;
@@ -1109,6 +1261,9 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
                 btnPatrol.classList.remove("active");
                 btnPatrol.textContent = "🚶 Đi dạo";
                 if (patrolTimer) clearInterval(patrolTimer);
+                if (isMobileView()) {
+                    gsap.to("#cat-visual-rig", { x: 0, duration: 0.25 });
+                }
             }
 
             function startPatrol() {
@@ -1116,8 +1271,35 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
                 btnPatrol.classList.add("active");
                 btnPatrol.textContent = "🧍 Dừng";
                 let stepToggle = false;
+                let mobileOffset = 0;
+
                 patrolTimer = setInterval(() => {
                     if (isDragging) return;
+                    stepToggle = !stepToggle;
+
+                    if (isMobileView()) {
+                        const maxSlide = Math.max(40, (stage.clientWidth / 2) - 65);
+                        mobileOffset += patrolDir * 14;
+                        if (mobileOffset >= maxSlide) {
+                            mobileOffset = maxSlide;
+                            patrolDir = -1;
+                            rig.style.transform = "scaleX(-1)";
+                        } else if (mobileOffset <= -maxSlide) {
+                            mobileOffset = -maxSlide;
+                            patrolDir = 1;
+                            rig.style.transform = "scaleX(1)";
+                        }
+                        if (window.gsap) {
+                            gsap.to("#cat-visual-rig", {
+                                x: mobileOffset,
+                                y: stepToggle ? -6 : 0,
+                                duration: 0.26,
+                                ease: "power1.out"
+                            });
+                        }
+                        return;
+                    }
+
                     const maxX = Math.max(20, stage.clientWidth - cat.offsetWidth - 16);
                     let nextX = cat.offsetLeft + patrolDir * 16;
                     if (nextX >= maxX) {
@@ -1129,11 +1311,10 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
                         patrolDir = 1;
                         rig.style.transform = "scaleX(1)";
                     }
-                    stepToggle = !stepToggle;
                     if (window.gsap) {
                         gsap.to(cat, {
                             left: nextX,
-                            top: stepToggle ? 8 : 16,
+                            top: stepToggle ? 4 : 12,
                             duration: 0.26,
                             ease: "power1.out"
                         });
@@ -1164,13 +1345,20 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
                 const dy = clientY - startY;
                 movedDist = Math.hypot(dx, dy);
 
-                const maxX = Math.max(10, stage.clientWidth - cat.offsetWidth - 10);
-                const maxY = Math.max(6, stage.clientHeight - cat.offsetHeight - 28);
-                const newLeft = Math.max(10, Math.min(maxX, origLeft + dx));
-                const newTop = Math.max(4, Math.min(maxY, origTop + dy));
-
                 if (dx > 2) rig.style.transform = "scaleX(1)";
                 if (dx < -2) rig.style.transform = "scaleX(-1)";
+
+                if (isMobileView()) {
+                    const maxSlide = Math.max(40, (stage.clientWidth / 2) - 60);
+                    const clampedX = Math.max(-maxSlide, Math.min(maxSlide, dx));
+                    rig.style.marginLeft = clampedX + "px";
+                    return;
+                }
+
+                const maxX = Math.max(10, stage.clientWidth - cat.offsetWidth - 10);
+                const maxY = Math.max(4, 155 - cat.offsetHeight);
+                const newLeft = Math.max(10, Math.min(maxX, origLeft + dx));
+                const newTop = Math.max(2, Math.min(maxY, origTop + dy));
 
                 cat.style.left = newLeft + "px";
                 cat.style.top = newTop + "px";
@@ -1180,6 +1368,9 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
             function onPointerUp() {
                 if (!isDragging) return;
                 isDragging = false;
+                if (isMobileView()) {
+                    rig.style.marginLeft = "0px";
+                }
                 if (movedDist < 6) {
                     const nextIdx = (moodCycle.indexOf(currentMood) + 1) % moodCycle.length;
                     triggerMoodSwitch(moodCycle[nextIdx], true);
@@ -1205,12 +1396,18 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
                 onPointerMove(t.clientX, t.clientY);
             }, { passive: true });
             window.addEventListener("touchend", onPointerUp);
+
+            window.addEventListener("resize", () => {
+                updateBubbleSide(cat.offsetLeft);
+                syncFrameHeight();
+            });
+            setTimeout(syncFrameHeight, 120);
         </script>
     </body>
     </html>
     """
     html_code = template.replace("__PAYLOAD__", payload)
-    components.html(html_code, height=250)
+    components.html(html_code, height=290)
 
 # --- DỮ LIỆU 3 MỨC ĐỘ THỬ THÁCH ---
 DIFFICULTIES = {
@@ -1322,7 +1519,6 @@ MARKET_SCENARIOS = [
     }
 ]
 
-# --- HÀM TẠO SẴN KẾT QUẢ THỊ TRƯỜNG CHO VÒNG (ĐỂ THẺ TIN TÌNH BÁO HOẠT ĐỘNG TRUNG THỰC) ---
 def roll_round_market(scenario):
     outcomes = {}
     for asset in ASSETS_CONFIG:
@@ -1337,23 +1533,47 @@ def roll_round_market(scenario):
         }
     return outcomes
 
-# --- KHỞI TẠO SESSION STATE ---
-if "stage" not in st.session_state:
-    st.session_state.stage = "enter_name"
-if "player_name" not in st.session_state:
-    st.session_state.player_name = ""
-if "intro_idx" not in st.session_state:
-    st.session_state.intro_idx = 0
-if "world_mood" not in st.session_state:
-    st.session_state.world_mood = "neutral"
-if "fin_coins" not in st.session_state:
-    st.session_state.fin_coins = 25
-if "owned_accessories" not in st.session_state:
-    st.session_state.owned_accessories = []
-if "equipped_accessories" not in st.session_state:
-    st.session_state.equipped_accessories = []
-if "active_drawer" not in st.session_state:
-    st.session_state.active_drawer = None
+# --- HÀM ĐỒNG BỘ SESSION STATE AN TOÀN ---
+def ensure_session_defaults():
+    defaults = {
+        "stage": "enter_name",
+        "player_name": "Cư dân FIN-CITY",
+        "intro_idx": 0,
+        "world_mood": "neutral",
+        "fin_coins": 25,
+        "owned_accessories": [],
+        "equipped_accessories": [],
+        "active_drawer": None,
+        "diff_key": "medium",
+        "diff_name": DIFFICULTIES["medium"]["name"],
+        "initial_capital": 100_000_000,
+        "current_capital": 100_000_000,
+        "max_rounds": 6,
+        "target_profit": 40_000_000,
+        "current_round": 1,
+        "scenario": MARKET_SCENARIOS[0],
+        "last_round_results": None,
+        "npc_mood": "npc_hi",
+        "npc_msg": "Chào mừng bạn trở lại <span class='hl-blue'>FIN-CITY 2077</span>! Hãy phân bổ tỷ trọng đầu tư bên dưới nhé!",
+        "cards_used": {"shield": False, "intel": False, "leverage": False},
+        "active_card": None,
+        "intel_tip": None,
+        "alloc_history": [],
+        "history": [{"Vòng": 0, "Tổng vốn (triệu)": 100.0, "Mục tiêu (triệu)": 140.0}]
+    }
+    for key, val in defaults.items():
+        if key not in st.session_state:
+            st.session_state[key] = val
+
+    if "pre_rolled_outcomes" not in st.session_state:
+        st.session_state.pre_rolled_outcomes = roll_round_market(st.session_state.scenario)
+
+    for asset in ASSETS_CONFIG:
+        ak = f"alloc_{asset['key']}"
+        if ak not in st.session_state:
+            st.session_state[ak] = asset["default_pct"]
+
+ensure_session_defaults()
 
 def start_new_game(diff_key):
     cfg = DIFFICULTIES[diff_key]
@@ -1391,37 +1611,28 @@ def start_new_game(diff_key):
     st.session_state.stage = "playing"
 
 # --- LUÔN RENDER NỀN ĐÔ THỊ CYBERPUNK 3D TOÀN MÀN HÌNH ---
-growth_ratio = (
-    st.session_state.current_capital / st.session_state.initial_capital
-    if "current_capital" in st.session_state and "initial_capital" in st.session_state
-    else 1.0
-)
+growth_ratio = st.session_state.current_capital / max(1, st.session_state.initial_capital)
 render_fullscreen_cyberpunk_city(mood_state=st.session_state.world_mood, growth_ratio=growth_ratio)
 
 # ==============================================================================
-# THANH TIỆN ÍCH TRÊN CÙNG: VÍ FINCOIN, CỬA HÀNG PHỤ KIỆN & BẢNG XẾP HẠNG CÁ MẬP
+# THANH TIỆN ÍCH TRÊN CÙNG GỌN GÀNG CHO CẢ ĐIỆN THOẠI & MÁY TÍNH
 # ==============================================================================
 if st.session_state.stage != "enter_name":
-    top_c1, top_c2, top_c3, top_c4 = st.columns([1.8, 1.1, 1.1, 1.1])
-    with top_c1:
-        eq_count = len(st.session_state.equipped_accessories)
-        st.markdown(
-            f"<div style='padding:6px 12px; background:rgba(15,23,42,0.8); border-radius:12px; border:1px solid rgba(56,189,248,0.3); font-size:14px;'>"
-            f"👤 <b>{st.session_state.player_name}</b> &nbsp;|&nbsp; 🐾 Phụ kiện đang đeo: <b>{eq_count}</b></div>",
-            unsafe_allow_html=True
-        )
-    with top_c2:
-        st.markdown(
-            f"<div style='padding:6px 12px; background:rgba(120,53,15,0.75); border-radius:12px; border:1px solid #F59E0B; text-align:center; font-size:14px;'>"
-            f"🪙 Ví FinCoin: <b style='color:#FDE047;'>{st.session_state.fin_coins} FC</b></div>",
-            unsafe_allow_html=True
-        )
-    with top_c3:
+    eq_count = len(st.session_state.equipped_accessories)
+    st.markdown(
+        f"<div class='top-status-bar'>"
+        f"<div>👤 <b>{st.session_state.player_name}</b> &nbsp;•&nbsp; 🐾 Phụ kiện: <b>{eq_count}</b></div>"
+        f"<div class='coin-pill'>🪙 Ví: {st.session_state.fin_coins} FC</div>"
+        f"</div>",
+        unsafe_allow_html=True
+    )
+    nav1, nav2 = st.columns(2)
+    with nav1:
         shop_label = "✖️ Đóng Cửa Hàng" if st.session_state.active_drawer == "shop" else "🛍️ Cửa Hàng Mèo Fin"
         if st.button(shop_label, use_container_width=True):
             st.session_state.active_drawer = None if st.session_state.active_drawer == "shop" else "shop"
             st.rerun()
-    with top_c4:
+    with nav2:
         lb_label = "✖️ Đóng BXH" if st.session_state.active_drawer == "leaderboard" else "🏆 BXH Cá Mập"
         if st.button(lb_label, use_container_width=True):
             st.session_state.active_drawer = None if st.session_state.active_drawer == "leaderboard" else "leaderboard"
@@ -1430,7 +1641,7 @@ if st.session_state.stage != "enter_name":
 # --- NGĂN KÉO CỬA HÀNG PHỤ KIỆN CHO MÈO FIN ---
 if st.session_state.active_drawer == "shop":
     with st.container(border=True):
-        st.subheader(f"🛍️ Cửa Hàng Phụ Kiện Mèo Fin (Số dư: {st.session_state.fin_coins} 🪙 FC)")
+        st.subheader(f"🛍️ Cửa Hàng Phụ Kiện Mèo Fin ({st.session_state.fin_coins} 🪙 FC)")
         st.caption("Dùng FinCoin kiếm được từ lợi nhuận đầu tư để mua và trang bị phụ kiện trực tiếp lên Mèo Fin!")
         s_cols = st.columns(len(SHOP_ACCESSORIES))
         for idx, item in enumerate(SHOP_ACCESSORIES):
@@ -1452,7 +1663,6 @@ if st.session_state.active_drawer == "shop":
                         ):
                             st.session_state.fin_coins -= item["price"]
                             st.session_state.owned_accessories.append(item["id"])
-                            # Nếu cùng slot (ví dụ mũ và vương miện), thay thế món cùng slot
                             for other in SHOP_ACCESSORIES:
                                 if other["slot"] == item["slot"] and other["id"] in st.session_state.equipped_accessories:
                                     st.session_state.equipped_accessories.remove(other["id"])
@@ -1503,20 +1713,20 @@ if st.session_state.stage == "enter_name":
         dialogue_id="name_prompt"
     )
 
-    _, mid_col, _ = st.columns([1.1, 1.8, 1.1])
+    _, mid_col, _ = st.columns([0.8, 2.2, 0.8])
     with mid_col:
         with st.container(border=True):
             st.markdown("<h3 style='text-align:center; margin-bottom:4px;'>🪪 ĐĂNG KÝ DANH TÍNH CƯ DÂN</h3>", unsafe_allow_html=True)
-            st.markdown("<p style='text-align:center; color:#94A3B8; font-size:14px;'>Mèo Fin sẽ đồng hành, cổ vũ và gọi tên bạn xuyên suốt thử thách</p>", unsafe_allow_html=True)
+            st.markdown("<p style='text-align:center; color:#94A3B8; font-size:13.5px; margin-bottom:10px;'>Mèo Fin sẽ đồng hành, cổ vũ và gọi tên bạn xuyên suốt thử thách</p>", unsafe_allow_html=True)
 
+            default_input = "" if st.session_state.player_name == "Cư dân FIN-CITY" else st.session_state.player_name
             name_val = st.text_input(
                 "Tên của bạn:",
-                value=st.session_state.player_name,
-                placeholder="Nhập tên của bạn (ví dụ: Minh Khôi, Cá Mập GenZ...)",
+                value=default_input,
+                placeholder="Nhập tên của bạn (ví dụ: Minh Khôi, Cá Mập...)",
                 label_visibility="collapsed"
             )
 
-            st.write("")
             if st.button("🚀 XÁC NHẬN TÊN & XEM LUẬT CHƠI", type="primary", use_container_width=True):
                 clean_name = name_val.strip()
                 if len(clean_name) == 0:
@@ -1535,7 +1745,7 @@ elif st.session_state.stage == "intro":
     intro_dialogues = [
         (
             "npc_hi",
-            f"Rất vui được gặp <span class='hl-orange'>{p_name}</span>! Mình là <span class='hl-blue'>Mèo Fin</span>. Bạn có thể <span class='hl-green'>kéo thả mình đi khắp sân khấu</span>, bật nút <span class='hl-orange'>Đi dạo</span> hoặc vào <span class='hl-blue'>Cửa Hàng</span> sắm phụ kiện cho mình!"
+            f"Rất vui được gặp <span class='hl-orange'>{p_name}</span>! Mình là <span class='hl-blue'>Mèo Fin</span>. Bạn có thể chạm vào mình để đổi biểu cảm, bật nút <span class='hl-orange'>Đi dạo</span> hoặc vào <span class='hl-blue'>Cửa Hàng</span> sắm phụ kiện cho mình!"
         ),
         (
             "npc_cheer",
@@ -1556,8 +1766,7 @@ elif st.session_state.stage == "intro":
         dialogue_id=f"intro_{st.session_state.intro_idx}"
     )
 
-    st.write("")
-    _, c_btn1, c_btn2, _ = st.columns([1.1, 1.4, 1.4, 1.1])
+    _, c_btn1, c_btn2, _ = st.columns([0.8, 1.5, 1.5, 0.8])
     if st.session_state.intro_idx < len(intro_dialogues) - 1:
         if c_btn1.button("Tiếp theo ➡️", type="primary", use_container_width=True):
             st.session_state.intro_idx += 1
@@ -1597,7 +1806,6 @@ elif st.session_state.stage == "select_difficulty":
                 st.markdown(f"- 🔄 **Thời gian:** `{cfg['rounds']} vòng đầu tư`")
                 st.markdown(f"- 🏆 **Tiền lãi yêu cầu:** `+{fmt_vnd(cfg['target_profit'])}`")
                 st.caption(cfg["desc"])
-                st.write("")
                 if st.button(f"Chọn mức {cfg['name'].split('•')[0].strip()}", key=f"btn_{key}", type="primary", use_container_width=True):
                     start_new_game(key)
                     st.rerun()
@@ -1620,9 +1828,11 @@ elif st.session_state.stage == "playing":
     cur_profit = cur_cap - init_cap
     target_profit = st.session_state.target_profit
 
-    m1, m2, m3, m4 = st.columns(4)
+    m1, m2 = st.columns(2)
     m1.metric("🔄 Vòng Hiện Tại", f"Vòng {st.session_state.current_round} / {st.session_state.max_rounds}")
     m2.metric(f"💰 Vốn Của {p_name}", fmt_tr(cur_cap))
+
+    m3, m4 = st.columns(2)
     m3.metric(
         "📈 Tiền Lãi Tích Lũy",
         f"{cur_profit / 1_000_000:+,.2f} triệu",
@@ -1638,41 +1848,38 @@ elif st.session_state.stage == "playing":
         unsafe_allow_html=True
     )
 
-    if st.session_state.intel_tip:
+    if st.session_state.get("intel_tip"):
         st.markdown(f"<div class='intel-banner'>{st.session_state.intel_tip}</div>", unsafe_allow_html=True)
 
     # --- THANH BỘ 3 THẺ QUYỀN NĂNG CHIẾN THUẬT ---
     with st.container(border=True):
-        st.markdown("#### 🃏 Bộ Thẻ Quyền Năng Chiến Thuật (Mỗi thẻ dùng 1 lần/trận)")
+        st.markdown("#### 🃏 Bộ Thẻ Quyền Năng (Mỗi thẻ dùng 1 lần/trận)")
         tc1, tc2, tc3 = st.columns(3)
 
-        # Thẻ 1: Bảo Hiểm Vốn
         with tc1:
-            used_shield = st.session_state.cards_used["shield"]
+            used_shield = st.session_state.cards_used.get("shield", False)
             is_active_shield = (st.session_state.active_card == "shield")
-            st.markdown("**🛡️ Thẻ Bảo Hiểm Vốn**")
-            st.caption("Chặn mức lỗ tối đa của cả danh mục vòng này không vượt quá -5%.")
+            st.markdown("**🛡️ Bảo Hiểm Vốn**")
+            st.caption("Chặn mức lỗ tối đa cả danh mục vòng này không vượt quá -5%.")
             if is_active_shield:
-                st.success("✨ ĐANG KÍCH HOẠT CHO VÒNG NÀY")
+                st.success("✨ ĐANG KÍCH HOẠT")
             elif used_shield:
                 st.button("Đã sử dụng", key="btn_card_shield_used", disabled=True, use_container_width=True)
             else:
-                if st.button("Kích hoạt Bảo Hiểm 🛡️", key="btn_card_shield", disabled=(st.session_state.active_card is not None), use_container_width=True):
+                if st.button("Dùng Bảo Hiểm 🛡️", key="btn_card_shield", disabled=(st.session_state.active_card is not None), use_container_width=True):
                     st.session_state.cards_used["shield"] = True
                     st.session_state.active_card = "shield"
                     st.rerun()
 
-        # Thẻ 2: Tin Tình Báo
         with tc2:
-            used_intel = st.session_state.cards_used["intel"]
-            st.markdown("**🕵️ Thẻ Tin Tình Báo**")
-            st.caption("Mèo Fin tiết lộ ngay 1 kênh chắc chắn tăng hoặc sập trong vòng này.")
+            used_intel = st.session_state.cards_used.get("intel", False)
+            st.markdown("**🕵️ Tin Tình Báo**")
+            st.caption("Mèo Fin tiết lộ ngay 1 kênh chắc chắn tăng hoặc sập vòng này.")
             if used_intel:
                 st.button("Đã sử dụng", key="btn_card_intel_used", disabled=True, use_container_width=True)
             else:
-                if st.button("Dùng Tin Tình Báo 🕵️", key="btn_card_intel", disabled=(st.session_state.active_card is not None), use_container_width=True):
+                if st.button("Dùng Tình Báo 🕵️", key="btn_card_intel", disabled=(st.session_state.active_card is not None), use_container_width=True):
                     st.session_state.cards_used["intel"] = True
-                    # Tìm kênh có biến động rõ rệt nhất từ kết quả đã gieo sẵn của vòng
                     outcomes = st.session_state.pre_rolled_outcomes
                     best_k = max(outcomes.keys(), key=lambda x: abs(outcomes[x]["ret_rate"]))
                     info = outcomes[best_k]
@@ -1683,18 +1890,17 @@ elif st.session_state.stage == "playing":
                     )
                     st.rerun()
 
-        # Thẻ 3: Đòn Bẩy x1.5
         with tc3:
-            used_lev = st.session_state.cards_used["leverage"]
+            used_lev = st.session_state.cards_used.get("leverage", False)
             is_active_lev = (st.session_state.active_card == "leverage")
-            st.markdown("**⚡ Thẻ Đòn Bẩy x1.5**")
-            st.caption("Nhân 1.5 lần biến động (cả lời lẫn lỗ) của kênh có tỷ trọng cao nhất.")
+            st.markdown("**⚡ Đòn Bẩy x1.5**")
+            st.caption("Nhân 1.5 lần biến động (cả lời lẫn lỗ) của kênh tỷ trọng cao nhất.")
             if is_active_lev:
-                st.success("⚡ ĐANG KÍCH HOẠT CHO VÒNG NÀY")
+                st.success("⚡ ĐANG KÍCH HOẠT")
             elif used_lev:
                 st.button("Đã sử dụng", key="btn_card_lev_used", disabled=True, use_container_width=True)
             else:
-                if st.button("Kích hoạt Đòn Bẩy ⚡", key="btn_card_lev", disabled=(st.session_state.active_card is not None), use_container_width=True):
+                if st.button("Dùng Đòn Bẩy ⚡", key="btn_card_lev", disabled=(st.session_state.active_card is not None), use_container_width=True):
                     st.session_state.cards_used["leverage"] = True
                     st.session_state.active_card = "leverage"
                     st.rerun()
@@ -1703,21 +1909,21 @@ elif st.session_state.stage == "playing":
 
     with col_left:
         with st.container(border=True):
-            st.subheader(f"⚖️ Phân Bổ Danh Mục Vòng {st.session_state.current_round} (Tổng phải bằng 100%)")
+            st.subheader(f"⚖️ Phân Bổ Vốn Vòng {st.session_state.current_round} (Tổng = 100%)")
 
             q1, q2, q3 = st.columns(3)
-            if q1.button("🛡️ An Toàn (60% Trái phiếu / 40% Vàng)", use_container_width=True):
+            if q1.button("🛡️ An Toàn", use_container_width=True):
                 st.session_state["alloc_bonds"] = 60
                 st.session_state["alloc_gold"] = 40
                 st.session_state["alloc_stocks"] = 0
                 st.session_state["alloc_tech"] = 0
                 st.session_state["alloc_crypto"] = 0
                 st.rerun()
-            if q2.button("⚖️ Cân Bằng (20% mỗi kênh)", use_container_width=True):
+            if q2.button("⚖️ Cân Bằng", use_container_width=True):
                 for a in ASSETS_CONFIG:
                     st.session_state[f"alloc_{a['key']}"] = 20
                 st.rerun()
-            if q3.button("🔥 Mạo Hiểm (40% Tech / 40% Crypto / 20% VN30)", use_container_width=True):
+            if q3.button("🔥 Mạo Hiểm", use_container_width=True):
                 st.session_state["alloc_bonds"] = 0
                 st.session_state["alloc_gold"] = 0
                 st.session_state["alloc_stocks"] = 20
@@ -1731,42 +1937,37 @@ elif st.session_state.stage == "playing":
             allocations = {}
             for asset in ASSETS_CONFIG:
                 k = asset["key"]
-                c_info, c_slider = st.columns([1.15, 1.35])
-                with c_info:
-                    st.markdown(f"**{asset['name']}** `{asset['risk_tag']}`")
-                    st.caption(asset["desc"])
-                with c_slider:
-                    pct = st.slider(
-                        f"Tỷ trọng {asset['name']} (%)",
-                        min_value=0,
-                        max_value=100,
-                        step=5,
-                        key=f"alloc_{k}",
-                        label_visibility="collapsed"
-                    )
-                    alloc_money = cur_cap * (pct / 100.0)
-                    st.markdown(f"Tỷ trọng: **{pct}%** (`{fmt_vnd(alloc_money)}`)")
+                st.markdown(f"**{asset['name']}** `{asset['risk_tag']}`")
+                st.caption(asset["desc"])
+                pct = st.slider(
+                    f"Tỷ trọng {asset['name']} (%)",
+                    min_value=0,
+                    max_value=100,
+                    step=5,
+                    key=f"alloc_{k}",
+                    label_visibility="collapsed"
+                )
+                alloc_money = cur_cap * (pct / 100.0)
+                st.markdown(f"Tỷ trọng: **{pct}%** (`{fmt_vnd(alloc_money)}`)")
+                st.markdown("<hr style='margin: 8px 0; border-color: rgba(148,163,184,0.18);'>", unsafe_allow_html=True)
                 total_pct += pct
                 allocations[k] = pct
 
-            st.divider()
             if total_pct == 100:
-                st.success(f"✅ Tổng tỷ trọng phân bổ: **{total_pct}%** — Sẵn sàng chốt lệnh!")
+                st.success(f"✅ Tổng tỷ trọng: **{total_pct}%** — Sẵn sàng chốt lệnh!")
             elif total_pct < 100:
-                st.warning(f"⚠️ Tổng tỷ trọng đang là **{total_pct}%** (Còn thiếu **{100 - total_pct}%** chưa phân bổ).")
+                st.warning(f"⚠️ Tổng tỷ trọng đang là **{total_pct}%** (Còn thiếu **{100 - total_pct}%**).")
             else:
-                st.error(f"❌ Tổng tỷ trọng đang vượt mức **{total_pct}%** (Thừa **{total_pct - 100}%**, hãy giảm bớt).")
+                st.error(f"❌ Tổng tỷ trọng vượt mức **{total_pct}%** (Thừa **{total_pct - 100}%**, hãy giảm bớt).")
 
             if st.button(
-                f"🎲 CHỐT DANH MỤC & MỞ KẾT QUẢ VÒNG {st.session_state.current_round}",
+                f"🎲 CHỐT DANH MỤC VÒNG {st.session_state.current_round}",
                 type="primary",
                 use_container_width=True,
                 disabled=(total_pct != 100)
             ):
-                # Lưu lịch sử phân bổ để phân tích "Hệ Đầu Tư" cuối trận
                 st.session_state.alloc_history.append(dict(allocations))
 
-                # Xác định kênh có tỷ trọng cao nhất (nếu bật Đòn Bẩy x1.5)
                 top_asset_key = max(allocations.keys(), key=lambda x: allocations[x])
                 active_card = st.session_state.active_card
                 outcomes = st.session_state.pre_rolled_outcomes
@@ -1805,7 +2006,6 @@ elif st.session_state.stage == "playing":
                         "Lời / Lỗ": pnl
                     })
 
-                # Áp dụng Thẻ Bảo Hiểm Vốn (-5% tối đa) nếu được bật
                 shield_saved = 0.0
                 if active_card == "shield":
                     min_allowed_cap = cur_cap * 0.95
@@ -1872,6 +2072,19 @@ elif st.session_state.stage == "playing":
                     st.rerun()
 
     with col_right:
+        if st.session_state.last_round_results is not None:
+            with st.container(border=True):
+                st.subheader(f"🧾 Kết Quả Vòng {st.session_state.current_round - 1}")
+                for r in st.session_state.last_round_results:
+                    if r["Vốn đặt"] > 0:
+                        color = "#34D399" if r["Lời / Lỗ"] >= 0 else "#F87171"
+                        pct_txt = f"{r['Biến động']:+.1f}% " if r["Biến động"] != 0 else ""
+                        st.markdown(
+                            f"**{r['Danh mục']}** ({r['Tỷ trọng']}): "
+                            f"<span style='color:{color}; font-weight:800;'>{pct_txt}({r['Lời / Lỗ']:+,.0f} đ)</span>",
+                            unsafe_allow_html=True
+                        )
+
         with st.container(border=True):
             st.subheader("📊 Hành Trình Vốn & Mục Tiêu")
             df_hist = pd.DataFrame(st.session_state.history)
@@ -1882,37 +2095,24 @@ elif st.session_state.stage == "playing":
                 mode="lines+markers",
                 name=f"Vốn của {p_name}",
                 line=dict(color="#38BDF8", width=3.5),
-                marker=dict(size=9)
+                marker=dict(size=8)
             ))
             fig.add_trace(go.Scatter(
                 x=df_hist["Vòng"],
                 y=df_hist["Mục tiêu (triệu)"],
                 mode="lines",
-                name="Mốc chiến thắng",
+                name="Mốc thắng",
                 line=dict(color="#FBBF24", dash="dash", width=2.5)
             ))
             fig.update_layout(
                 paper_bgcolor="rgba(0,0,0,0)",
                 plot_bgcolor="rgba(15,23,42,0.45)",
                 font=dict(color="#F8FAFC"),
-                height=250,
-                margin=dict(l=10, r=10, t=10, b=10),
+                height=230,
+                margin=dict(l=8, r=8, t=8, b=8),
                 legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
             )
             st.plotly_chart(fig, use_container_width=True)
-
-        if st.session_state.last_round_results is not None:
-            with st.container(border=True):
-                st.subheader(f"🧾 Kết Quả Chi Tiết Vòng {st.session_state.current_round - 1}")
-                for r in st.session_state.last_round_results:
-                    if r["Vốn đặt"] > 0:
-                        color = "#34D399" if r["Lời / Lỗ"] >= 0 else "#F87171"
-                        pct_txt = f"{r['Biến động']:+.1f}% " if r["Biến động"] != 0 else ""
-                        st.markdown(
-                            f"**{r['Danh mục']}** ({r['Tỷ trọng']}): "
-                            f"<span style='color:{color}; font-weight:800;'>{pct_txt}({r['Lời / Lỗ']:+,.0f} đ)</span>",
-                            unsafe_allow_html=True
-                        )
 
         if st.button("🔄 Đổi mức độ / Chơi lại từ đầu", use_container_width=True):
             st.session_state.stage = "select_difficulty"
@@ -1926,12 +2126,11 @@ elif st.session_state.stage == "gameover":
     final_cap = st.session_state.current_capital
     init_cap = st.session_state.initial_capital
     final_profit = final_cap - init_cap
-    roi_pct = (final_profit / init_cap) * 100.0
+    roi_pct = (final_profit / max(1, init_cap)) * 100.0
     target_profit = st.session_state.target_profit
     diff_cfg = DIFFICULTIES[st.session_state.diff_key]
     is_victory = final_profit >= target_profit
 
-    # Phân tích Hệ Đầu Tư & Ghi danh BXH Cá Mập (chỉ cộng thưởng FinCoin 1 lần cho mỗi trận)
     archetype = analyze_investment_archetype(st.session_state.alloc_history)
     if "reward_granted_round" not in st.session_state or st.session_state.reward_granted_round != id(st.session_state.alloc_history):
         earned_fc = max(5, int(max(0, final_profit) / 1_500_000) + (25 if is_victory else 5))
@@ -1959,10 +2158,10 @@ elif st.session_state.stage == "gameover":
         st.markdown(
             f"""
             <div class="win-banner">
-                <div style="font-size:14px; letter-spacing:2px; color:#A7F3D0; font-weight:800;">🏆 CHỨNG NHẬN DANH HIỆU CHÍNH THỨC • VINH DANH {p_name.upper()}</div>
-                <div style="font-size:30px; font-weight:900; color:#FBBF24; margin:8px 0;">{earned_title}</div>
-                <div style="font-size:16px; color:#F8FAFC;">
-                    Tổng vốn cuối kỳ: <b>{fmt_vnd(final_cap)}</b> • Tiền lãi: <b>+{fmt_vnd(final_profit)} ({roi_pct:+.1f}%)</b> • Thưởng: <b style="color:#FDE047;">+{earned_fc} 🪙 FinCoin</b>
+                <div style="font-size:13px; letter-spacing:1.5px; color:#A7F3D0; font-weight:800;">🏆 CHỨNG NHẬN DANH HIỆU • {p_name.upper()}</div>
+                <div style="font-size:24px; font-weight:900; color:#FBBF24; margin:6px 0;">{earned_title}</div>
+                <div style="font-size:14.5px; color:#F8FAFC;">
+                    Tổng vốn: <b>{fmt_vnd(final_cap)}</b> • Lãi: <b>+{fmt_vnd(final_profit)} ({roi_pct:+.1f}%)</b> • Thưởng: <b style="color:#FDE047;">+{earned_fc} 🪙 FC</b>
                 </div>
             </div>
             """,
@@ -1983,26 +2182,25 @@ elif st.session_state.stage == "gameover":
         st.markdown(
             f"""
             <div class="lose-banner">
-                <div style="font-size:26px; font-weight:900; color:#FCA5A5;">💥 {p_name.upper()} CHƯA ĐẠT MỤC TIÊU LỢI NHUẬN</div>
-                <p style="font-size:15.5px; color:#FEE2E2; margin-top:6px;">
-                    Yêu cầu: <b>+{fmt_vnd(target_profit)}</b> • Kết quả của bạn: <b>{final_profit:+,.0f} đ ({roi_pct:+.1f}%)</b> • Thưởng khích lệ: <b style="color:#FDE047;">+{earned_fc} 🪙 FinCoin</b>
+                <div style="font-size:22px; font-weight:900; color:#FCA5A5;">💥 {p_name.upper()} CHƯA ĐẠT MỤC TIÊU</div>
+                <p style="font-size:14.5px; color:#FEE2E2; margin-top:6px;">
+                    Yêu cầu: <b>+{fmt_vnd(target_profit)}</b> • Kết quả: <b>{final_profit:+,.0f} đ ({roi_pct:+.1f}%)</b> • Thưởng khích lệ: <b style="color:#FDE047;">+{earned_fc} 🪙 FC</b>
                 </p>
             </div>
             """,
             unsafe_allow_html=True
         )
 
-    # --- KHU VỰC PHÂN TÍCH "HỆ ĐẦU TƯ" & BẢNG XẾP HẠNG CÁ MẬP ---
     col_arch, col_lb = st.columns([1.05, 1.25])
 
     with col_arch:
         st.markdown(
             f"""
             <div class="archetype-box">
-                <div style="font-size:12.5px; letter-spacing:1.5px; color:#D8B4FE; font-weight:800;">🧬 HỒ SƠ PHÂN TÍCH TÍNH CÁCH TÀI CHÍNH</div>
-                <div style="font-size:24px; font-weight:900; color:#FBBF24; margin:6px 0;">{archetype['title']}</div>
-                <div style="font-size:14.5px; color:#E2E8F0; font-style:italic; margin-bottom:10px;">"{archetype['tagline']}"</div>
-                <div style="font-size:14px; color:#CBD5E1; line-height:1.55;">
+                <div style="font-size:12px; letter-spacing:1.2px; color:#D8B4FE; font-weight:800;">🧬 HỒ SƠ TÍNH CÁCH TÀI CHÍNH</div>
+                <div style="font-size:21px; font-weight:900; color:#FBBF24; margin:5px 0;">{archetype['title']}</div>
+                <div style="font-size:14px; color:#E2E8F0; font-style:italic; margin-bottom:8px;">"{archetype['tagline']}"</div>
+                <div style="font-size:13.5px; color:#CBD5E1; line-height:1.5;">
                     ✅ <b>Điểm mạnh:</b> {archetype['strength']}<br>
                     💡 <b>Lời khuyên từ Mèo Fin:</b> {archetype['advice']}
                 </div>
@@ -2033,14 +2231,14 @@ elif st.session_state.stage == "gameover":
                 paper_bgcolor="rgba(0,0,0,0)",
                 plot_bgcolor="rgba(15,23,42,0.45)",
                 font=dict(color="#F8FAFC"),
-                height=210,
-                margin=dict(l=10, r=10, t=10, b=10)
+                height=205,
+                margin=dict(l=8, r=8, t=8, b=8)
             )
             st.plotly_chart(fig, use_container_width=True)
 
     with col_lb:
         with st.container(border=True):
-            st.subheader("🏆 Bảng Xếp Hạng Cá Mập FIN-CITY (Top ROI %)")
+            st.subheader("🏆 Bảng Xếp Hạng Cá Mập (Top ROI %)")
             board = get_global_leaderboard()
             medals = ["🥇", "🥈", "🥉"]
             lb_rows = []
@@ -2054,7 +2252,7 @@ elif st.session_state.stage == "gameover":
                     "Mức": entry["diff"],
                     "ROI": f"{entry['roi']:+.1f}%"
                 })
-            st.dataframe(pd.DataFrame(lb_rows), use_container_width=True, hide_index=True, height=345)
+            st.dataframe(pd.DataFrame(lb_rows), use_container_width=True, hide_index=True, height=330)
 
     b1, b2, b3 = st.columns([1.3, 1.3, 1.1])
     if b1.button("🔁 CHƠI LẠI MỨC NÀY NGAY", type="primary", use_container_width=True):
