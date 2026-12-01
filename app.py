@@ -26,7 +26,6 @@ html, body, [class*="css"] {
     color: #F8FAFC;
 }
 
-/* Làm trong suốt các lớp nền của Streamlit để lộ thành phố 3D phía sau */
 .stApp,
 [data-testid="stAppViewContainer"],
 [data-testid="stMain"],
@@ -41,10 +40,9 @@ header[data-testid="stHeader"] {
 [data-testid="stMainBlockContainer"] {
     position: relative;
     z-index: 2;
-    padding-top: 1.2rem !important;
+    padding-top: 1.1rem !important;
 }
 
-/* Thẻ chỉ số HUD hiệu ứng kính mờ */
 div[data-testid="stMetric"] {
     background: rgba(11, 17, 32, 0.78) !important;
     backdrop-filter: blur(12px);
@@ -65,7 +63,6 @@ div[data-testid="stMetricLabel"] {
     font-weight: 700 !important;
 }
 
-/* Khung thẻ nội dung kính mờ */
 div[data-testid="stVerticalBlockBorderWrapper"] {
     background: rgba(11, 17, 32, 0.80) !important;
     backdrop-filter: blur(14px);
@@ -75,7 +72,6 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
 }
 
-/* Nút bấm nổi bật */
 .stButton > button {
     border-radius: 14px !important;
     font-family: 'Nunito', sans-serif !important;
@@ -94,7 +90,6 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     border: none !important;
 }
 
-/* Ô nhập tên người chơi */
 div[data-testid="stTextInput"] input {
     background: rgba(15, 23, 42, 0.9) !important;
     color: #F8FAFC !important;
@@ -106,7 +101,6 @@ div[data-testid="stTextInput"] input {
     text-align: center;
 }
 
-/* Hộp bản tin thị trường */
 .news-banner {
     background: rgba(14, 24, 48, 0.82);
     backdrop-filter: blur(12px);
@@ -118,7 +112,6 @@ div[data-testid="stTextInput"] input {
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
 }
 
-/* Khung thua cuộc / chơi lại */
 .lose-banner {
     background: rgba(69, 10, 10, 0.88);
     backdrop-filter: blur(12px);
@@ -130,7 +123,6 @@ div[data-testid="stTextInput"] input {
     box-shadow: 0 10px 30px rgba(239, 68, 68, 0.35);
 }
 
-/* Khung chiến thắng / danh hiệu */
 .win-banner {
     background: rgba(6, 78, 59, 0.88);
     backdrop-filter: blur(12px);
@@ -151,16 +143,30 @@ def fmt_vnd(val):
 def fmt_tr(val):
     return f"{val / 1_000_000:,.2f} triệu"
 
-# --- ĐỌC ẢNH MÈO FIN TỪ THƯ MỤC ASSETS ---
-def get_npc_base64(base_name):
+# --- ĐỌC TOÀN BỘ BỘ BIỂU CẢM MÈO FIN TỪ THƯ MỤC ASSETS ---
+def load_all_npc_sprites():
     assets_dir = Path(__file__).parent / "assets"
-    for ext in [".png", ".PNG", ".jpg", ".jpeg", ".webp"]:
-        img_path = assets_dir / f"{base_name}{ext}"
-        if img_path.exists():
-            mime = "image/jpeg" if ext.lower() in [".jpg", ".jpeg"] else "image/png"
-            b64 = base64.b64encode(img_path.read_bytes()).decode()
-            return f"data:{mime};base64,{b64}"
-    return ""
+    mood_keys = ["npc_hi", "npc_cheer", "npc_sad", "npc_rich"]
+    sprites = {}
+    for key in mood_keys:
+        for ext in [".png", ".PNG", ".jpg", ".jpeg", ".webp"]:
+            img_path = assets_dir / f"{key}{ext}"
+            if img_path.exists():
+                mime = "image/jpeg" if ext.lower() in [".jpg", ".jpeg"] else "image/png"
+                b64 = base64.b64encode(img_path.read_bytes()).decode()
+                sprites[key] = f"data:{mime};base64,{b64}"
+                break
+        if key not in sprites:
+            sprites[key] = ""
+    # Dự phòng nếu chưa có npc_sad thì dùng tạm npc_warn nếu có
+    if not sprites["npc_sad"]:
+        for ext in [".png", ".PNG", ".jpg", ".jpeg"]:
+            fallback = assets_dir / f"npc_warn{ext}"
+            if fallback.exists():
+                b64 = base64.b64encode(fallback.read_bytes()).decode()
+                sprites["npc_sad"] = f"data:image/png;base64,{b64}"
+                break
+    return sprites
 
 # --- COMPONENT 1: NỀN ĐÔ THỊ CYBERPUNK 3D TOÀN MÀN HÌNH (THREE.JS) ---
 def render_fullscreen_cyberpunk_city(mood_state="neutral", growth_ratio=1.0):
@@ -193,7 +199,6 @@ def render_fullscreen_cyberpunk_city(mood_state="neutral", growth_ratio=1.0):
     <body>
     <canvas id="bg-canvas"></canvas>
     <script>
-        // Ghim iframe ra toàn màn hình làm background cố định phía sau Streamlit
         try {
             if (window.frameElement) {
                 window.frameElement.style.cssText =
@@ -220,7 +225,6 @@ def render_fullscreen_cyberpunk_city(mood_state="neutral", growth_ratio=1.0):
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
-        // Ánh sáng đô thị
         const ambient = new THREE.AmbientLight(0xffffff, 0.45);
         scene.add(ambient);
 
@@ -232,12 +236,10 @@ def render_fullscreen_cyberpunk_city(mood_state="neutral", growth_ratio=1.0):
         neonMagenta.position.set(16, 20, -10);
         scene.add(neonMagenta);
 
-        // Mặt đường & Lưới Cyber Grid kéo dài tới chân trời
         const gridMain = isBear ? 0xe11d48 : (isBull ? 0x10b981 : 0x0284c7);
         const gridHelper = new THREE.GridHelper(140, 70, gridMain, 0x111c33);
         scene.add(gridHelper);
 
-        // Đại lộ ánh sáng trung tâm
         const roadGeo = new THREE.PlaneGeometry(10, 140);
         const roadMat = new THREE.MeshBasicMaterial({
             color: isBear ? 0x2a0811 : 0x091326,
@@ -248,7 +250,6 @@ def render_fullscreen_cyberpunk_city(mood_state="neutral", growth_ratio=1.0):
         road.position.y = 0.02;
         scene.add(road);
 
-        // Dựng các tòa nhà chọc trời Cyberpunk dọc hai bên đại lộ
         const cityGroup = new THREE.Group();
         scene.add(cityGroup);
 
@@ -275,7 +276,6 @@ def render_fullscreen_cyberpunk_city(mood_state="neutral", growth_ratio=1.0):
             const building = new THREE.Mesh(bGeo, bMat);
             building.position.set(bx, bh / 2, bz);
 
-            // Viền đèn Neon dọc cạnh tòa nhà
             const accentColor = palette[i % palette.length];
             const edges = new THREE.EdgesGeometry(bGeo);
             const lineMat = new THREE.LineBasicMaterial({
@@ -285,7 +285,6 @@ def render_fullscreen_cyberpunk_city(mood_state="neutral", growth_ratio=1.0):
             });
             building.add(new THREE.LineSegments(edges, lineMat));
 
-            // Dải cửa sổ phát sáng trên thân tháp
             if (bh > 8) {
                 const stripGeo = new THREE.BoxGeometry(bw * 1.02, 0.25, bd * 1.02);
                 const stripMat = new THREE.MeshBasicMaterial({ color: accentColor });
@@ -297,7 +296,6 @@ def render_fullscreen_cyberpunk_city(mood_state="neutral", growth_ratio=1.0):
             cityGroup.add(building);
         }
 
-        // Xe bay Neon lướt qua giữa các tòa nhà
         const flyers = [];
         for (let i = 0; i < 18; i++) {
             const fGeo = new THREE.BoxGeometry(0.35, 0.16, 2.4);
@@ -315,7 +313,6 @@ def render_fullscreen_cyberpunk_city(mood_state="neutral", growth_ratio=1.0):
             scene.add(flyer);
         }
 
-        // Hệ thống hạt 3D (Tiền vàng / Năng lượng / Mưa bão)
         const partCount = 320;
         const partGeo = new THREE.BufferGeometry();
         const pos = new Float32Array(partCount * 3);
@@ -334,7 +331,6 @@ def render_fullscreen_cyberpunk_city(mood_state="neutral", growth_ratio=1.0):
         const particles = new THREE.Points(partGeo, partMat);
         scene.add(particles);
 
-        // Theo dõi chuột trên toàn trang Streamlit để xoay nhẹ góc nhìn 3D
         let targetMouseX = 0, targetMouseY = 0;
         const handleMove = (e) => {
             const w = window.parent ? window.parent.innerWidth : window.innerWidth;
@@ -348,33 +344,29 @@ def render_fullscreen_cyberpunk_city(mood_state="neutral", growth_ratio=1.0):
             window.addEventListener("mousemove", handleMove);
         }
 
-        const handleResize = () => {
+        window.addEventListener("resize", () => {
             camera.aspect = window.innerWidth / window.innerHeight;
             camera.updateProjectionMatrix();
             renderer.setSize(window.innerWidth, window.innerHeight);
-        };
-        window.addEventListener("resize", handleResize);
+        });
 
         let clock = 0;
         function animate() {
             requestAnimationFrame(animate);
             clock += 0.01;
 
-            // Di chuyển camera lướt nhẹ + xoay theo chuột
             const camTargetX = targetMouseX * 4.2 + Math.sin(clock * 0.6) * 1.2;
             const camTargetY = 11 - targetMouseY * 2.5;
             camera.position.x += (camTargetX - camera.position.x) * 0.04;
             camera.position.y += (camTargetY - camera.position.y) * 0.04;
             camera.lookAt(0, 6.5, -18);
 
-            // Xe bay lướt liên tục
             flyers.forEach(f => {
                 f.mesh.position.z += f.speed;
                 if (f.mesh.position.z > 35) f.mesh.position.z = -65;
                 if (f.mesh.position.z < -65) f.mesh.position.z = 35;
             });
 
-            // Hạt bay lên hoặc mưa rơi
             const arr = particles.geometry.attributes.position.array;
             for (let i = 1; i < arr.length; i += 3) {
                 if (isBear) {
@@ -397,26 +389,23 @@ def render_fullscreen_cyberpunk_city(mood_state="neutral", growth_ratio=1.0):
     html_code = template.replace("__PAYLOAD__", payload)
     components.html(html_code, height=0)
 
-# --- COMPONENT 2: MÈO FIN TƯƠNG TÁC DI CHUYỂN + HỘP THOẠI ANIMAL CROSSING ---
+# --- COMPONENT 2: MÈO FIN TOÀN THÂN TƯƠNG TÁC + ĐA BIỂU CẢM + HỘP THOẠI ---
 def render_interactive_meo_fin(npc_mood, player_name, message_html, dialogue_id="dlg_0"):
-    img_src = get_npc_base64(npc_mood)
-    avatar_html = (
-        f'<img src="{img_src}" class="cat-img" draggable="false" alt="Mèo Fin"/>'
-        if img_src else '<div class="cat-fallback">🐱</div>'
-    )
-
+    sprites = load_all_npc_sprites()
     safe_name = player_name if player_name else "Bạn"
-    fun_quotes = [
-        f"Meow~! <span class='hl-orange'>{safe_name}</span> kéo mình đi dạo khắp FIN-CITY thích quá đi!",
-        f"Này <span class='hl-blue'>{safe_name}</span>, nhớ đọc kỹ bản tin thị trường trước khi chốt tỷ trọng nhé!",
-        f"Bí mật nè <span class='hl-green'>{safe_name}</span>: Đừng bao giờ dồn 100% vốn vào Crypto trừ khi bạn thích cảm giác mạnh!",
-        f"Nhún nhảy nào <span class='hl-orange'>{safe_name}</span>! Cứ giữ cái đầu lạnh là kiểu gì cũng vượt chỉ tiêu!",
-        f"Cảm ơn <span class='hl-blue'>{safe_name}</span> đã vuốt ve mình nha! Chúc vòng tới danh mục xanh mướt!"
-    ]
+
+    mood_reactions = {
+        "npc_hi": f"Chào <span class='hl-orange'>{safe_name}</span>! Mèo Fin đã sẵn sàng cùng bạn chinh phục phố tài chính!",
+        "npc_cheer": f"Cố lên <span class='hl-orange'>{safe_name}</span> ơi!! Tin vào chiến lược của mình, cú bứt phá đang ở ngay phía trước!",
+        "npc_sad": f"Huhu đừng buồn nha <span class='hl-orange'>{safe_name}</span>... Thị trường có lúc thăng trầm, vòng sau tụi mình làm lại!",
+        "npc_rich": f"Đỉnh nóc kịch trần luôn <span class='hl-orange'>{safe_name}</span>! Phong thái của một bậc thầy đầu tư đích thực!"
+    }
 
     payload = json.dumps({
+        "mood": npc_mood if npc_mood in sprites else "npc_hi",
+        "sprites": sprites,
         "msg": message_html,
-        "funQuotes": fun_quotes,
+        "moodReactions": mood_reactions,
         "id": dialogue_id
     })
 
@@ -437,23 +426,23 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, dialogue_id=
         .playground {
             position: relative;
             width: 100%;
-            height: 205px;
+            height: 245px;
             max-width: 1180px;
             margin: 0 auto;
         }
-        /* Nhân vật Mèo Fin có thể kéo thả & đi dạo */
+        /* Nhân vật Mèo Fin toàn thân (đủ tay chân) */
         #cat-actor {
             position: absolute;
             left: 16px;
-            top: 26px;
-            width: 132px;
-            height: 142px;
+            top: 12px;
+            width: 156px;
+            height: 176px;
             cursor: grab;
             z-index: 10;
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
+            justify-content: flex-end;
             touch-action: none;
         }
         #cat-actor:active {
@@ -461,65 +450,71 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, dialogue_id=
         }
         .cat-aura {
             position: absolute;
-            width: 118px;
-            height: 118px;
+            bottom: 14px;
+            width: 136px;
+            height: 136px;
             border-radius: 50%;
-            background: radial-gradient(circle, rgba(56,189,248,0.32) 0%, rgba(15,23,42,0) 72%);
+            background: radial-gradient(circle, rgba(56,189,248,0.34) 0%, rgba(15,23,42,0) 72%);
+            pointer-events: none;
+        }
+        .cat-shadow {
+            width: 84px;
+            height: 14px;
+            background: rgba(0, 0, 0, 0.55);
+            border-radius: 50%;
+            margin-top: -8px;
+            filter: blur(2px);
             pointer-events: none;
         }
         .cat-img {
-            width: 116px;
-            height: 116px;
+            width: 148px;
+            height: 148px;
             object-fit: contain;
-            filter: drop-shadow(0 8px 14px rgba(0,0,0,0.55));
+            filter: drop-shadow(0 8px 14px rgba(0,0,0,0.5));
             pointer-events: none;
         }
         .cat-fallback {
-            font-size: 76px;
+            font-size: 88px;
             pointer-events: none;
         }
-        .drag-tag {
-            margin-top: 2px;
-            background: rgba(15, 23, 42, 0.85);
-            border: 1px solid #38BDF8;
-            color: #38BDF8;
-            font-size: 10.5px;
-            font-weight: 800;
-            padding: 2px 9px;
-            border-radius: 999px;
-            pointer-events: none;
-            white-space: nowrap;
-        }
-        /* Nút điều khiển Mèo Fin đi dạo */
+        /* Thanh điều khiển hành động & biểu cảm của Mèo Fin */
         .cat-controls {
             position: absolute;
-            left: 16px;
+            left: 12px;
             bottom: 4px;
             z-index: 12;
             display: flex;
-            gap: 6px;
+            gap: 5px;
+            flex-wrap: wrap;
         }
         .mini-btn {
             background: rgba(15, 23, 42, 0.88);
-            border: 1px solid #F59E0B;
-            color: #FDE68A;
+            border: 1px solid rgba(56, 189, 248, 0.55);
+            color: #E2E8F0;
             font-family: 'Nunito', sans-serif;
             font-size: 11.5px;
             font-weight: 800;
-            padding: 4px 11px;
+            padding: 4px 10px;
             border-radius: 999px;
             cursor: pointer;
-            transition: transform 0.15s ease, background 0.15s ease;
+            transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
         }
         .mini-btn:hover {
-            background: #92400E;
-            transform: scale(1.05);
+            background: #1E293B;
+            border-color: #F59E0B;
+            color: #FDE68A;
+            transform: translateY(-1px);
         }
-        /* Khung thoại Animal Crossing tự động né Mèo Fin */
+        .mini-btn.active {
+            background: #92400E;
+            border-color: #F59E0B;
+            color: #FEF3C7;
+        }
+        /* Khung thoại Animal Crossing tự động né vị trí Mèo Fin */
         #bubble-wrap {
             position: absolute;
-            top: 24px;
-            left: 164px;
+            top: 28px;
+            left: 184px;
             right: 12px;
             cursor: pointer;
             z-index: 5;
@@ -544,7 +539,7 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, dialogue_id=
             color: #451A03;
             border-radius: 30px;
             padding: 22px 28px 20px 28px;
-            min-height: 112px;
+            min-height: 120px;
             display: flex;
             align-items: center;
             box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45), inset 0 -4px 0 #FDE68A;
@@ -591,22 +586,25 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, dialogue_id=
     </head>
     <body>
         <div class="playground" id="stage">
-            <div id="cat-actor" title="Kéo thả để di chuyển Mèo Fin hoặc bấm để tương tác!">
+            <div id="cat-actor" title="Kéo thả Mèo Fin di chuyển hoặc bấm để đổi biểu cảm!">
                 <div class="cat-aura"></div>
-                <div id="cat-sprite">__AVATAR__</div>
-                <div class="drag-tag">✋ Kéo / Bấm Mèo Fin</div>
+                <div id="cat-sprite"></div>
+                <div class="cat-shadow"></div>
             </div>
 
             <div class="cat-controls">
                 <button class="mini-btn" id="btn-patrol">🚶 Đi dạo</button>
-                <button class="mini-btn" id="btn-jump">✨ Nhảy vui</button>
+                <button class="mini-btn mood-btn" data-mood="npc_hi">😊 Chào</button>
+                <button class="mini-btn mood-btn" data-mood="npc_cheer">🔥 Cổ vũ</button>
+                <button class="mini-btn mood-btn" data-mood="npc_sad">😢 Buồn</button>
+                <button class="mini-btn mood-btn" data-mood="npc_rich">😎 Ngầu</button>
             </div>
 
             <div id="bubble-wrap" title="Bấm vào khung để hiện nhanh toàn bộ chữ">
-                <div class="name-pill">🐾 Mèo Fin</div>
+                <div class="name-pill" id="speaker-badge">🐾 Mèo Fin</div>
                 <div class="speech-box">
                     <div class="speech-text" id="speech-txt"></div>
-                    <div class="skip-hint">Bấm để hiện nhanh ▸</div>
+                    <div class="skip-hint">Kéo mèo hoặc bấm để hiện nhanh ▸</div>
                     <div class="next-indicator" id="tri-node"></div>
                 </div>
             </div>
@@ -616,11 +614,112 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, dialogue_id=
             const DATA = __PAYLOAD__;
             const stage = document.getElementById("stage");
             const cat = document.getElementById("cat-actor");
-            const sprite = document.getElementById("cat-sprite");
+            const spriteBox = document.getElementById("cat-sprite");
             const bubble = document.getElementById("bubble-wrap");
             const target = document.getElementById("speech-txt");
             const btnPatrol = document.getElementById("btn-patrol");
-            const btnJump = document.getElementById("btn-jump");
+            const moodBtns = document.querySelectorAll(".mood-btn");
+
+            // Tự động tách nền trắng ngoài viền ảnh sprite (giữ nguyên lông trắng & mắt)
+            const transparentCache = {};
+            function removeOuterWhiteBg(dataUrl, callback) {
+                if (!dataUrl) { callback(""); return; }
+                if (transparentCache[dataUrl]) { callback(transparentCache[dataUrl]); return; }
+
+                const img = new Image();
+                img.onload = () => {
+                    const size = 280;
+                    const cvs = document.createElement("canvas");
+                    cvs.width = size;
+                    cvs.height = size;
+                    const ctx = cvs.getContext("2d");
+                    ctx.drawImage(img, 0, 0, size, size);
+
+                    const imgData = ctx.getImageData(0, 0, size, size);
+                    const d = imgData.data;
+                    const visited = new Uint8Array(size * size);
+                    const queue = new Int32Array(size * size);
+                    let head = 0, tail = 0;
+
+                    function isBgWhite(idx) {
+                        const p = idx * 4;
+                        return d[p] >= 232 && d[p + 1] >= 232 && d[p + 2] >= 232;
+                    }
+
+                    function pushIfBg(x, y) {
+                        if (x < 0 || x >= size || y < 0 || y >= size) return;
+                        const idx = y * size + x;
+                        if (!visited[idx] && isBgWhite(idx)) {
+                            visited[idx] = 1;
+                            queue[tail++] = idx;
+                        }
+                    }
+
+                    for (let x = 0; x < size; x++) {
+                        pushIfBg(x, 0);
+                        pushIfBg(x, size - 1);
+                    }
+                    for (let y = 0; y < size; y++) {
+                        pushIfBg(0, y);
+                        pushIfBg(size - 1, y);
+                    }
+
+                    while (head < tail) {
+                        const idx = queue[head++];
+                        d[idx * 4 + 3] = 0;
+                        const x = idx % size;
+                        const y = (idx / size) | 0;
+                        pushIfBg(x - 1, y);
+                        pushIfBg(x + 1, y);
+                        pushIfBg(x, y - 1);
+                        pushIfBg(x, y + 1);
+                    }
+
+                    // Làm mượt viền răng cưa
+                    for (let y = 1; y < size - 1; y++) {
+                        for (let x = 1; x < size - 1; x++) {
+                            const idx = y * size + x;
+                            if (!visited[idx]) {
+                                const hasTransparentNeighbor =
+                                    visited[idx - 1] || visited[idx + 1] ||
+                                    visited[idx - size] || visited[idx + size];
+                                if (hasTransparentNeighbor) {
+                                    const p = idx * 4;
+                                    const brightness = (d[p] + d[p + 1] + d[p + 2]) / 3;
+                                    if (brightness > 195) {
+                                        d[p + 3] = Math.max(0, Math.min(255, (255 - brightness) * 3.5));
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    ctx.putImageData(imgData, 0, 0);
+                    const cleanUrl = cvs.toDataURL("image/png");
+                    transparentCache[dataUrl] = cleanUrl;
+                    callback(cleanUrl);
+                };
+                img.src = dataUrl;
+            }
+
+            let currentMood = DATA.mood;
+            function setCatSprite(moodKey) {
+                currentMood = moodKey;
+                moodBtns.forEach(b => b.classList.toggle("active", b.dataset.mood === moodKey));
+
+                const rawSrc = DATA.sprites[moodKey] || DATA.sprites["npc_hi"] || "";
+                const emojiMap = { npc_hi: "🐱", npc_cheer: "🦁", npc_sad: "😿", npc_rich: "😎" };
+
+                if (!rawSrc) {
+                    spriteBox.innerHTML = `<div class="cat-fallback">${emojiMap[moodKey] || "🐱"}</div>`;
+                    return;
+                }
+                removeOuterWhiteBg(rawSrc, (cleanSrc) => {
+                    spriteBox.innerHTML = `<img src="${cleanSrc}" class="cat-img" draggable="false" alt="Mèo Fin"/>`;
+                });
+            }
+
+            setCatSprite(currentMood);
 
             // Hiệu ứng chạy chữ Typewriter
             let activeTimer = null;
@@ -659,41 +758,45 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, dialogue_id=
                 }
             });
 
-            // Hiệu ứng nhún nhảy cơ bản bằng GSAP
+            // Chuyển động nhún thở tự nhiên bằng GSAP
             if (window.gsap) {
                 gsap.from("#bubble-wrap", { scale: 0.94, opacity: 0, duration: 0.35, ease: "back.out(1.6)" });
-                gsap.to("#cat-sprite", { y: -7, duration: 1.1, repeat: -1, yoyo: true, ease: "sine.inOut" });
+                gsap.to("#cat-sprite", { y: -6, scaleY: 1.02, duration: 1.05, repeat: -1, yoyo: true, ease: "sine.inOut" });
                 gsap.to("#tri-node", { y: 5, duration: 0.55, repeat: -1, yoyo: true, ease: "sine.inOut" });
             }
 
-            // Tự động đổi vị trí khung thoại khi Mèo Fin di chuyển sang nửa bên phải
             function updateBubbleSide(catX) {
                 const stageW = stage.clientWidth;
-                if (catX > stageW * 0.48) {
+                if (catX > stageW * 0.46) {
                     bubble.style.left = "12px";
-                    bubble.style.right = "164px";
+                    bubble.style.right = "184px";
                 } else {
-                    bubble.style.left = "164px";
+                    bubble.style.left = "184px";
                     bubble.style.right = "12px";
                 }
             }
 
-            // Bắn biểu tượng cảm xúc khi tương tác với Mèo Fin
-            function spawnEmotes(x, y) {
-                const icons = ["💛", "✨", "🐾", "💰", "⭐"];
+            function spawnEmotes(x, y, moodKey) {
+                const iconSets = {
+                    npc_hi: ["🐾", "✨", "💛"],
+                    npc_cheer: ["🔥", "⭐", "🚀", "💪"],
+                    npc_sad: ["💧", "💔", "🥺"],
+                    npc_rich: ["💰", "💎", "👑", "✨"]
+                };
+                const icons = iconSets[moodKey] || ["💛", "✨", "🐾"];
                 for (let i = 0; i < 4; i++) {
                     const el = document.createElement("div");
                     el.className = "emote-pop";
                     el.textContent = icons[(Math.random() * icons.length) | 0];
-                    el.style.left = (x + 45 + (Math.random() - 0.5) * 40) + "px";
+                    el.style.left = (x + 55 + (Math.random() - 0.5) * 45) + "px";
                     el.style.top = (y + 20) + "px";
                     stage.appendChild(el);
                     if (window.gsap) {
                         gsap.to(el, {
-                            y: -48 - Math.random() * 25,
-                            x: (Math.random() - 0.5) * 50,
+                            y: -52 - Math.random() * 25,
+                            x: (Math.random() - 0.5) * 55,
                             opacity: 0,
-                            scale: 1.3,
+                            scale: 1.35,
                             duration: 0.85,
                             ease: "power2.out",
                             onComplete: () => el.remove()
@@ -704,63 +807,83 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, dialogue_id=
                 }
             }
 
-            // Hành động nhảy vui & nói chuyện khi bấm vào Mèo Fin
-            let quoteIdx = 0;
-            function triggerCatReaction(sayNewQuote = true) {
-                const x = cat.offsetLeft;
-                const y = cat.offsetTop;
-                spawnEmotes(x, y);
+            function triggerMoodSwitch(moodKey, updateSpeech = true) {
+                setCatSprite(moodKey);
+                spawnEmotes(cat.offsetLeft, cat.offsetTop, moodKey);
                 if (window.gsap) {
-                    gsap.fromTo("#cat-sprite",
-                        { y: 0, rotation: 0, scale: 1 },
-                        { y: -24, rotation: 360, scale: 1.12, duration: 0.55, ease: "back.out(1.7)", clearProps: "rotation,scale" }
-                    );
+                    if (moodKey === "npc_cheer" || moodKey === "npc_rich") {
+                        gsap.fromTo("#cat-sprite",
+                            { y: 0, scale: 1 },
+                            { y: -22, scale: 1.1, duration: 0.45, ease: "back.out(2)", clearProps: "scale" }
+                        );
+                    } else if (moodKey === "npc_sad") {
+                        gsap.fromTo("#cat-sprite",
+                            { x: -6 },
+                            { x: 0, duration: 0.4, ease: "elastic.out(1, 0.3)" }
+                        );
+                    } else {
+                        gsap.fromTo("#cat-sprite",
+                            { rotation: -8 },
+                            { rotation: 0, duration: 0.45, ease: "elastic.out(1, 0.4)" }
+                        );
+                    }
                 }
-                if (sayNewQuote && DATA.funQuotes.length > 0) {
-                    playTypewriter(DATA.funQuotes[quoteIdx % DATA.funQuotes.length]);
-                    quoteIdx++;
+                if (updateSpeech && DATA.moodReactions[moodKey]) {
+                    playTypewriter(DATA.moodReactions[moodKey]);
                 }
             }
 
-            btnJump.addEventListener("click", () => triggerCatReaction(true));
+            moodBtns.forEach(btn => {
+                btn.addEventListener("click", () => triggerMoodSwitch(btn.dataset.mood, true));
+            });
 
-            // Kéo thả tự do (Mouse + Touch)
+            // Kéo thả tự do + chạm để xoay vòng biểu cảm
+            const moodCycle = ["npc_hi", "npc_cheer", "npc_rich", "npc_sad"];
             let isDragging = false;
             let movedDist = 0;
-            let startX = 0, startY = 0, origLeft = 16, origTop = 26;
+            let startX = 0, startY = 0, origLeft = 16, origTop = 12;
             let patrolActive = false;
             let patrolTimer = null;
             let patrolDir = 1;
 
             function stopPatrol() {
                 patrolActive = false;
+                btnPatrol.classList.remove("active");
                 btnPatrol.textContent = "🚶 Đi dạo";
                 if (patrolTimer) clearInterval(patrolTimer);
             }
 
             function startPatrol() {
                 patrolActive = true;
-                btnPatrol.textContent = "🧍 Dừng lại";
+                btnPatrol.classList.add("active");
+                btnPatrol.textContent = "🧍 Dừng";
+                let stepToggle = false;
                 patrolTimer = setInterval(() => {
                     if (isDragging) return;
                     const maxX = Math.max(20, stage.clientWidth - cat.offsetWidth - 16);
-                    let nextX = cat.offsetLeft + patrolDir * 14;
+                    let nextX = cat.offsetLeft + patrolDir * 16;
                     if (nextX >= maxX) {
                         nextX = maxX;
                         patrolDir = -1;
-                        sprite.style.transform = "scaleX(-1)";
+                        spriteBox.style.transform = "scaleX(-1)";
                     } else if (nextX <= 16) {
                         nextX = 16;
                         patrolDir = 1;
-                        sprite.style.transform = "scaleX(1)";
+                        spriteBox.style.transform = "scaleX(1)";
                     }
+                    stepToggle = !stepToggle;
                     if (window.gsap) {
-                        gsap.to(cat, { left: nextX, duration: 0.28, ease: "power1.out" });
+                        gsap.to(cat, {
+                            left: nextX,
+                            top: stepToggle ? 8 : 14,
+                            duration: 0.26,
+                            ease: "power1.out"
+                        });
                     } else {
                         cat.style.left = nextX + "px";
                     }
                     updateBubbleSide(nextX);
-                }, 300);
+                }, 280);
             }
 
             btnPatrol.addEventListener("click", () => {
@@ -784,12 +907,12 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, dialogue_id=
                 movedDist = Math.hypot(dx, dy);
 
                 const maxX = Math.max(10, stage.clientWidth - cat.offsetWidth - 10);
-                const maxY = Math.max(10, stage.clientHeight - cat.offsetHeight - 10);
+                const maxY = Math.max(6, stage.clientHeight - cat.offsetHeight - 28);
                 const newLeft = Math.max(10, Math.min(maxX, origLeft + dx));
-                const newTop = Math.max(6, Math.min(maxY, origTop + dy));
+                const newTop = Math.max(4, Math.min(maxY, origTop + dy));
 
-                if (dx > 2) sprite.style.transform = "scaleX(1)";
-                if (dx < -2) sprite.style.transform = "scaleX(-1)";
+                if (dx > 2) spriteBox.style.transform = "scaleX(1)";
+                if (dx < -2) spriteBox.style.transform = "scaleX(-1)";
 
                 cat.style.left = newLeft + "px";
                 cat.style.top = newTop + "px";
@@ -800,9 +923,10 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, dialogue_id=
                 if (!isDragging) return;
                 isDragging = false;
                 if (movedDist < 6) {
-                    triggerCatReaction(true);
+                    const nextIdx = (moodCycle.indexOf(currentMood) + 1) % moodCycle.length;
+                    triggerMoodSwitch(moodCycle[nextIdx], true);
                 } else {
-                    spawnEmotes(cat.offsetLeft, cat.offsetTop);
+                    spawnEmotes(cat.offsetLeft, cat.offsetTop, currentMood);
                 }
             }
 
@@ -827,12 +951,8 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, dialogue_id=
     </body>
     </html>
     """
-    html_code = (
-        template
-        .replace("__AVATAR__", avatar_html)
-        .replace("__PAYLOAD__", payload)
-    )
-    components.html(html_code, height=208)
+    html_code = template.replace("__PAYLOAD__", payload)
+    components.html(html_code, height=248)
 
 # --- DỮ LIỆU 3 MỨC ĐỘ THỬ THÁCH ---
 DIFFICULTIES = {
@@ -967,11 +1087,11 @@ def start_new_game(diff_key):
     st.session_state.scenario = random.choice(MARKET_SCENARIOS)
     st.session_state.last_round_results = None
     st.session_state.world_mood = "neutral"
-    st.session_state.npc_mood = "npc_hi"
+    st.session_state.npc_mood = "npc_cheer"
     st.session_state.npc_msg = (
-        f"Sẵn sàng chưa <span class='hl-orange'>{p_name}</span>! Với mức <span class='hl-blue'>{cfg['name']}</span>, "
+        f"Tiến lên nào <span class='hl-orange'>{p_name}</span>! Với thử thách <span class='hl-blue'>{cfg['name']}</span>, "
         f"bạn có <span class='hl-blue'>{fmt_tr(cfg['capital'])}</span> và <span class='hl-blue'>{cfg['rounds']} vòng</span> "
-        f"để đạt ít nhất <span class='hl-green'>+{fmt_tr(cfg['target_profit'])}</span> tiền lãi. Hãy phân bổ tỷ trọng bên dưới nhé!"
+        f"để đạt ít nhất <span class='hl-green'>+{fmt_tr(cfg['target_profit'])}</span> tiền lãi. Mình luôn cổ vũ cho bạn!"
     )
     st.session_state.history = [{
         "Vòng": 0,
@@ -1005,7 +1125,7 @@ if st.session_state.stage == "enter_name":
     with mid_col:
         with st.container(border=True):
             st.markdown("<h3 style='text-align:center; margin-bottom:4px;'>🪪 ĐĂNG KÝ DANH TÍNH CƯ DÂN</h3>", unsafe_allow_html=True)
-            st.markdown("<p style='text-align:center; color:#94A3B8; font-size:14px;'>Mèo Fin sẽ đồng hành và gọi tên bạn xuyên suốt thử thách đầu tư</p>", unsafe_allow_html=True)
+            st.markdown("<p style='text-align:center; color:#94A3B8; font-size:14px;'>Mèo Fin sẽ đồng hành, cổ vũ và gọi tên bạn xuyên suốt thử thách</p>", unsafe_allow_html=True)
 
             name_val = st.text_input(
                 "Tên của bạn:",
@@ -1033,10 +1153,10 @@ elif st.session_state.stage == "intro":
     intro_dialogues = [
         (
             "npc_hi",
-            f"Rất vui được gặp <span class='hl-orange'>{p_name}</span>! Mình là <span class='hl-blue'>Mèo Fin</span>. Bạn có thể <span class='hl-green'>kéo thả mình đi khắp nơi</span>, bật nút <span class='hl-orange'>Đi dạo</span> hoặc bấm vào mình bất cứ lúc nào!"
+            f"Rất vui được gặp <span class='hl-orange'>{p_name}</span>! Mình là <span class='hl-blue'>Mèo Fin</span>. Bạn có thể <span class='hl-green'>kéo thả mình đi khắp sân khấu</span>, bật nút <span class='hl-orange'>Đi dạo</span> hoặc bấm các nút biểu cảm bên dưới chân mình!"
         ),
         (
-            "npc_hi",
+            "npc_cheer",
             f"Luật chơi dành cho <span class='hl-orange'>{p_name}</span>: Bạn sẽ chọn 1 trong 3 mức độ (<span class='hl-green'>Dễ</span>, <span class='hl-orange'>Trung bình</span>, <span class='hl-red'>Khó</span>), nhận vốn <span class='hl-blue'>100 triệu</span> và tự do chia tỷ trọng vào 5 kênh đầu tư qua từng vòng."
         ),
         (
@@ -1072,7 +1192,7 @@ elif st.session_state.stage == "select_difficulty":
     p_name = st.session_state.player_name
     st.session_state.world_mood = "neutral"
     render_interactive_meo_fin(
-        "npc_hi",
+        "npc_cheer",
         p_name,
         f"Nào <span class='hl-orange'>{p_name}</span>, hãy chọn <span class='hl-blue'>cấp độ thử thách</span> phù hợp với bản lĩnh của bạn! Độ khó càng cao, số vòng càng ít và <span class='hl-red'>mục tiêu tiền lãi</span> càng khốc liệt đó nha!",
         dialogue_id="select_diff"
@@ -1225,6 +1345,7 @@ elif st.session_state.stage == "playing":
                     })
 
                 round_pnl = new_capital - cur_cap
+                new_profit = new_capital - init_cap
                 st.session_state.current_capital = new_capital
                 st.session_state.last_round_results = round_results
                 st.session_state.history.append({
@@ -1241,17 +1362,24 @@ elif st.session_state.stage == "playing":
                     st.session_state.scenario = random.choice(MARKET_SCENARIOS)
                     if round_pnl >= 0:
                         st.session_state.world_mood = "bull"
-                        st.session_state.npc_mood = "npc_rich" if round_pnl >= init_cap * 0.12 else "npc_hi"
-                        st.session_state.npc_msg = (
-                            f"Quá đỉnh <span class='hl-orange'>{p_name}</span> ơi! Vòng vừa rồi danh mục của bạn lãi <span class='hl-green'>+{fmt_vnd(round_pnl)}</span>! "
-                            f"Tổng lãi hiện tại là <span class='hl-blue'>{fmt_tr(new_capital - init_cap)}</span> / mục tiêu <span class='hl-orange'>{fmt_tr(target_profit)}</span>. Tiếp tục vòng {st.session_state.current_round} nào!"
-                        )
+                        if new_profit >= target_profit:
+                            st.session_state.npc_mood = "npc_rich"
+                            st.session_state.npc_msg = (
+                                f"Đỉnh quá <span class='hl-orange'>{p_name}</span> ơi! Bạn đã vượt chỉ tiêu lãi (<span class='hl-green'>+{fmt_tr(new_profit)}</span>) rồi! "
+                                f"Giữ vững phong độ trong các vòng còn lại để lập kỷ lục mới nhé!"
+                            )
+                        else:
+                            st.session_state.npc_mood = "npc_cheer"
+                            st.session_state.npc_msg = (
+                                f"Cố lên <span class='hl-orange'>{p_name}</span>! Vòng vừa rồi bạn lãi <span class='hl-green'>+{fmt_vnd(round_pnl)}</span>! "
+                                f"Chỉ còn thiếu <span class='hl-blue'>{fmt_tr(target_profit - new_profit)}</span> nữa là chạm mốc chiến thắng ở vòng {st.session_state.current_round} rồi!"
+                            )
                     else:
                         st.session_state.world_mood = "bear"
-                        st.session_state.npc_mood = "npc_warn"
+                        st.session_state.npc_mood = "npc_sad"
                         st.session_state.npc_msg = (
-                            f"Ối <span class='hl-orange'>{p_name}</span> ơi! Thị trường vừa quay xe khiến bạn lỗ <span class='hl-red'>{fmt_vnd(round_pnl)}</span> ở vòng trước. "
-                            f"Bình tĩnh điều chỉnh lại tỷ trọng để gỡ lại ở vòng {st.session_state.current_round} nha!"
+                            f"Huhu <span class='hl-orange'>{p_name}</span> ơi... Thị trường vừa quay xe khiến bạn lỗ <span class='hl-red'>{fmt_vnd(round_pnl)}</span> ở vòng trước. "
+                            f"Đừng nản lòng nha, điều chỉnh lại tỷ trọng để lội ngược dòng ở vòng {st.session_state.current_round} nào!"
                         )
                     st.rerun()
 
@@ -1343,9 +1471,9 @@ elif st.session_state.stage == "gameover":
         st.session_state.world_mood = "lose"
         shortfall = target_profit - final_profit
         render_interactive_meo_fin(
-            "npc_warn",
+            "npc_sad",
             p_name,
-            f"Tiếc quá <span class='hl-orange'>{p_name}</span> ơi! Sau {st.session_state.max_rounds} vòng, tiền lãi của bạn là <span class='hl-orange'>{final_profit / 1_000_000:+,.2f} triệu</span>, "
+            f"Tiếc quá <span class='hl-orange'>{p_name}</span> ơi... Sau {st.session_state.max_rounds} vòng, tiền lãi của bạn là <span class='hl-orange'>{final_profit / 1_000_000:+,.2f} triệu</span>, "
             f"vẫn còn thiếu <span class='hl-red'>{fmt_tr(shortfall)}</span> so với mục tiêu. Bấm <span class='hl-blue'>Chơi Lại</span> để phục thù nhé!",
             dialogue_id="lose_dlg"
         )
