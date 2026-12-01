@@ -139,7 +139,7 @@ section.main {
 }
 
 /* ==========================================================================
-   THẺ GLASSMORPHISM & METRIC
+   THẺ GLASSMORPHISM, METRIC & TERMINAL PHÂN TÍCH TA/FA
    ========================================================================== */
 div[data-testid="stMetric"] {
     background: rgba(11, 17, 32, 0.85) !important;
@@ -170,6 +170,72 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     border-radius: 18px !important;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.52);
 }
+
+/* Styling Tabs trong Terminal Phân Tích */
+button[data-baseweb="tab"] {
+    font-family: 'Nunito', sans-serif !important;
+    font-weight: 800 !important;
+    color: #CBD5E1 !important;
+    background: rgba(15, 23, 42, 0.65) !important;
+    border-radius: 10px 10px 0 0 !important;
+    padding: 6px 12px !important;
+}
+button[data-baseweb="tab"][aria-selected="true"] {
+    color: #38BDF8 !important;
+    background: rgba(14, 116, 144, 0.32) !important;
+    border-bottom: 2px solid #38BDF8 !important;
+}
+
+.ta-fa-card {
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    height: 100%;
+}
+.ta-fa-title {
+    font-family: 'Chakra Petch', sans-serif;
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.ta-fa-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 12.8px;
+    padding: 5px 0;
+    border-bottom: 1px dashed rgba(148, 163, 184, 0.16);
+}
+.ta-fa-row:last-child {
+    border-bottom: none;
+}
+.ta-fa-k {
+    color: #94A3B8;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+.ta-fa-v {
+    color: #F8FAFC;
+    font-weight: 800;
+    text-align: right;
+}
+.sig-pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 9px;
+    border-radius: 999px;
+}
+.sig-bull { background: rgba(16, 185, 129, 0.22); color: #34D399; border: 1px solid #34D399; }
+.sig-neut { background: rgba(245, 158, 11, 0.20); color: #FBBF24; border: 1px solid #FBBF24; }
+.sig-bear { background: rgba(244, 63, 94, 0.24); color: #FB7185; border: 1px solid #FB7185; }
 
 /* ==========================================================================
    THANH TỶ LỆ TỔNG 100% CHIA MÀU 5 KÊNH
@@ -475,28 +541,6 @@ div[data-testid="stTextInput"] input {
     border-radius: 18px;
     padding: 16px;
     margin: 8px 0;
-}
-
-.lose-banner {
-    background: rgba(69, 10, 10, 0.92);
-    backdrop-filter: blur(12px);
-    border: 2px solid #F87171;
-    border-radius: 20px;
-    padding: 16px;
-    text-align: center;
-    margin: 8px 0;
-    box-shadow: 0 10px 30px rgba(239, 68, 68, 0.35);
-}
-
-.win-banner {
-    background: rgba(6, 78, 59, 0.92);
-    backdrop-filter: blur(12px);
-    border: 2px solid #FBBF24;
-    border-radius: 20px;
-    padding: 16px;
-    text-align: center;
-    margin: 8px 0;
-    box-shadow: 0 10px 35px rgba(251, 191, 36, 0.35);
 }
 
 @media (max-width: 768px) {
@@ -1515,7 +1559,6 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
             animation: auraPulse 2.6s ease-in-out infinite;
         }
 
-        /* NHỊP THỞ MÈO FIN (BREATHING & GENTLE SWAY) */
         @keyframes catBreathing {
             0%, 100% { transform: translateY(0px) scaleX(1) scaleY(1) rotate(0deg); }
             50%      { transform: translateY(-4px) scaleX(1.022) scaleY(0.985) rotate(1.1deg); }
@@ -2537,6 +2580,9 @@ ASSETS_CONFIG = [
         "name": "🏦 Trái phiếu & Tiết kiệm",
         "short_name": "Trái phiếu",
         "color": "#2DD4BF",
+        "unit": "điểm",
+        "base_price": 102.5,
+        "vol_scale": 0.008,
         "risk_tag": "Rủi ro Rất Thấp • An toàn",
         "win_prob": 0.92,
         "win_range": (0.03, 0.06),
@@ -2549,6 +2595,9 @@ ASSETS_CONFIG = [
         "name": "🥇 Vàng SJC",
         "short_name": "Vàng SJC",
         "color": "#FBBF24",
+        "unit": "tr/lượng",
+        "base_price": 86.5,
+        "vol_scale": 0.022,
         "risk_tag": "Rủi ro Thấp – Trung bình",
         "win_prob": 0.68,
         "win_range": (0.05, 0.14),
@@ -2561,6 +2610,9 @@ ASSETS_CONFIG = [
         "name": "📈 Cổ phiếu VN30",
         "short_name": "VN30",
         "color": "#38BDF8",
+        "unit": "điểm",
+        "base_price": 1315.0,
+        "vol_scale": 0.035,
         "risk_tag": "Rủi ro Trung bình",
         "win_prob": 0.58,
         "win_range": (0.10, 0.24),
@@ -2573,6 +2625,9 @@ ASSETS_CONFIG = [
         "name": "🚀 Cổ phiếu Công nghệ / Startup",
         "short_name": "Tech / AI",
         "color": "#FB7185",
+        "unit": "nghìn đ",
+        "base_price": 74.0,
+        "vol_scale": 0.065,
         "risk_tag": "Rủi ro Cao",
         "win_prob": 0.44,
         "win_range": (0.22, 0.52),
@@ -2585,6 +2640,9 @@ ASSETS_CONFIG = [
         "name": "🪙 Crypto / Altcoin",
         "short_name": "Crypto",
         "color": "#C084FC",
+        "unit": "USDT",
+        "base_price": 64800.0,
+        "vol_scale": 0.095,
         "risk_tag": "Rủi ro Siêu Cao",
         "win_prob": 0.34,
         "win_range": (0.45, 1.15),
@@ -2647,7 +2705,158 @@ FOMO_EVENTS = [
     }
 ]
 
-# --- BỘ SINH DỮ LIỆU VÒNG CHƠI THEO SEED CODE ---
+# --- BỘ SINH DỮ LIỆU VÒNG CHƠI + CHART + PHÂN TÍCH KỸ THUẬT & CƠ BẢN GIẢ LẬP ---
+def generate_asset_analytics(seed_code, round_num, scenario, outcomes):
+    """
+    Sinh dữ liệu Chart 15 phiên + Phân tích kỹ thuật (TA) + Phân tích cơ bản (FA)
+    cho cả 5 danh mục. Tín hiệu đồng thuận ~78% với kết quả thực tế của vòng.
+    """
+    analytics = {}
+    for asset in ASSETS_CONFIG:
+        k = asset["key"]
+        rng = random.Random(f"{seed_code}_TAFA_R{round_num}_{k}")
+        actual_ret = outcomes[k]["ret_rate"]
+        actual_bull = actual_ret > 0
+
+        # ~78% tín hiệu phản ánh đúng xu hướng sắp tới, ~22% nhiễu/bẫy kỹ thuật
+        signal_bull = actual_bull if rng.random() < 0.78 else (not actual_bull)
+
+        # 1. Sinh chuỗi giá 15 phiên gần nhất (có xu hướng dẫn tới hiện tại)
+        base_p = asset["base_price"] * (1.0 + (round_num - 1) * rng.uniform(-0.02, 0.04))
+        vol = asset["vol_scale"]
+        prices = [base_p]
+        for step in range(1, 15):
+            # 5 phiên cuối thể hiện rõ nhịp tích lũy / bứt phá / suy yếu
+            if step >= 10:
+                drift = (0.38 if signal_bull else -0.35) * vol
+            else:
+                drift = rng.uniform(-0.18, 0.20) * vol
+            shock = rng.uniform(-1.0, 1.0) * vol
+            nxt = max(base_p * 0.45, prices[-1] * (1.0 + drift + shock))
+            prices.append(nxt)
+
+        s_prices = pd.Series(prices)
+        ma7 = s_prices.rolling(4, min_periods=1).mean().tolist()
+        ma20 = s_prices.rolling(9, min_periods=1).mean().tolist()
+
+        cur_p = prices[-1]
+        prev_p = prices[-2]
+        chg_1d = ((cur_p - prev_p) / prev_p) * 100.0
+        support = min(prices[-8:]) * (1.0 - vol * 0.35)
+        resistance = max(prices[-8:]) * (1.0 + vol * 0.35)
+
+        # 2. Chỉ số Phân Tích Kỹ Thuật (TA)
+        if signal_bull:
+            rsi = round(rng.uniform(53.0, 69.5), 1)
+            ma_signal = "Golden Cross (MA7 > MA20)" if ma7[-1] >= ma20[-1] else "Bật tăng từ vùng Hỗ trợ"
+            macd_txt = f"Dương (+{rng.uniform(0.3, 2.4):.2f}) • Cắt lên Signal"
+            vol_txt = f"Tăng +{rng.randint(18, 65)}% (Dòng tiền gom)"
+            ta_verdict = "TÍCH CỰC"
+        else:
+            rsi = round(rng.choice([rng.uniform(73.5, 84.0), rng.uniform(27.0, 42.0)]), 1)
+            if rsi >= 73.5:
+                ma_signal = "Phân kỳ đỉnh • Chạm Kháng cự"
+                macd_txt = f"Suy yếu ({rng.uniform(-1.8, -0.2):.2f}) • Quá mua"
+            else:
+                ma_signal = "Death Cross (MA7 < MA20)"
+                macd_txt = f"Âm ({rng.uniform(-2.6, -0.5):.2f}) • Dưới trục 0"
+            vol_txt = f"Biến động {rng.choice(['+42% (Áp lực xả)', '-24% (Cạn cầu)'])}"
+            ta_verdict = "THẬN TRỌNG"
+
+        # 3. Chỉ số Phân Tích Cơ Bản (FA) chuyên biệt theo từng loại tài sản
+        if k == "bonds":
+            ytm = round(rng.uniform(5.2, 6.8) if signal_bull else rng.uniform(4.1, 5.0), 2)
+            infl = round(rng.uniform(3.1, 3.8) if signal_bull else rng.uniform(4.4, 5.5), 2)
+            real_yield = ytm - infl
+            fa_rows = [
+                ("Lợi suất đáo hạn (YTM)", f"{ytm:.2f}% / năm"),
+                ("Lãi suất thực (YTM - CPI)", f"{real_yield:+.2f}% ({'Thực dương' if real_yield > 0 else 'Bào mòn'})"),
+                ("Xếp hạng tín nhiệm", "AAA • Trái phiếu Chính phủ & Big4"),
+                ("Thanh khoản thị trường", "Rất cao • Rút vốn linh hoạt"),
+            ]
+            fa_summary = "Lãi suất thực dương hấp dẫn" if real_yield > 0 else "Lạm phát cao làm giảm sức hấp dẫn"
+
+        elif k == "gold":
+            dxy = round(rng.uniform(99.2, 102.4) if signal_bull else rng.uniform(104.5, 107.2), 1)
+            cb_buy = f"+{rng.randint(28, 62)} tấn (Mua ròng mạnh)" if signal_bull else f"-{rng.randint(5, 18)} tấn (Chững lại)"
+            spread = f"{rng.uniform(1.8, 3.5):.1f} tr/lượng" if signal_bull else f"{rng.uniform(5.2, 8.0):.1f} tr/lượng (Rủi ro chênh cao)"
+            fa_rows = [
+                ("Chỉ số USD (DXY)", f"{dxy} điểm ({'USD suy yếu' if dxy < 103 else 'USD neo cao'})"),
+                ("NHTW Thế giới mua ròng", cb_buy),
+                ("Chênh lệch SJC – Quốc tế", spread),
+                ("Vai trò vĩ mô hiện tại", "Hầm trú ẩn chống lạm phát" if signal_bull else "Chịu áp lực chốt lời ngắn hạn"),
+            ]
+            fa_summary = "Dòng tiền trú ẩn & NHTW đỡ giá" if signal_bull else "USD mạnh & spread cao gây bất lợi"
+
+        elif k == "stocks":
+            pe = round(rng.uniform(11.4, 13.5) if signal_bull else rng.uniform(15.8, 18.6), 1)
+            eps_g = round(rng.uniform(12.5, 22.0) if signal_bull else rng.uniform(-4.5, 4.0), 1)
+            foreign = f"Mua ròng +{rng.randint(350, 1200)} tỷ" if signal_bull else f"Bán ròng -{rng.randint(400, 1450)} tỷ"
+            fa_rows = [
+                ("Định giá P/E VN30", f"{pe}x (TB 5 năm: 14.5x)"),
+                ("Tăng trưởng lợi nhuận EPS", f"{eps_g:+.1f}% YoY"),
+                ("Dòng tiền Khối ngoại", foreign),
+                ("Tỷ lệ cổ tức tiền mặt", f"{rng.uniform(3.2, 4.8):.1f}% / năm"),
+            ]
+            fa_summary = "Định giá rẻ + EPS tăng trưởng tốt" if signal_bull else "Định giá cao + khối ngoại rút ròng"
+
+        elif k == "tech":
+            rev_g = round(rng.uniform(28.0, 56.0) if signal_bull else rng.uniform(4.0, 14.0), 1)
+            ps = round(rng.uniform(4.2, 6.8) if signal_bull else rng.uniform(11.5, 16.0), 1)
+            runway = f"{rng.randint(24, 42)} tháng (Dồi dào)" if signal_bull else f"{rng.randint(7, 13)} tháng (Cần gọi vốn)"
+            fa_rows = [
+                ("Tăng trưởng doanh thu YoY", f"+{rev_g:.1f}%"),
+                ("Định giá P/S (Giá/Doanh thu)", f"{ps}x"),
+                ("Dự trữ tiền mặt (Runway)", runway),
+                ("Đơn hàng AI & Cloud", "Ký mới kỷ lục quý" if signal_bull else "Khách hàng doanh nghiệp thắt chặt"),
+            ]
+            fa_summary = "Doanh thu bứt phá, quỹ tiền dồi dào" if signal_bull else "Định giá đắt đỏ, áp lực đốt tiền"
+
+        else:  # crypto
+            netflow = f"-{rng.randint(8500, 24000):,} BTC (Rút khỏi sàn)" if signal_bull else f"+{rng.randint(9000, 28000):,} BTC (Nạp lên sàn xả)"
+            tvl_g = f"+{rng.uniform(14.0, 34.0):.1f}% (7 ngày)" if signal_bull else f"-{rng.uniform(11.0, 26.0):.1f}% (7 ngày)"
+            fng = rng.randint(56, 72) if signal_bull else rng.choice([rng.randint(18, 32), rng.randint(82, 94)])
+            fa_rows = [
+                ("On-chain Exchange Netflow", netflow),
+                ("Biến động TVL DeFi", tvl_g),
+                ("Chỉ số Fear & Greed", f"{fng}/100 ({'Tham lam cực độ' if fng > 80 else ('Sợ hãi' if fng < 35 else 'Lạc quan')})"),
+                ("Hoạt động ví cá voi", "Tích lũy ví lạnh" if signal_bull else "Chuyển coin lên sàn tập trung"),
+            ]
+            fa_summary = "Cá voi rút coin về ví lạnh, TVL tăng" if signal_bull else "Coin đẩy lên sàn nhiều, rủi ro xả cao"
+
+        # 4. Điểm tổng hợp (1 - 100)
+        score = rng.randint(68, 91) if signal_bull else rng.randint(24, 48)
+        if score >= 68:
+            rec_label = "🟢 MUA / TĂNG TỶ TRỌNG"
+            rec_cls = "sig-bull"
+        elif score >= 46:
+            rec_label = "🟡 GIỮ / QUAN SÁT"
+            rec_cls = "sig-neut"
+        else:
+            rec_label = "🔴 HẠ TỶ TRỌNG / NÉ BẪY"
+            rec_cls = "sig-bear"
+
+        analytics[k] = {
+            "prices": prices,
+            "ma7": ma7,
+            "ma20": ma20,
+            "cur_p": cur_p,
+            "chg_1d": chg_1d,
+            "support": support,
+            "resistance": resistance,
+            "rsi": rsi,
+            "ma_signal": ma_signal,
+            "macd_txt": macd_txt,
+            "vol_txt": vol_txt,
+            "ta_verdict": ta_verdict,
+            "fa_rows": fa_rows,
+            "fa_summary": fa_summary,
+            "score": score,
+            "rec_label": rec_label,
+            "rec_cls": rec_cls,
+        }
+    return analytics
+
 def generate_round_bundle(seed_code, round_num):
     rng = random.Random(f"{seed_code}_ROUND_{round_num}")
     scenario = rng.choice(MARKET_SCENARIOS)
@@ -2687,7 +2896,165 @@ def generate_round_bundle(seed_code, round_num):
     }
 
     fomo_event = rng.choice(FOMO_EVENTS)
-    return scenario, outcomes, rumor_bundle, fomo_event
+    analytics = generate_asset_analytics(seed_code, round_num, scenario, outcomes)
+    return scenario, outcomes, rumor_bundle, fomo_event, analytics
+
+# --- RENDER TRUNG TÂM PHÂN TÍCH CHART + KỸ THUẬT + CƠ BẢN (5 DANH MỤC) ---
+def render_market_analysis_terminal(analytics_dict, round_num):
+    with st.container(border=True):
+        st.markdown("#### 📡 Trung Tâm Phân Tích Kỹ Thuật (TA) & Cơ Bản (FA)")
+        st.caption("Kết hợp Biểu đồ giá 15 phiên + Chỉ báo TA/FA + Tin tức vĩ mô để ra quyết định phân bổ vốn chuẩn xác.")
+
+        tab_labels = ["📋 Bảng So Sánh Nhanh"] + [f"{a['name'].split(' ')[0]} {a['short_name']}" for a in ASSETS_CONFIG]
+        tabs = st.tabs(tab_labels)
+
+        # TAB 0: BẢNG SO SÁNH NHANH CẢ 5 DANH MỤC
+        with tabs[0]:
+            summary_rows = []
+            for a in ASSETS_CONFIG:
+                k = a["key"]
+                d = analytics_dict[k]
+                p_fmt = f"{d['cur_p']:,.2f}" if d["cur_p"] < 1000 else f"{d['cur_p']:,.0f}"
+                summary_rows.append({
+                    "Kênh Đầu Tư": a["name"],
+                    "Giá Hiện Tại": f"{p_fmt} {a['unit']}",
+                    "RSI (14)": f"{d['rsi']} ({'Quá mua' if d['rsi'] > 70 else ('Quá bán' if d['rsi'] < 35 else 'Ổn định')})",
+                    "Tín Hiệu TA": d["ma_signal"],
+                    "Điểm FA": d["fa_summary"],
+                    "Điểm Tổng": f"{d['score']}/100",
+                    "Khuyến Nghị": d["rec_label"],
+                })
+            st.dataframe(pd.DataFrame(summary_rows), use_container_width=True, hide_index=True)
+
+        # TABS 1..5: CHI TIẾT CHART + TA + FA CHO TỪNG DANH MỤC
+        for idx, a in enumerate(ASSETS_CONFIG):
+            k = a["key"]
+            col_hex = a["color"]
+            d = analytics_dict[k]
+            with tabs[idx + 1]:
+                p_fmt = f"{d['cur_p']:,.2f}" if d["cur_p"] < 1000 else f"{d['cur_p']:,.0f}"
+                sup_fmt = f"{d['support']:,.2f}" if d["support"] < 1000 else f"{d['support']:,.0f}"
+                res_fmt = f"{d['resistance']:,.2f}" if d["resistance"] < 1000 else f"{d['resistance']:,.0f}"
+
+                st.markdown(
+                    f"""
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                        <div>
+                            <span style="font-size:17px; font-weight:900; color:{col_hex};">{a['name']}</span>
+                            <span style="font-family:'JetBrains Mono', monospace; font-size:14px; color:#F8FAFC; margin-left:10px;">
+                                {p_fmt} {a['unit']} (<span style="color:{'#34D399' if d['chg_1d'] >= 0 else '#FB7185'};">{d['chg_1d']:+.2f}%</span>)
+                            </span>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <span style="font-family:'JetBrains Mono', monospace; font-size:12.5px; color:#CBD5E1;">
+                                Điểm TA/FA: <b style="color:#FBBF24;">{d['score']}/100</b>
+                            </span>
+                            <span class="sig-pill {d['rec_cls']}">{d['rec_label']}</span>
+                        </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True
+                )
+
+                # Biểu đồ giá 15 phiên + MA7 + MA20 + Hỗ trợ/Kháng cự
+                x_sessions = [f"P-{14 - i}" if i < 14 else "Hiện tại" for i in range(len(d["prices"]))]
+                fig = go.Figure()
+                fig.add_trace(go.Scatter(
+                    x=x_sessions,
+                    y=d["prices"],
+                    mode="lines+markers",
+                    name="Giá đóng cửa",
+                    line=dict(color=col_hex, width=3),
+                    marker=dict(size=6, color=col_hex),
+                    fill="tozeroy",
+                    fillcolor="rgba(56, 189, 248, 0.08)"
+                ))
+                fig.add_trace(go.Scatter(
+                    x=x_sessions,
+                    y=d["ma7"],
+                    mode="lines",
+                    name="MA7 (Ngắn hạn)",
+                    line=dict(color="#34D399", width=1.8, dash="dot")
+                ))
+                fig.add_trace(go.Scatter(
+                    x=x_sessions,
+                    y=d["ma20"],
+                    mode="lines",
+                    name="MA20 (Xu hướng)",
+                    line=dict(color="#FBBF24", width=1.8, dash="dash")
+                ))
+                fig.add_hline(
+                    y=d["resistance"],
+                    line_dash="dot",
+                    line_color="rgba(251, 113, 133, 0.55)",
+                    annotation_text=f"Kháng cự: {res_fmt}",
+                    annotation_font_color="#FDA4AF",
+                    annotation_font_size=11
+                )
+                fig.add_hline(
+                    y=d["support"],
+                    line_dash="dot",
+                    line_color="rgba(52, 211, 153, 0.55)",
+                    annotation_text=f"Hỗ trợ: {sup_fmt}",
+                    annotation_font_color="#6EE7B7",
+                    annotation_font_size=11
+                )
+
+                y_min = min(min(d["prices"]), d["support"]) * 0.992
+                y_max = max(max(d["prices"]), d["resistance"]) * 1.008
+                fig.update_layout(
+                    paper_bgcolor="rgba(0,0,0,0)",
+                    plot_bgcolor="rgba(15, 23, 42, 0.55)",
+                    font=dict(color="#E2E8F0", size=11.5),
+                    height=225,
+                    margin=dict(l=8, r=8, t=26, b=8),
+                    yaxis=dict(range=[y_min, y_max], gridcolor="rgba(148,163,184,0.12)"),
+                    xaxis=dict(gridcolor="rgba(148,163,184,0.08)"),
+                    legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
+                )
+                st.plotly_chart(fig, use_container_width=True, key=f"ta_chart_{k}_r{round_num}")
+
+                # 2 Cột Phân Tích Kỹ Thuật & Phân Tích Cơ Bản
+                c_ta, c_fa = st.columns(2)
+                with c_ta:
+                    ta_badge_cls = "sig-bull" if d["ta_verdict"] == "TÍCH CỰC" else "sig-bear"
+                    rsi_note = "Quá mua ⚠️" if d["rsi"] > 70 else ("Quá bán 💎" if d["rsi"] < 35 else "Vùng cân bằng")
+                    st.markdown(
+                        f"""
+                        <div class="ta-fa-card">
+                            <div class="ta-fa-title">
+                                <span style="color:#38BDF8;">📐 PHÂN TÍCH KỸ THUẬT (TA)</span>
+                                <span class="sig-pill {ta_badge_cls}">{d['ta_verdict']}</span>
+                            </div>
+                            <div class="ta-fa-row"><span class="ta-fa-k">Chỉ báo RSI (14):</span><span class="ta-fa-v">{d['rsi']} ({rsi_note})</span></div>
+                            <div class="ta-fa-row"><span class="ta-fa-k">Xu hướng MA:</span><span class="ta-fa-v">{d['ma_signal']}</span></div>
+                            <div class="ta-fa-row"><span class="ta-fa-k">Tín hiệu MACD:</span><span class="ta-fa-v">{d['macd_txt']}</span></div>
+                            <div class="ta-fa-row"><span class="ta-fa-k">Khối lượng (Vol):</span><span class="ta-fa-v">{d['vol_txt']}</span></div>
+                            <div class="ta-fa-row"><span class="ta-fa-k">Hỗ trợ / Kháng cự:</span><span class="ta-fa-v">{sup_fmt} / {res_fmt}</span></div>
+                        </div>
+                        """,
+                        unsafe_allow_html=True
+                    )
+
+                with c_fa:
+                    fa_badge_cls = "sig-bull" if d["score"] >= 60 else "sig-bear"
+                    fa_badge_txt = "NỀN TẢNG TỐT" if d["score"] >= 60 else "RỦI RO VĨ MÔ"
+                    rows_html = "".join(
+                        f"<div class='ta-fa-row'><span class='ta-fa-k'>{fk}:</span><span class='ta-fa-v'>{fv}</span></div>"
+                        for fk, fv in d["fa_rows"]
+                    )
+                    st.markdown(
+                        f"""
+                        <div class="ta-fa-card">
+                            <div class="ta-fa-title">
+                                <span style="color:#FBBF24;">🏛️ PHÂN TÍCH CƠ BẢN (FA)</span>
+                                <span class="sig-pill {fa_badge_cls}">{fa_badge_txt}</span>
+                            </div>
+                            {rows_html}
+                        </div>
+                        """,
+                        unsafe_allow_html=True
+                    )
 
 # --- HÀM ĐỒNG BỘ SESSION STATE AN TOÀN ---
 def ensure_session_defaults():
@@ -2737,12 +3104,21 @@ def ensure_session_defaults():
         if key not in st.session_state:
             st.session_state[key] = val
 
-    if "scenario" not in st.session_state or "pre_rolled_outcomes" not in st.session_state or "current_rumor" not in st.session_state:
-        scen, out, rum, fomo = generate_round_bundle(st.session_state.seed_code, st.session_state.current_round)
+    if (
+        "scenario" not in st.session_state
+        or "pre_rolled_outcomes" not in st.session_state
+        or "current_rumor" not in st.session_state
+        or "round_analytics" not in st.session_state
+    ):
+        scen, out, rum, fomo, analytics = generate_round_bundle(
+            st.session_state.seed_code,
+            st.session_state.current_round
+        )
         st.session_state.scenario = scen
         st.session_state.pre_rolled_outcomes = out
         st.session_state.current_rumor = rum
         st.session_state.current_fomo = fomo
+        st.session_state.round_analytics = analytics
 
     for asset in ASSETS_CONFIG:
         ak = f"alloc_{asset['key']}"
@@ -2796,7 +3172,7 @@ def start_new_game(diff_key, custom_seed=""):
     cfg = ALL_MODES[diff_key]
     p_name = st.session_state.player_name
     seed_code = normalize_seed_code(custom_seed)
-    scen, out, rum, fomo = generate_round_bundle(seed_code, 1)
+    scen, out, rum, fomo, analytics = generate_round_bundle(seed_code, 1)
 
     st.session_state.match_counter += 1
     st.session_state.seed_code = seed_code
@@ -2813,6 +3189,7 @@ def start_new_game(diff_key, custom_seed=""):
     st.session_state.pre_rolled_outcomes = out
     st.session_state.current_rumor = rum
     st.session_state.current_fomo = fomo
+    st.session_state.round_analytics = analytics
     st.session_state.last_round_results = None
     st.session_state.last_rumor_verdict = None
     st.session_state.world_mood = "neutral"
@@ -2830,7 +3207,7 @@ def start_new_game(diff_key, custom_seed=""):
     st.session_state.active_drawer = None
     st.session_state.npc_msg = (
         f"Tiến lên nào <span class='hl-orange'>{p_name}</span>! Mã trận đấu của bạn là <span class='hl-blue'>{seed_code}</span>. "
-        f"Tận dụng nội tại phụ kiện của Mèo Fin và chinh phục mục tiêu lãi <span class='hl-green'>+{fmt_tr(cfg['target_profit'])}</span> nhé!"
+        f"Nhớ soi kỹ <span class='hl-blue'>Biểu đồ + Phân tích TA/FA</span> của 5 kênh để chinh phục mục tiêu lãi <span class='hl-green'>+{fmt_tr(cfg['target_profit'])}</span> nhé!"
     )
     st.session_state.history = [{
         "Vòng": 0,
@@ -2996,7 +3373,7 @@ def execute_round_settlement(allocations, fomo_choice=None):
         st.rerun()
     else:
         st.session_state.current_round += 1
-        next_scen, next_out, next_rum, next_fomo = generate_round_bundle(
+        next_scen, next_out, next_rum, next_fomo, next_analytics = generate_round_bundle(
             st.session_state.seed_code,
             st.session_state.current_round
         )
@@ -3004,6 +3381,7 @@ def execute_round_settlement(allocations, fomo_choice=None):
         st.session_state.pre_rolled_outcomes = next_out
         st.session_state.current_rumor = next_rum
         st.session_state.current_fomo = next_fomo
+        st.session_state.round_analytics = next_analytics
         st.session_state.stage = "playing"
 
         if shield_saved > 0:
@@ -3337,11 +3715,11 @@ elif st.session_state.stage == "intro":
         ("npc_rich" if st.session_state.get("vip_badge_title") else "npc_hi", vip_greeting),
         (
             "npc_cheer",
-            f"Luật chơi dành cho <span class='hl-orange'>{p_name}</span>: Chia tỷ trọng vào 5 kênh đầu tư qua từng vòng. Hãy cảnh giác với <span class='hl-red'>Tin Đồn Giả (Bẫy Úp Bô)</span>, phản xạ nhanh trước <span class='hl-orange'>Cơn Sốt FOMO giữa phiên</span> và dùng <span class='hl-green'>3 Thẻ Quyền Năng</span> đúng lúc!"
+            f"Luật chơi dành cho <span class='hl-orange'>{p_name}</span>: Chia tỷ trọng vào 5 kênh đầu tư qua từng vòng. Ngoài Tin Tức, bạn còn có <span class='hl-blue'>Biểu đồ giá 15 phiên + Phân tích Kỹ thuật (TA) & Cơ bản (FA)</span> để soi kèo chuẩn xác!"
         ),
         (
             "npc_rich",
-            f"Chinh phục các thử thách để mở khóa <span class='hl-orange'>8 Huy Hiệu Thành Tựu Ẩn</span> (+15 FC mỗi huy hiệu) và gửi <span class='hl-blue'>Mã Trận Đấu (FIN-XXXX)</span> so kèo cùng bạn bè nhé <span class='hl-orange'>{p_name}</span>!"
+            f"Cảnh giác với <span class='hl-red'>Tin Đồn Giả (Bẫy Úp Bô)</span>, phản xạ nhanh trước <span class='hl-orange'>Cơn Sốt FOMO</span> và mở khóa <span class='hl-orange'>8 Huy Hiệu Thành Tựu Ẩn</span> (+15 FC mỗi huy hiệu) nhé <span class='hl-orange'>{p_name}</span>!"
         )
     ]
 
@@ -3472,7 +3850,7 @@ elif st.session_state.stage == "fomo_event":
                 execute_round_settlement(pending_alloc, fomo_choice="B")
 
 # ==============================================================================
-# GIAI ĐOẠN 3B: ĐANG CHƠI — PHÂN BỔ VỐN 5 MÀU + CUỘN SỐ DƯ + THẺ QUYỀN NĂNG
+# GIAI ĐOẠN 3B: ĐANG CHƠI — CHART + TA/FA + PHÂN BỔ VỐN 5 MÀU + THẺ QUYỀN NĂNG
 # ==============================================================================
 elif st.session_state.stage == "playing":
     p_name = st.session_state.player_name
@@ -3533,13 +3911,19 @@ elif st.session_state.stage == "playing":
     )
     st.markdown(
         f"<div class='rumor-banner'><b>📡 TIN ĐỒN HÀNH LANG (FIN-LEAK):</b> {rumor['text']}<br>"
-        f"<span style='font-size:12.5px; color:#D8B4FE;'>⚠️ Lưu ý: Tin đồn có thể là Alpha thật hoặc Bẫy Úp Bô — hãy đối chiếu với tin vĩ mô!</span>"
+        f"<span style='font-size:12.5px; color:#D8B4FE;'>⚠️ Lưu ý: Tin đồn có thể là Alpha thật hoặc Bẫy Úp Bô — hãy đối chiếu với tin vĩ mô & TA/FA!</span>"
         f"{vr_warning_html}</div>",
         unsafe_allow_html=True
     )
 
     if st.session_state.get("intel_tip"):
         st.markdown(f"<div class='intel-banner'>{st.session_state.intel_tip}</div>", unsafe_allow_html=True)
+
+    # --- TRUNG TÂM PHÂN TÍCH CHART + KỸ THUẬT + CƠ BẢN (5 DANH MỤC) ---
+    render_market_analysis_terminal(
+        st.session_state.round_analytics,
+        st.session_state.current_round
+    )
 
     # --- THANH BỘ 3 THẺ QUYỀN NĂNG CHIẾN THUẬT ---
     with st.container(border=True):
@@ -3701,11 +4085,12 @@ elif st.session_state.stage == "playing":
             for asset in ASSETS_CONFIG:
                 k = asset["key"]
                 col_hex = asset["color"]
+                ana = st.session_state.round_analytics[k]
                 with st.container(key=f"chan_box_{k}"):
                     st.markdown(
                         f"<div style='display:flex; justify-content:space-between; align-items:center;'>"
                         f"<span style='font-weight:800; color:{col_hex};'>{asset['name']}</span>"
-                        f"<span style='font-size:11.5px; color:#94A3B8;'>{asset['risk_tag']}</span>"
+                        f"<span style='font-size:11.5px; color:#94A3B8;'>{asset['risk_tag']} • TA/FA: <b style='color:#FBBF24;'>{ana['score']}đ</b></span>"
                         f"</div>",
                         unsafe_allow_html=True
                     )
@@ -3792,7 +4177,7 @@ elif st.session_state.stage == "playing":
                 margin=dict(l=8, r=8, t=8, b=8),
                 legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
             )
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig, use_container_width=True, key="chart_playing_journey")
 
         if st.button("🔄 Đổi chế độ / Nhập mã trận đấu khác", use_container_width=True):
             st.session_state.stage = "select_difficulty"
@@ -3930,7 +4315,7 @@ elif st.session_state.stage == "gameover":
                 height=195,
                 margin=dict(l=8, r=8, t=8, b=8)
             )
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig, use_container_width=True, key="chart_gameover_journey")
 
     with col_lb:
         with st.container(border=True):
