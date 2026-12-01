@@ -15,7 +15,7 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
-# --- CSS GLASSMORPHISM & RESPONSIVE MOBILE ---
+# --- CSS GLASSMORPHISM, CYBER-HUD BUTTONS & RESPONSIVE MOBILE ---
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Nunito:wght@600;700;800;900&display=swap');
@@ -46,13 +46,13 @@ header[data-testid="stHeader"] {
 }
 
 div[data-testid="stMetric"] {
-    background: rgba(11, 17, 32, 0.82) !important;
+    background: rgba(11, 17, 32, 0.85) !important;
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    border: 1.5px solid rgba(56, 189, 248, 0.35);
+    border: 1.5px solid rgba(56, 189, 248, 0.38);
     border-radius: 16px;
     padding: 11px 14px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48);
 }
 div[data-testid="stMetricValue"] {
     font-family: 'JetBrains Mono', monospace !important;
@@ -67,31 +67,129 @@ div[data-testid="stMetricLabel"] {
 }
 
 div[data-testid="stVerticalBlockBorderWrapper"] {
-    background: rgba(11, 17, 32, 0.84) !important;
+    background: rgba(9, 14, 28, 0.86) !important;
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(56, 189, 248, 0.28) !important;
+    border: 1.5px solid rgba(56, 189, 248, 0.3) !important;
     border-radius: 18px !important;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.52);
 }
 
+/* ==========================================================================
+   HỆ THỐNG NÚT BẤM 3D CYBER-HUD & ARCADE NEON (NỔI BẬT TRÊN NỀN TỐI)
+   ========================================================================== */
+@keyframes cyberShimmer {
+    0% { left: -120%; }
+    35% { left: 140%; }
+    100% { left: 140%; }
+}
+
+/* 1. Nút chức năng & điều hướng (Secondary: Cyber-Cyan / Electric Indigo 3D) */
 .stButton > button {
+    position: relative !important;
+    overflow: hidden !important;
     border-radius: 14px !important;
     font-family: 'Nunito', sans-serif !important;
     font-weight: 800 !important;
     font-size: 14.5px !important;
-    min-height: 42px !important;
-    padding: 8px 14px !important;
-    transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+    letter-spacing: 0.35px !important;
+    min-height: 44px !important;
+    padding: 9px 16px !important;
+    color: #F0F9FF !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55) !important;
+    background: linear-gradient(180deg, rgba(14, 116, 144, 0.82) 0%, rgba(15, 23, 42, 0.96) 100%) !important;
+    border: 1.5px solid #38BDF8 !important;
+    box-shadow:
+        0 4px 0 #0369A1,
+        0 7px 18px rgba(56, 189, 248, 0.30),
+        inset 0 1px 0 rgba(186, 230, 253, 0.50) !important;
+    transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease, background 0.16s ease, border-color 0.16s ease !important;
+    margin-bottom: 4px !important;
 }
-.stButton > button:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 18px rgba(56, 189, 248, 0.4);
-}
-.stButton > button[kind="primary"] {
-    background: linear-gradient(90deg, #F59E0B 0%, #EA580C 100%) !important;
+
+.stButton > button:hover:not(:disabled) {
+    transform: translateY(-2px) !important;
     color: #FFFFFF !important;
-    border: none !important;
+    background: linear-gradient(180deg, rgba(2, 132, 199, 0.94) 0%, rgba(30, 41, 59, 0.98) 100%) !important;
+    border-color: #7DD3FC !important;
+    box-shadow:
+        0 6px 0 #0284C7,
+        0 0 24px rgba(56, 189, 248, 0.60),
+        inset 0 1px 0 rgba(255, 255, 255, 0.70) !important;
+}
+
+.stButton > button:active:not(:disabled) {
+    transform: translateY(3px) !important;
+    box-shadow:
+        0 1px 0 #0369A1,
+        0 3px 8px rgba(56, 189, 248, 0.35),
+        inset 0 1px 0 rgba(186, 230, 253, 0.35) !important;
+}
+
+/* 2. Nút hành động chính (Primary: Vàng Kim - Cam Rực 3D + Tia sáng quét) */
+.stButton > button[kind="primary"],
+.stButton > button[data-testid="baseButton-primary"] {
+    background: linear-gradient(180deg, #FBBF24 0%, #F59E0B 46%, #EA580C 100%) !important;
+    color: #FFFFFF !important;
+    font-weight: 900 !important;
+    text-shadow: 0 1.5px 2px rgba(124, 45, 18, 0.75) !important;
+    border: 1.5px solid #FDE68A !important;
+    box-shadow:
+        0 4px 0 #9A3412,
+        0 8px 22px rgba(245, 158, 11, 0.48),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.72) !important;
+}
+
+.stButton > button[kind="primary"]::after,
+.stButton > button[data-testid="baseButton-primary"]::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -120%;
+    width: 65%;
+    height: 100%;
+    background: linear-gradient(
+        115deg,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0.42) 50%,
+        rgba(255, 255, 255, 0) 100%
+    );
+    transform: skewX(-22deg);
+    animation: cyberShimmer 3.6s infinite ease-in-out;
+    pointer-events: none;
+}
+
+.stButton > button[kind="primary"]:hover:not(:disabled),
+.stButton > button[data-testid="baseButton-primary"]:hover:not(:disabled) {
+    transform: translateY(-2px) !important;
+    background: linear-gradient(180deg, #FDE047 0%, #F59E0B 50%, #F97316 100%) !important;
+    border-color: #FEF9C3 !important;
+    box-shadow:
+        0 6px 0 #9A3412,
+        0 0 28px rgba(251, 191, 36, 0.78),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.85) !important;
+}
+
+.stButton > button[kind="primary"]:active:not(:disabled),
+.stButton > button[data-testid="baseButton-primary"]:active:not(:disabled) {
+    transform: translateY(3px) !important;
+    box-shadow:
+        0 1px 0 #9A3412,
+        0 3px 10px rgba(245, 158, 11, 0.45) !important;
+}
+
+/* 3. Nút bị khóa (Disabled: Khung Cyber nét đứt rõ ràng, không chìm) */
+.stButton > button:disabled {
+    background: rgba(15, 23, 42, 0.72) !important;
+    color: #94A3B8 !important;
+    text-shadow: none !important;
+    border: 1.5px dashed rgba(148, 163, 184, 0.45) !important;
+    box-shadow: none !important;
+    opacity: 0.85 !important;
+    cursor: not-allowed !important;
+}
+.stButton > button:disabled::after {
+    display: none !important;
 }
 
 div[data-testid="stTextInput"] input {
@@ -103,6 +201,7 @@ div[data-testid="stTextInput"] input {
     font-weight: 800 !important;
     padding: 11px 14px !important;
     text-align: center;
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.22) !important;
 }
 
 .top-status-bar {
@@ -110,9 +209,9 @@ div[data-testid="stTextInput"] input {
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    background: rgba(11, 17, 32, 0.86);
+    background: rgba(11, 17, 32, 0.88);
     backdrop-filter: blur(12px);
-    border: 1px solid rgba(56, 189, 248, 0.35);
+    border: 1.5px solid rgba(56, 189, 248, 0.38);
     border-radius: 14px;
     padding: 8px 14px;
     margin-bottom: 8px;
@@ -120,28 +219,29 @@ div[data-testid="stTextInput"] input {
     flex-wrap: wrap;
 }
 .coin-pill {
-    background: rgba(120, 53, 15, 0.85);
-    border: 1px solid #F59E0B;
+    background: rgba(120, 53, 15, 0.88);
+    border: 1.5px solid #F59E0B;
     color: #FDE047;
     font-weight: 800;
-    padding: 3px 10px;
+    padding: 3px 11px;
     border-radius: 999px;
     font-size: 13px;
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.3);
 }
 
 .news-banner {
-    background: rgba(14, 24, 48, 0.86);
+    background: rgba(14, 24, 48, 0.88);
     backdrop-filter: blur(12px);
     border: 1.5px solid #38BDF8;
     border-radius: 15px;
     padding: 12px 15px;
     margin: 8px 0 12px 0;
     font-size: 14.5px;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.38);
 }
 
 .intel-banner {
-    background: rgba(49, 16, 66, 0.9);
+    background: rgba(49, 16, 66, 0.92);
     backdrop-filter: blur(12px);
     border: 1.5px solid #E879F9;
     border-radius: 14px;
@@ -160,7 +260,7 @@ div[data-testid="stTextInput"] input {
 }
 
 .lose-banner {
-    background: rgba(69, 10, 10, 0.9);
+    background: rgba(69, 10, 10, 0.92);
     backdrop-filter: blur(12px);
     border: 2px solid #F87171;
     border-radius: 20px;
@@ -171,7 +271,7 @@ div[data-testid="stTextInput"] input {
 }
 
 .win-banner {
-    background: rgba(6, 78, 59, 0.9);
+    background: rgba(6, 78, 59, 0.92);
     backdrop-filter: blur(12px);
     border: 2px solid #FBBF24;
     border-radius: 20px;
@@ -360,7 +460,7 @@ def load_all_npc_sprites():
                 break
     return sprites
 
-# --- COMPONENT 1: NỀN ĐÔ THỊ CYBERPUNK 3D TOÀN MÀN HÌNH (TỐI ƯU CẢ MOBILE) ---
+# --- COMPONENT 1: NỀN ĐÔ THỊ CYBERPUNK 3D TOÀN MÀN HÌNH ---
 def render_fullscreen_cyberpunk_city(mood_state="neutral", growth_ratio=1.0):
     payload = json.dumps({
         "mood": mood_state,
@@ -583,7 +683,7 @@ def render_fullscreen_cyberpunk_city(mood_state="neutral", growth_ratio=1.0):
     html_code = template.replace("__PAYLOAD__", payload)
     components.html(html_code, height=0)
 
-# --- COMPONENT 2: MÈO FIN RESPONSIVE (TỰ CĂN GIỮA TRÊN ĐIỆN THOẠI, KHÔNG ĐÈ CHỮ) ---
+# --- COMPONENT 2: MÈO FIN RESPONSIVE + NÚT BIỂU CẢM 3D SINH ĐỘNG ---
 def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_items=None, dialogue_id="dlg_0"):
     sprites = load_all_npc_sprites()
     safe_name = player_name if player_name else "Bạn"
@@ -715,34 +815,41 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
         .cat-controls {
             position: absolute;
             left: 12px;
-            top: 186px;
+            top: 184px;
             z-index: 12;
             display: flex;
-            gap: 5px;
+            gap: 6px;
             flex-wrap: wrap;
         }
         .mini-btn {
-            background: rgba(15, 23, 42, 0.9);
-            border: 1px solid rgba(56, 189, 248, 0.55);
-            color: #E2E8F0;
+            background: linear-gradient(180deg, rgba(14, 116, 144, 0.85) 0%, rgba(15, 23, 42, 0.96) 100%);
+            border: 1.5px solid #38BDF8;
+            color: #F0F9FF;
             font-family: 'Nunito', sans-serif;
             font-size: 11.5px;
             font-weight: 800;
-            padding: 4px 10px;
+            padding: 5px 11px;
             border-radius: 999px;
             cursor: pointer;
-            transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+            box-shadow: 0 3px 0 #0369A1, 0 4px 12px rgba(56, 189, 248, 0.25);
+            transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease, border-color 0.14s ease;
         }
         .mini-btn:hover {
-            background: #1E293B;
-            border-color: #F59E0B;
-            color: #FDE68A;
-            transform: translateY(-1px);
+            background: linear-gradient(180deg, #0284C7 0%, #1E293B 100%);
+            border-color: #7DD3FC;
+            color: #FFFFFF;
+            transform: translateY(-1.5px);
+            box-shadow: 0 4px 0 #0284C7, 0 0 14px rgba(56, 189, 248, 0.55);
+        }
+        .mini-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #0369A1;
         }
         .mini-btn.active {
-            background: #92400E;
-            border-color: #F59E0B;
-            color: #FEF3C7;
+            background: linear-gradient(180deg, #FBBF24 0%, #D97706 100%);
+            border-color: #FDE68A;
+            color: #FFFFFF;
+            box-shadow: 0 3px 0 #92400E, 0 0 14px rgba(245, 158, 11, 0.55);
         }
         #bubble-wrap {
             position: relative;
@@ -757,15 +864,15 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
             position: absolute;
             top: -15px;
             left: 24px;
-            background: #92400E;
+            background: linear-gradient(90deg, #92400E 0%, #B45309 100%);
             color: #FEF3C7;
             font-size: 13px;
             font-weight: 900;
             padding: 4px 16px;
             border-radius: 999px;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.35);
             z-index: 2;
-            border: 2px solid #F59E0B;
+            border: 2px solid #FBBF24;
         }
         .speech-box {
             background: #FFFBEB;
@@ -949,7 +1056,6 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
                 return window.innerWidth <= 640;
             }
 
-            // Tự động điều chỉnh chiều cao iframe Streamlit để không bao giờ bị cắt chữ
             function syncFrameHeight() {
                 try {
                     if (window.frameElement) {
