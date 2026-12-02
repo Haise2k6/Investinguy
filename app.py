@@ -1090,6 +1090,34 @@ RIVAL_CONFIG = [
     {"id": "whale", "name": "Whale-09", "avatar": "🐋", "style": "Theo dòng tiền", "tagline": "Chọn nhóm tài sản có động lực vĩ mô", "risk": "Cao"},
 ]
 
+# --- FACTION SYSTEM: PHE PHÁI CƯ DÂN FIN-CITY ---
+FACTION_CONFIG = {
+    "quant": {
+        "name": "Quant Corporation", "icon": "🧠", "tagline": "Dữ liệu là quyền lực",
+        "description": "Mạng lưới Quant chuyên phát hiện tín hiệu bất thường và hành vi thao túng.",
+        "perk": "Giảm 25% tác động trực tiếp của một cú thao túng lên tài sản mục tiêu.",
+        "effect": "quant_shield"
+    },
+    "gold": {
+        "name": "Gold Syndicate", "icon": "🥇", "tagline": "Phòng thủ trước bão tố",
+        "description": "Liên minh tài sản trú ẩn, ưu tiên sức bền của danh mục.",
+        "perk": "Giảm 10% mức lỗ tương đối ở Trái phiếu và Vàng SJC.",
+        "effect": "safe_loss_damp"
+    },
+    "crypto": {
+        "name": "Crypto Rebels", "icon": "🪙", "tagline": "Biến động tạo cơ hội",
+        "description": "Những nhà giao dịch chấp nhận rủi ro để săn tìm mức tăng trưởng lớn.",
+        "perk": "Tăng 7% độ lớn biến động của Tech/Crypto theo cả hai chiều.",
+        "effect": "risk_amplifier"
+    },
+    "central": {
+        "name": "Central Bank Alliance", "icon": "🏦", "tagline": "Ổn định là nền móng",
+        "description": "Liên minh ngân hàng chú trọng thanh khoản và kiểm soát thua lỗ.",
+        "perk": "Giảm 5% mức lỗ tương đối trên tất cả tài sản.",
+        "effect": "portfolio_loss_damp"
+    },
+}
+
 # --- DỮ LIỆU 8 HUY HIỆU THÀNH TỰU ẨN (MỖI HUY HIỆU THƯỞNG +15 FINCOIN) ---
 ACHIEVEMENTS_CONFIG = [
     {
@@ -1157,12 +1185,22 @@ def unlock_achievement(ach_id):
     if not ach:
         return False
     st.session_state.unlocked_achievements.append(ach_id)
-    st.session_state.fin_coins += ach["reward"]
+    actual_reward = mint_fincoin(st.session_state.get("player_name", ""), ach["reward"], f"Thành tựu: {ach['name']}")
     st.session_state.achievement_notifications.append(
-        f"{ach['icon']} Mở khóa thành tựu <b>{ach['name']}</b> (+{ach['reward']} 🪙 FC)!"
+        f"{ach['icon']} Mở khóa thành tựu <b>{ach['name']}</b> (+{actual_reward} 🪙 FC)!"
+        if actual_reward else f"{ach['icon']} Mở khóa thành tựu <b>{ach['name']}</b>! Hard Cap đã đạt, không phát hành thêm FC."
     )
     save_player_profile()
     return True
+
+# --- FIN-EX: KINH TẾ FINCOIN NỘI BỘ (DYNAMIC ECONOMY + HARD CAP) ---
+FINCOIN_HARD_CAP = 10_000_000
+FINCOIN_INITIAL_GRANT = 25
+FINCREDITS_INITIAL_GRANT = 10_000
+FINCOIN_INITIAL_MARKET_PRICE = 100  # CR cho mỗi FC; chỉ là giá tham chiếu ban đầu
+FINEX_FEE_BPS = 50  # 0,50% phí giao dịch, thu bằng FIN Credits (CR)
+FINEX_MAX_ORDER_QTY = 1_000_000
+FINEX_MAX_ORDER_PRICE = 1_000_000
 
 # --- LƯU TRỮ DÀI HẠN: SQLITE (CÓ THỂ THAY BẰNG SUPABASE KHI DEPLOY CLOUD) ---
 def _db_path():
@@ -1186,8 +1224,10 @@ def _db_connect():
     if path is None:
         return None
     try:
-        conn = sqlite3.connect(str(path), timeout=10)
+        conn = sqlite3.connect(str(path), timeout=15)
         conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON")
+        conn.execute("PRAGMA busy_timeout = 15000")
         return conn
     except Exception:
         return None
@@ -1263,13 +1303,88 @@ def init_persistence_db():
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (post_id) REFERENCES community_posts(id) ON DELETE CASCADE
         );
+        CREATE TABLE IF NOT EXISTS fincoin_economy (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            hard_cap INTEGER NOT NULL,
+            minted_total INTEGER NOT NULL DEFAULT 0,
+            burned_total INTEGER NOT NULL DEFAULT 0,
+            treasury_credits INTEGER NOT NULL DEFAULT 0,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE TABLE IF NOT EXISTS fincoin_wallets (
+            player_name TEXT PRIMARY KEY COLLATE NOCASE,
+            balance_fc INTEGER NOT NULL DEFAULT 0 CHECK (balance_fc >= 0),
+            balance_credits INTEGER NOT NULL DEFAULT 0 CHECK (balance_credits >= 0),
+            locked_fc INTEGER NOT NULL DEFAULT 0 CHECK (locked_fc >= 0),
+            locked_credits INTEGER NOT NULL DEFAULT 0 CHECK (locked_credits >= 0),
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE TABLE IF NOT EXISTS fincoin_orders (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            player_name TEXT NOT NULL COLLATE NOCASE,
+            side TEXT NOT NULL CHECK (side IN ('buy', 'sell')),
+            price INTEGER NOT NULL CHECK (price > 0),
+            quantity INTEGER NOT NULL CHECK (quantity > 0),
+            remaining INTEGER NOT NULL CHECK (remaining >= 0),
+            locked_fc INTEGER NOT NULL DEFAULT 0 CHECK (locked_fc >= 0),
+            locked_credits INTEGER NOT NULL DEFAULT 0 CHECK (locked_credits >= 0),
+            status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'filled', 'cancelled')),
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS idx_fincoin_orders_book ON fincoin_orders(status, side, price, id);
+        CREATE INDEX IF NOT EXISTS idx_fincoin_orders_player ON fincoin_orders(player_name, status, id DESC);
+        CREATE TABLE IF NOT EXISTS fincoin_trades (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            buy_order_id INTEGER NOT NULL,
+            sell_order_id INTEGER NOT NULL,
+            buyer TEXT NOT NULL,
+            seller TEXT NOT NULL,
+            price INTEGER NOT NULL,
+            quantity INTEGER NOT NULL,
+            fee_credits INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS idx_fincoin_trades_time ON fincoin_trades(id DESC);
+        CREATE TABLE IF NOT EXISTS fincoin_ledger (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            player_name TEXT NOT NULL COLLATE NOCASE,
+            entry_type TEXT NOT NULL,
+            delta_fc INTEGER NOT NULL DEFAULT 0,
+            delta_credits INTEGER NOT NULL DEFAULT 0,
+            reference TEXT,
+            note TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS idx_fincoin_ledger_player ON fincoin_ledger(player_name, id DESC);
+        CREATE TABLE IF NOT EXISTS fincoin_market_state (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            last_price INTEGER NOT NULL DEFAULT 100,
+            last_trade_at TEXT,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
         """)
         # Migration an toàn cho database đã được tạo bởi phiên bản trước.
         profile_columns = {row[1] for row in conn.execute("PRAGMA table_info(player_profiles)").fetchall()}
         if "avatar_config" not in profile_columns:
             conn.execute("ALTER TABLE player_profiles ADD COLUMN avatar_config TEXT NOT NULL DEFAULT '{}'")
+        if "faction_id" not in profile_columns:
+            conn.execute("ALTER TABLE player_profiles ADD COLUMN faction_id TEXT NOT NULL DEFAULT ''")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_community_posts ON community_posts(club_id, id DESC)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_community_members ON community_members(player_name COLLATE NOCASE)")
+        conn.execute("INSERT OR IGNORE INTO fincoin_economy (id, hard_cap, minted_total, burned_total, treasury_credits) VALUES (1, ?, 0, 0, 0)", (FINCOIN_HARD_CAP,))
+        conn.execute("INSERT OR IGNORE INTO fincoin_market_state (id, last_price) VALUES (1, ?)", (FINCOIN_INITIAL_MARKET_PRICE,))
+        # Di trú ví cũ: số dư FC hiện có được giữ nguyên; mỗi hồ sơ cũ nhận 10.000 CR khởi tạo.
+        conn.execute("""
+            INSERT OR IGNORE INTO fincoin_wallets (player_name, balance_fc, balance_credits)
+            SELECT player_name, MAX(0, fin_coins), ? FROM player_profiles
+        """, (FINCREDITS_INITIAL_GRANT,))
+        # Tổng phát hành ban đầu phải bao phủ toàn bộ FC đã tồn tại từ các phiên bản cũ.
+        wallet_total = conn.execute("SELECT COALESCE(SUM(balance_fc + locked_fc), 0) FROM fincoin_wallets").fetchone()[0]
+        econ = conn.execute("SELECT minted_total, hard_cap, burned_total FROM fincoin_economy WHERE id=1").fetchone()
+        migrated_minted = max(int(econ[0]), int(wallet_total) + int(econ[2]))
+        conn.execute("UPDATE fincoin_economy SET minted_total=?, updated_at=CURRENT_TIMESTAMP WHERE id=1", (migrated_minted,))
         conn.commit()
         return True
     except Exception:
@@ -1281,6 +1396,383 @@ def init_persistence_db():
 init_persistence_db()
 
 
+# ==============================================================================
+# FIN-EX CORE • HARD-CAP MINTING, BURN SINKS, ESCROW, ORDER MATCHING & LEDGER
+# ==============================================================================
+def _finex_record_ledger(conn, player_name, entry_type, delta_fc=0, delta_credits=0, reference=None, note=""):
+    conn.execute(
+        "INSERT INTO fincoin_ledger(player_name, entry_type, delta_fc, delta_credits, reference, note) VALUES (?, ?, ?, ?, ?, ?)",
+        (str(player_name), str(entry_type), int(delta_fc), int(delta_credits), str(reference) if reference is not None else None, str(note)[:240])
+    )
+
+
+def _ensure_fincoin_wallet_conn(conn, player_name):
+    clean_name = " ".join(str(player_name or "").split())[:40]
+    if not clean_name or clean_name == "Cư dân FIN-CITY":
+        return False
+    row = conn.execute("SELECT player_name FROM fincoin_wallets WHERE player_name = ? COLLATE NOCASE", (clean_name,)).fetchone()
+    if row:
+        return True
+    economy = conn.execute("SELECT hard_cap, minted_total FROM fincoin_economy WHERE id=1").fetchone()
+    if not economy:
+        conn.execute("INSERT OR IGNORE INTO fincoin_economy(id, hard_cap, minted_total) VALUES (1, ?, 0)", (FINCOIN_HARD_CAP,))
+        economy = conn.execute("SELECT hard_cap, minted_total FROM fincoin_economy WHERE id=1").fetchone()
+    grant = max(0, min(FINCOIN_INITIAL_GRANT, int(economy["hard_cap"]) - int(economy["minted_total"])))
+    conn.execute(
+        "INSERT INTO fincoin_wallets(player_name, balance_fc, balance_credits) VALUES (?, ?, ?)",
+        (clean_name, grant, FINCREDITS_INITIAL_GRANT)
+    )
+    if grant:
+        conn.execute("UPDATE fincoin_economy SET minted_total=minted_total+?, updated_at=CURRENT_TIMESTAMP WHERE id=1", (grant,))
+        _finex_record_ledger(conn, clean_name, "initial_mint", delta_fc=grant, note="Phát hành FC khởi tạo cư dân mới")
+    _finex_record_ledger(conn, clean_name, "credit_grant", delta_credits=FINCREDITS_INITIAL_GRANT, note="FIN Credits khởi tạo; chỉ là đơn vị định giá nội bộ")
+    return True
+
+
+def ensure_fincoin_wallet(player_name):
+    conn = _db_connect()
+    if conn is None:
+        return False
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        ok = _ensure_fincoin_wallet_conn(conn, player_name)
+        conn.commit()
+        return ok
+    except Exception:
+        conn.rollback()
+        return False
+    finally:
+        conn.close()
+
+
+def get_fincoin_wallet(player_name):
+    conn = _db_connect()
+    if conn is None or not player_name:
+        return {"balance_fc": 0, "balance_credits": 0, "locked_fc": 0, "locked_credits": 0}
+    try:
+        row = conn.execute("SELECT balance_fc, balance_credits, locked_fc, locked_credits FROM fincoin_wallets WHERE player_name=? COLLATE NOCASE", (player_name,)).fetchone()
+        return dict(row) if row else {"balance_fc": 0, "balance_credits": 0, "locked_fc": 0, "locked_credits": 0}
+    finally:
+        conn.close()
+
+
+def refresh_fincoin_wallet_session():
+    player_name = st.session_state.get("player_name", "")
+    wallet = get_fincoin_wallet(player_name)
+    st.session_state.fin_coins = int(wallet.get("balance_fc", 0))
+    st.session_state.market_credits = int(wallet.get("balance_credits", 0))
+    st.session_state.fincoin_locked_fc = int(wallet.get("locked_fc", 0))
+    st.session_state.fincoin_locked_credits = int(wallet.get("locked_credits", 0))
+    return wallet
+
+
+def mint_fincoin(player_name, amount, reason="Phần thưởng FIN-CITY"):
+    """Phát hành FC mới, luôn kiểm tra Hard Cap trong transaction khóa ghi."""
+    amount = max(0, int(amount))
+    if amount <= 0 or not ensure_fincoin_wallet(player_name):
+        return 0
+    conn = _db_connect()
+    if conn is None:
+        return 0
+    actual = 0
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        wallet = conn.execute("SELECT balance_fc FROM fincoin_wallets WHERE player_name=? COLLATE NOCASE", (player_name,)).fetchone()
+        economy = conn.execute("SELECT hard_cap, minted_total FROM fincoin_economy WHERE id=1").fetchone()
+        if not wallet or not economy:
+            conn.rollback()
+            return 0
+        actual = max(0, min(amount, int(economy["hard_cap"]) - int(economy["minted_total"])))
+        if actual:
+            conn.execute("UPDATE fincoin_wallets SET balance_fc=balance_fc+?, updated_at=CURRENT_TIMESTAMP WHERE player_name=? COLLATE NOCASE", (actual, player_name))
+            conn.execute("UPDATE fincoin_economy SET minted_total=minted_total+?, updated_at=CURRENT_TIMESTAMP WHERE id=1", (actual,))
+            _finex_record_ledger(conn, player_name, "mint", delta_fc=actual, note=reason)
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        actual = 0
+    finally:
+        conn.close()
+    if st.session_state.get("player_name", "").lower() == str(player_name).lower():
+        refresh_fincoin_wallet_session()
+    return actual
+
+
+def spend_fincoin(player_name, amount, reason="Chi tiêu trong FIN-CITY"):
+    """Đốt FC khi sử dụng sink; burned_total tăng nhưng không tái mở Hard Cap."""
+    amount = max(0, int(amount))
+    if amount <= 0 or not ensure_fincoin_wallet(player_name):
+        return amount == 0
+    conn = _db_connect()
+    if conn is None:
+        return False
+    ok = False
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        cur = conn.execute(
+            "UPDATE fincoin_wallets SET balance_fc=balance_fc-?, updated_at=CURRENT_TIMESTAMP WHERE player_name=? COLLATE NOCASE AND balance_fc>=?",
+            (amount, player_name, amount)
+        )
+        if cur.rowcount == 1:
+            conn.execute("UPDATE fincoin_economy SET burned_total=burned_total+?, updated_at=CURRENT_TIMESTAMP WHERE id=1", (amount,))
+            _finex_record_ledger(conn, player_name, "burn", delta_fc=-amount, note=reason)
+            ok = True
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        ok = False
+    finally:
+        conn.close()
+    if st.session_state.get("player_name", "").lower() == str(player_name).lower():
+        refresh_fincoin_wallet_session()
+    return ok
+
+
+def get_fincoin_economy():
+    conn = _db_connect()
+    if conn is None:
+        return {"hard_cap": FINCOIN_HARD_CAP, "minted_total": 0, "burned_total": 0, "treasury_credits": 0, "last_price": FINCOIN_INITIAL_MARKET_PRICE, "volume_24h": 0}
+    try:
+        economy = conn.execute("SELECT hard_cap, minted_total, burned_total, treasury_credits FROM fincoin_economy WHERE id=1").fetchone()
+        market = conn.execute("SELECT last_price, last_trade_at FROM fincoin_market_state WHERE id=1").fetchone()
+        volume = conn.execute("SELECT COALESCE(SUM(price*quantity),0) FROM fincoin_trades WHERE created_at >= datetime('now','-1 day')").fetchone()[0]
+        result = dict(economy) if economy else {"hard_cap": FINCOIN_HARD_CAP, "minted_total": 0, "burned_total": 0, "treasury_credits": 0}
+        result["last_price"] = int(market["last_price"]) if market else FINCOIN_INITIAL_MARKET_PRICE
+        result["last_trade_at"] = market["last_trade_at"] if market else None
+        result["volume_24h"] = int(volume or 0)
+        result["circulating_supply"] = max(0, int(result["minted_total"]) - int(result["burned_total"]))
+        return result
+    finally:
+        conn.close()
+
+
+def get_fincoin_order_book(limit=12):
+    conn = _db_connect()
+    if conn is None:
+        return {"bids": [], "asks": []}
+    try:
+        bids = conn.execute("""
+            SELECT price, SUM(remaining) AS quantity, COUNT(*) AS orders
+            FROM fincoin_orders WHERE status='open' AND side='buy' AND remaining>0
+            GROUP BY price ORDER BY price DESC LIMIT ?
+        """, (int(limit),)).fetchall()
+        asks = conn.execute("""
+            SELECT price, SUM(remaining) AS quantity, COUNT(*) AS orders
+            FROM fincoin_orders WHERE status='open' AND side='sell' AND remaining>0
+            GROUP BY price ORDER BY price ASC LIMIT ?
+        """, (int(limit),)).fetchall()
+        return {"bids": [dict(r) for r in bids], "asks": [dict(r) for r in asks]}
+    finally:
+        conn.close()
+
+
+def get_fincoin_open_orders(player_name, limit=30):
+    conn = _db_connect()
+    if conn is None:
+        return []
+    try:
+        rows = conn.execute("""
+            SELECT id, side, price, quantity, remaining, locked_fc, locked_credits, status, created_at
+            FROM fincoin_orders WHERE player_name=? COLLATE NOCASE AND status='open'
+            ORDER BY id DESC LIMIT ?
+        """, (player_name, int(limit))).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def get_fincoin_trades(limit=50):
+    conn = _db_connect()
+    if conn is None:
+        return []
+    try:
+        rows = conn.execute("SELECT id, buyer, seller, price, quantity, fee_credits, created_at FROM fincoin_trades ORDER BY id DESC LIMIT ?", (int(limit),)).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def get_fincoin_ledger(player_name, limit=40):
+    conn = _db_connect()
+    if conn is None:
+        return []
+    try:
+        rows = conn.execute("SELECT id, entry_type, delta_fc, delta_credits, reference, note, created_at FROM fincoin_ledger WHERE player_name=? COLLATE NOCASE ORDER BY id DESC LIMIT ?", (player_name, int(limit))).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def place_fincoin_limit_order(player_name, side, price, quantity):
+    """Đặt limit order FC/CR. Lệnh khớp theo giá maker, có escrow và chống tự khớp."""
+    side = str(side).lower().strip()
+    price = int(price)
+    quantity = int(quantity)
+    if side not in ("buy", "sell"):
+        return False, "Loại lệnh không hợp lệ.", None
+    if price < 1 or price > FINEX_MAX_ORDER_PRICE or quantity < 1 or quantity > FINEX_MAX_ORDER_QTY:
+        return False, "Giá hoặc khối lượng nằm ngoài giới hạn giao dịch.", None
+    if not ensure_fincoin_wallet(player_name):
+        return False, "Không thể khởi tạo ví FIN-EX. Hãy kiểm tra cơ sở dữ liệu.", None
+    conn = _db_connect()
+    if conn is None:
+        return False, "FIN-EX hiện không kết nối được cơ sở dữ liệu.", None
+    filled = 0
+    order_id = None
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        wallet = conn.execute("SELECT balance_fc, balance_credits FROM fincoin_wallets WHERE player_name=? COLLATE NOCASE", (player_name,)).fetchone()
+        if side == "buy":
+            required = price * quantity
+            if int(wallet["balance_credits"]) < required:
+                conn.rollback()
+                return False, f"Bạn cần {required:,} CR nhưng ví hiện có {int(wallet['balance_credits']):,} CR.", None
+            conn.execute("UPDATE fincoin_wallets SET balance_credits=balance_credits-?, locked_credits=locked_credits+?, updated_at=CURRENT_TIMESTAMP WHERE player_name=? COLLATE NOCASE", (required, required, player_name))
+            locked_fc, locked_credits = 0, required
+        else:
+            if int(wallet["balance_fc"]) < quantity:
+                conn.rollback()
+                return False, f"Bạn cần {quantity:,} FC nhưng ví khả dụng chỉ có {int(wallet['balance_fc']):,} FC.", None
+            conn.execute("UPDATE fincoin_wallets SET balance_fc=balance_fc-?, locked_fc=locked_fc+?, updated_at=CURRENT_TIMESTAMP WHERE player_name=? COLLATE NOCASE", (quantity, quantity, player_name))
+            locked_fc, locked_credits = quantity, 0
+        cur = conn.execute("""
+            INSERT INTO fincoin_orders(player_name, side, price, quantity, remaining, locked_fc, locked_credits)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        """, (player_name, side, price, quantity, quantity, locked_fc, locked_credits))
+        order_id = int(cur.lastrowid)
+        _finex_record_ledger(conn, player_name, "order_lock", reference=order_id, note=f"Khóa tài sản cho lệnh {'mua' if side=='buy' else 'bán'} {quantity} FC @ {price} CR")
+
+        remaining = quantity
+        new_locked_fc = locked_fc
+        new_locked_credits = locked_credits
+        if side == "buy":
+            counterparties = conn.execute("""
+                SELECT * FROM fincoin_orders
+                WHERE status='open' AND side='sell' AND remaining>0 AND price<=? AND LOWER(player_name)<>LOWER(?) AND id<>?
+                ORDER BY price ASC, id ASC
+            """, (price, player_name, order_id)).fetchall()
+        else:
+            counterparties = conn.execute("""
+                SELECT * FROM fincoin_orders
+                WHERE status='open' AND side='buy' AND remaining>0 AND price>=? AND LOWER(player_name)<>LOWER(?) AND id<>?
+                ORDER BY price DESC, id ASC
+            """, (price, player_name, order_id)).fetchall()
+
+        for opposite in counterparties:
+            if remaining <= 0:
+                break
+            opposite_remaining = int(opposite["remaining"])
+            if opposite_remaining <= 0:
+                continue
+            trade_qty = min(remaining, opposite_remaining)
+            if side == "buy":
+                buyer = player_name
+                seller = opposite["player_name"]
+                buy_order_id, sell_order_id = order_id, int(opposite["id"])
+                trade_price = int(opposite["price"])  # Giá của lệnh bán đang chờ (maker)
+                buyer_limit = price
+                buyer_locked_release = buyer_limit * trade_qty
+                seller_locked_release = trade_qty
+                new_locked_credits -= buyer_locked_release
+                opposite_locked_fc = max(0, int(opposite["locked_fc"]) - seller_locked_release)
+                opposite_locked_credits = int(opposite["locked_credits"])
+                opposite_locked_fc_new = opposite_locked_fc
+                opposite_locked_credits_new = opposite_locked_credits
+                buyer_credit_refund = max(0, (buyer_limit - trade_price) * trade_qty)
+            else:
+                buyer = opposite["player_name"]
+                seller = player_name
+                buy_order_id, sell_order_id = int(opposite["id"]), order_id
+                trade_price = int(opposite["price"])  # Giá của lệnh mua đang chờ (maker)
+                buyer_limit = int(opposite["price"])
+                buyer_locked_release = buyer_limit * trade_qty
+                seller_locked_release = trade_qty
+                new_locked_fc -= seller_locked_release
+                opposite_locked_credits_new = max(0, int(opposite["locked_credits"]) - buyer_locked_release)
+                opposite_locked_fc_new = int(opposite["locked_fc"])
+                buyer_credit_refund = 0
+
+            gross = trade_price * trade_qty
+            fee = min(gross, max(1, (gross * FINEX_FEE_BPS) // 10_000))
+            seller_net = gross - fee
+
+            # Chuyển FC từ escrow người bán sang số dư khả dụng người mua.
+            conn.execute("""
+                UPDATE fincoin_wallets SET balance_fc=balance_fc+?, updated_at=CURRENT_TIMESTAMP
+                WHERE player_name=? COLLATE NOCASE
+            """, (trade_qty, buyer))
+            conn.execute("""
+                UPDATE fincoin_wallets SET locked_fc=locked_fc-?, balance_credits=balance_credits+?, updated_at=CURRENT_TIMESTAMP
+                WHERE player_name=? COLLATE NOCASE AND locked_fc>=?
+            """, (trade_qty, seller_net, seller, trade_qty))
+            # Giải ngân CR đã escrow của bên mua; phần chênh lệch giá limit được hoàn lại.
+            conn.execute("""
+                UPDATE fincoin_wallets SET locked_credits=locked_credits-?, balance_credits=balance_credits+?, updated_at=CURRENT_TIMESTAMP
+                WHERE player_name=? COLLATE NOCASE AND locked_credits>=?
+            """, (buyer_locked_release, buyer_credit_refund, buyer, buyer_locked_release))
+
+            if side == "buy":
+                opposite_remaining -= trade_qty
+                opposite_locked = opposite_locked_fc_new
+                conn.execute("UPDATE fincoin_orders SET remaining=?, locked_fc=?, status=?, updated_at=CURRENT_TIMESTAMP WHERE id=?", (opposite_remaining, opposite_locked, "filled" if opposite_remaining == 0 else "open", int(opposite["id"])))
+            else:
+                opposite_remaining -= trade_qty
+                opposite_locked = opposite_locked_credits_new
+                conn.execute("UPDATE fincoin_orders SET remaining=?, locked_credits=?, status=?, updated_at=CURRENT_TIMESTAMP WHERE id=?", (opposite_remaining, opposite_locked, "filled" if opposite_remaining == 0 else "open", int(opposite["id"])))
+
+            remaining -= trade_qty
+            filled += trade_qty
+            conn.execute("UPDATE fincoin_economy SET treasury_credits=treasury_credits+?, updated_at=CURRENT_TIMESTAMP WHERE id=1", (fee,))
+            conn.execute("INSERT INTO fincoin_trades(buy_order_id, sell_order_id, buyer, seller, price, quantity, fee_credits) VALUES (?, ?, ?, ?, ?, ?, ?)", (buy_order_id, sell_order_id, buyer, seller, trade_price, trade_qty, fee))
+            trade_ref = f"TRADE-{conn.execute('SELECT last_insert_rowid()').fetchone()[0]}"
+            _finex_record_ledger(conn, buyer, "trade_buy", delta_fc=trade_qty, delta_credits=-gross, reference=trade_ref, note=f"Mua {trade_qty} FC @ {trade_price} CR")
+            _finex_record_ledger(conn, seller, "trade_sell", delta_fc=-trade_qty, delta_credits=seller_net, reference=trade_ref, note=f"Bán {trade_qty} FC @ {trade_price} CR; phí {fee} CR")
+            _finex_record_ledger(conn, "FIN-EX Treasury", "trade_fee", delta_credits=fee, reference=trade_ref, note="Phí giao dịch 0,50% bằng CR")
+            conn.execute("UPDATE fincoin_market_state SET last_price=?, last_trade_at=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP WHERE id=1", (trade_price,))
+
+        status = "filled" if remaining == 0 else "open"
+        conn.execute("UPDATE fincoin_orders SET remaining=?, locked_fc=?, locked_credits=?, status=?, updated_at=CURRENT_TIMESTAMP WHERE id=?", (remaining, new_locked_fc, new_locked_credits, status, order_id))
+        conn.commit()
+        return True, f"Đã nhận lệnh #{order_id}. Khớp {filled:,}/{quantity:,} FC; còn treo {remaining:,} FC.", {"order_id": order_id, "filled": filled, "remaining": remaining}
+    except Exception as exc:
+        conn.rollback()
+        return False, f"Không thể xử lý lệnh FIN-EX: {exc}", None
+    finally:
+        conn.close()
+        if st.session_state.get("player_name", "").lower() == str(player_name).lower():
+            refresh_fincoin_wallet_session()
+
+
+def cancel_fincoin_order(order_id, player_name):
+    conn = _db_connect()
+    if conn is None:
+        return False, "Không kết nối được FIN-EX."
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        order = conn.execute("SELECT * FROM fincoin_orders WHERE id=? AND player_name=? COLLATE NOCASE AND status='open'", (int(order_id), player_name)).fetchone()
+        if not order:
+            conn.rollback()
+            return False, "Lệnh không tồn tại, đã khớp hết hoặc không thuộc về bạn."
+        locked_fc = int(order["locked_fc"])
+        locked_credits = int(order["locked_credits"])
+        conn.execute("""
+            UPDATE fincoin_wallets SET balance_fc=balance_fc+?, locked_fc=locked_fc-?,
+                balance_credits=balance_credits+?, locked_credits=locked_credits-?, updated_at=CURRENT_TIMESTAMP
+            WHERE player_name=? COLLATE NOCASE AND locked_fc>=? AND locked_credits>=?
+        """, (locked_fc, locked_fc, locked_credits, locked_credits, player_name, locked_fc, locked_credits))
+        conn.execute("UPDATE fincoin_orders SET remaining=0, locked_fc=0, locked_credits=0, status='cancelled', updated_at=CURRENT_TIMESTAMP WHERE id=?", (int(order_id),))
+        _finex_record_ledger(conn, player_name, "order_cancel", reference=order_id, note="Hủy lệnh; tài sản escrow được hoàn lại")
+        conn.commit()
+        return True, f"Đã hủy lệnh #{int(order_id)} và hoàn lại tài sản đang khóa."
+    except Exception:
+        conn.rollback()
+        return False, "Không thể hủy lệnh ở thời điểm này."
+    finally:
+        conn.close()
+        if st.session_state.get("player_name", "").lower() == str(player_name).lower():
+            refresh_fincoin_wallet_session()
+
+
 def load_player_profile(player_name):
     conn = _db_connect()
     if conn is None or not player_name:
@@ -1289,13 +1781,16 @@ def load_player_profile(player_name):
         row = conn.execute("SELECT * FROM player_profiles WHERE player_name = ?", (player_name,)).fetchone()
         if not row:
             return None
+        wallet = conn.execute("SELECT balance_fc, balance_credits FROM fincoin_wallets WHERE player_name=? COLLATE NOCASE", (player_name,)).fetchone()
         return {
-            "fin_coins": int(row["fin_coins"]),
+            "fin_coins": int(wallet["balance_fc"]) if wallet else int(row["fin_coins"]),
+            "market_credits": int(wallet["balance_credits"]) if wallet else FINCREDITS_INITIAL_GRANT,
             "owned_accessories": json.loads(row["owned_accessories"] or "[]"),
             "equipped_accessories": json.loads(row["equipped_accessories"] or "[]"),
             "unlocked_achievements": json.loads(row["unlocked_achievements"] or "[]"),
             "city_upgrades": json.loads(row["city_upgrades"] or '{"quant":0,"bank":0,"exchange":0}'),
             "avatar_config": json.loads(row["avatar_config"] or '{"icon":"🐱","theme":"Cyan","title":"Cư dân mới"}'),
+            "faction_id": str(row["faction_id"] or ""),
         }
     except Exception:
         return None
@@ -1311,9 +1806,11 @@ def save_player_profile():
     if conn is None:
         return False
     try:
+        wallet_row = conn.execute("SELECT balance_fc FROM fincoin_wallets WHERE player_name=? COLLATE NOCASE", (player_name,)).fetchone()
+        persisted_fin_coins = int(wallet_row["balance_fc"]) if wallet_row else int(st.session_state.get("fin_coins", 0))
         conn.execute("""
-            INSERT INTO player_profiles (player_name, fin_coins, owned_accessories, equipped_accessories, unlocked_achievements, city_upgrades, avatar_config, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+            INSERT INTO player_profiles (player_name, fin_coins, owned_accessories, equipped_accessories, unlocked_achievements, city_upgrades, avatar_config, faction_id, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             ON CONFLICT(player_name) DO UPDATE SET
                 fin_coins=excluded.fin_coins,
                 owned_accessories=excluded.owned_accessories,
@@ -1321,15 +1818,17 @@ def save_player_profile():
                 unlocked_achievements=excluded.unlocked_achievements,
                 city_upgrades=excluded.city_upgrades,
                 avatar_config=excluded.avatar_config,
+                faction_id=excluded.faction_id,
                 updated_at=CURRENT_TIMESTAMP
         """, (
             player_name,
-            int(st.session_state.get("fin_coins", 0)),
+            persisted_fin_coins,
             json.dumps(st.session_state.get("owned_accessories", []), ensure_ascii=False),
             json.dumps(st.session_state.get("equipped_accessories", []), ensure_ascii=False),
             json.dumps(st.session_state.get("unlocked_achievements", []), ensure_ascii=False),
             json.dumps(st.session_state.get("city_upgrades", {"quant": 0, "bank": 0, "exchange": 0}), ensure_ascii=False),
             json.dumps(st.session_state.get("avatar_config", {"icon":"🐱", "theme":"Cyan", "title":"Cư dân mới"}), ensure_ascii=False),
+            str(st.session_state.get("faction_id", "")),
         ))
         conn.commit()
         return True
@@ -1437,12 +1936,13 @@ def build_passport_code():
     payload = {
         "v": 1,
         "name": st.session_state.get("player_name", ""),
-        "fin_coins": st.session_state.get("fin_coins", 0),
+        # FC nằm trong ví máy chủ, không xuất vào hộ chiếu để tránh sao chép số dư.
         "owned_accessories": st.session_state.get("owned_accessories", []),
         "equipped_accessories": st.session_state.get("equipped_accessories", []),
         "unlocked_achievements": st.session_state.get("unlocked_achievements", []),
         "city_upgrades": st.session_state.get("city_upgrades", {"quant": 0, "bank": 0, "exchange": 0}),
         "avatar_config": st.session_state.get("avatar_config", {"icon":"🐱", "theme":"Cyan", "title":"Cư dân mới"}),
+        "faction_id": st.session_state.get("faction_id", ""),
     }
     raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     return "FINPASS-" + base64.urlsafe_b64encode(zlib.compress(raw)).decode("ascii").rstrip("=")
@@ -1459,11 +1959,14 @@ def restore_passport_code(code):
         if payload.get("v") != 1 or not payload.get("name"):
             return False, "Mã hộ chiếu không hợp lệ hoặc thiếu tên cư dân."
         st.session_state.player_name = str(payload["name"])[:40]
-        st.session_state.fin_coins = max(0, int(payload.get("fin_coins", 0)))
+        ensure_fincoin_wallet(st.session_state.player_name)
+        refresh_fincoin_wallet_session()
         st.session_state.owned_accessories = list(payload.get("owned_accessories", []))
         st.session_state.equipped_accessories = list(payload.get("equipped_accessories", []))
         st.session_state.unlocked_achievements = list(payload.get("unlocked_achievements", []))
         st.session_state.city_upgrades = payload.get("city_upgrades", {"quant": 0, "bank": 0, "exchange": 0})
+        faction_from_passport = str(payload.get("faction_id", ""))
+        st.session_state.faction_id = faction_from_passport if faction_from_passport in FACTION_CONFIG else ""
         avatar = payload.get("avatar_config", {})
         st.session_state.avatar_config = {
             "icon": avatar.get("icon", "🐱") if avatar.get("icon", "🐱") in AVATAR_OPTIONS else "🐱",
@@ -1491,7 +1994,8 @@ def apply_black_market_purchase(item, currency, target_key=None):
         actual_cost = int(round(coin_cost * discount))
         if st.session_state.fin_coins < actual_cost:
             return False, f"Bạn cần {actual_cost} FinCoin để mua đặc quyền này."
-        st.session_state.fin_coins -= actual_cost
+        if not spend_fincoin(st.session_state.player_name, actual_cost, f"Chợ Đen: {item}"):
+            return False, "Không thể trừ FC từ ví. Hãy thử lại."
     if item == "shield":
         st.session_state.black_market_shield_key = target_key
     elif item == "intel":
@@ -1510,7 +2014,8 @@ def upgrade_city_tower(tower_key):
     cost = costs[tower_key][level]
     if st.session_state.fin_coins < cost:
         return False, f"Bạn cần {cost} FinCoin để nâng cấp."
-    st.session_state.fin_coins -= cost
+    if not spend_fincoin(st.session_state.player_name, cost, f"Nâng cấp công trình: {tower_key}"):
+        return False, "Không thể trừ FC từ ví. Hãy thử lại."
     st.session_state.city_upgrades[tower_key] = level + 1
     save_player_profile()
     return True, f"Đã nâng cấp công trình lên cấp {level + 1}!"
@@ -1567,7 +2072,19 @@ def fin_ai_companion_reply(topic="overview"):
         return f"Hiện {leader['avatar']} **{leader['name']}** đang dẫn đầu nhóm Rival với {fmt_vnd(leader['capital'])}. Bạn có thể xem bảng so sánh vốn ở mục NPC Rival. Đừng cố sao chép đối thủ nếu tín hiệu và mức chịu rủi ro của bạn khác họ."
     if topic == "fomo":
         return "Khi thị trường biến động mạnh, hãy tạm dừng và tự hỏi: luận điểm đầu tư có thay đổi không, dữ liệu nào xác nhận tin tức, và nếu sai thì mức lỗ tối đa là bao nhiêu? Một quyết định tốt không nhất thiết phải giao dịch ở mọi vòng."
-    return f"Chào bạn! Mình là Fin AI Companion 🐱. Đây là vòng {round_no}/{max_rounds}, thị trường đang ở pha **{phase}** và mô hình dự báo mắt xích tiếp theo là **{next_phase}**. Kênh có điểm TA/FA nổi bật nhất hiện tại là {top_signal_asset}; còn tỷ trọng lớn nhất của bạn đang ở {top_asset}. Bạn có thể hỏi mình về danh mục, chu kỳ, tin đồn, đối thủ hoặc tâm lý FOMO."
+    if topic == "world":
+        event = scen.get("world_event") or {}
+        if not event:
+            return "Vòng này chưa ghi nhận sự kiện thế giới đặc biệt. Hãy tập trung vào chu kỳ vĩ mô và dữ liệu của từng tài sản."
+        return f"Sự kiện thế giới hiện tại là **{event.get('title', 'Sự kiện thị trường')}**. {event.get('summary', '')} Tác động theo từng tài sản là mô phỏng; hãy xem phần World Event để biết các nhóm chịu ảnh hưởng chính."
+    if topic == "manipulation":
+        manip = scen.get("market_manipulation") or {}
+        if not manip:
+            return "Fin chưa ghi nhận dấu hiệu thao túng nổi bật trong vòng này. Điều đó không có nghĩa mọi tín hiệu đều chắc chắn; hãy đối chiếu giá, khối lượng, RSI và tin tức."
+        clue = manip.get("clue", "Có dấu hiệu bất thường trong dòng lệnh.")
+        faction_note = " Phe Quant Corporation có lợi thế giảm một phần tác động trực tiếp của cú thao túng." if st.session_state.get("faction_id") == "quant" else ""
+        return f"Có nghi vấn **{manip.get('title', 'thao túng thị trường')}** tại {manip.get('target_name', 'một tài sản')}. Dấu vết: {clue}.{faction_note} Đừng kết luận chỉ từ một chỉ báo đơn lẻ."
+    return f"Chào bạn! Mình là Fin AI Companion 🐱. Đây là vòng {round_no}/{max_rounds}, thị trường đang ở pha **{phase}** và mô hình dự báo mắt xích tiếp theo là **{next_phase}**. Kênh có điểm TA/FA nổi bật nhất hiện tại là {top_signal_asset}; còn tỷ trọng lớn nhất của bạn đang ở {top_asset}. Bạn có thể hỏi mình về danh mục, chu kỳ, tin đồn, đối thủ, sự kiện thế giới, thao túng hoặc tâm lý FOMO."
 
 
 def initialize_rivals(seed_code, initial_capital):
@@ -3420,6 +3937,24 @@ MACRO_CYCLE = [
     },
 ]
 
+# --- RANDOM WORLD EVENTS: SỰ KIỆN THẾ GIỚI TÁC ĐỘNG ĐẾN CẢ TRẬN ---
+WORLD_EVENTS = [
+    {"id": "ai_breakthrough", "title": "🚀 Đột phá AI toàn cầu", "summary": "Một nền tảng AI mới tạo kỳ vọng tăng năng suất và thu hút dòng vốn công nghệ.", "effects": {"stocks": 0.025, "tech": 0.105, "crypto": 0.045}},
+    {"id": "energy_shock", "title": "⛽ Cú sốc năng lượng", "summary": "Giá năng lượng tăng nhanh, làm gia tăng chi phí sản xuất và nhu cầu phòng hộ.", "effects": {"bonds": 0.015, "gold": 0.065, "stocks": -0.045, "tech": -0.035, "crypto": -0.025}},
+    {"id": "trade_war", "title": "🌐 Căng thẳng thương mại", "summary": "Rào cản thương mại làm gián đoạn chuỗi cung ứng và khiến dòng tiền tìm nơi trú ẩn.", "effects": {"bonds": 0.025, "gold": 0.055, "stocks": -0.075, "tech": -0.085, "crypto": -0.045}},
+    {"id": "cyber_attack", "title": "🕶️ Tấn công mạng diện rộng", "summary": "Một sự cố an ninh tại hạ tầng giao dịch làm niềm tin với tài sản số suy yếu.", "effects": {"gold": 0.025, "stocks": -0.025, "tech": -0.055, "crypto": -0.135}},
+    {"id": "liquidity_wave", "title": "💧 Làn sóng thanh khoản mới", "summary": "Thanh khoản tăng giúp dòng vốn tìm đến các nhóm tài sản tăng trưởng.", "effects": {"bonds": -0.015, "stocks": 0.055, "tech": 0.075, "crypto": 0.065}},
+    {"id": "bank_stress", "title": "🏦 Căng thẳng hệ thống ngân hàng", "summary": "Lo ngại rủi ro tín dụng lan rộng, nhà đầu tư tăng nhu cầu nắm giữ tài sản phòng thủ.", "effects": {"bonds": 0.035, "gold": 0.055, "stocks": -0.085, "tech": -0.095, "crypto": -0.075}},
+]
+
+# --- MARKET MANIPULATION: TÍN HIỆU CÓ THỂ BỊ LÀM NHIỄU ---
+MARKET_MANIPULATIONS = [
+    {"id": "pump_dump", "title": "🎭 Nghi vấn Pump & Dump", "description": "Một nhóm tài khoản đẩy kỳ vọng tăng giá rồi có dấu hiệu xả hàng ở vùng kháng cự.", "clue": "Khối lượng tăng đột biến nhưng giá liên tục bị từ chối tại vùng kháng cự.", "target_keys": ["stocks", "tech", "crypto"], "impact": -0.105, "signal_bias": 13},
+    {"id": "spoofing", "title": "🧊 Nghi vấn Spoofing – lệnh mua ảo", "description": "Sổ lệnh xuất hiện lực mua lớn nhưng độ tin cậy của thanh khoản chưa được xác nhận.", "clue": "Độ sâu sổ lệnh tăng nhanh nhưng khối lượng khớp thực tế không theo kịp.", "target_keys": ["stocks", "tech", "crypto"], "impact": -0.045, "signal_bias": 17},
+    {"id": "whale_accumulation", "title": "🐋 Dấu vết cá voi tích lũy", "description": "Dòng tiền lớn có dấu hiệu gom hàng trong lúc giá chưa phản ánh đầy đủ.", "clue": "Dòng tiền rời sàn hoặc khối lượng mua chủ động tăng trong các nhịp điều chỉnh.", "target_keys": ["gold", "stocks", "tech", "crypto"], "impact": 0.075, "signal_bias": 7},
+    {"id": "bear_trap", "title": "🪤 Nghi vấn Bear Trap", "description": "Áp lực bán có thể đang tạo tín hiệu giảm giả trước khi lực cầu quay lại.", "clue": "Giá thủng hỗ trợ trong thời gian ngắn nhưng lực bán không mở rộng tương ứng.", "target_keys": ["gold", "stocks", "tech", "crypto"], "impact": 0.060, "signal_bias": -14},
+]
+
 HISTORICAL_REPLAY_CONFIG = {
     "2008": {"label": "Khủng hoảng tài chính 2008", "cycle_offset": 2, "reveal": "Khủng hoảng tài chính toàn cầu 2008: khủng hoảng tín dụng, suy giảm thanh khoản và suy thoái."},
     "covid": {"label": "Cú sốc Covid-19 tháng 3/2020", "cycle_offset": 3, "reveal": "Cú sụt giảm thị trường tháng 3/2020 do cú sốc Covid-19, sau đó là giai đoạn hỗ trợ và phục hồi."},
@@ -3611,24 +4146,48 @@ def generate_asset_analytics(seed_code, round_num, scenario, outcomes, signal_ac
     return analytics
 
 def generate_round_bundle(seed_code, round_num, quant_level=0, cycle_offset=0):
+    """Tạo một vòng thị trường có tính lặp lại theo seed, kèm World Event và Market Manipulation."""
     rng = random.Random(f"{seed_code}_ROUND_{round_num}")
     macro_index = (int(round_num) - 1 + int(cycle_offset)) % len(MACRO_CYCLE)
     scenario = dict(MACRO_CYCLE[macro_index])
     scenario["cycle_index"] = macro_index
     scenario["next_phase"] = MACRO_CYCLE[(macro_index + 1) % len(MACRO_CYCLE)]["phase"]
     signal_accuracy = 0.90 if int(quant_level) >= 3 else 0.78
-    
+
+    world_event = dict(rng.choice(WORLD_EVENTS))
+    scenario["world_event"] = world_event
     outcomes = {}
     for asset in ASSETS_CONFIG:
         k = asset["key"]
         eff_prob = max(0.10, min(0.96, asset["win_prob"] + scenario["prob_shift"].get(k, 0.0)))
         is_win = rng.random() < eff_prob
         ret_rate = rng.uniform(*asset["win_range"]) if is_win else rng.uniform(*asset["lose_range"])
-        outcomes[k] = {
-            "name": asset["name"],
-            "is_win": is_win,
-            "ret_rate": ret_rate
+        ret_rate += float(world_event.get("effects", {}).get(k, 0.0))
+        outcomes[k] = {"name": asset["name"], "is_win": ret_rate > 0, "ret_rate": ret_rate}
+
+    # Khoảng 38% số vòng xuất hiện một dạng thao túng; kết quả vẫn xác định theo seed.
+    manipulation = None
+    if rng.random() < 0.38:
+        m_cfg = dict(rng.choice(MARKET_MANIPULATIONS))
+        target_key = rng.choice(m_cfg["target_keys"])
+        target_asset = next(a for a in ASSETS_CONFIG if a["key"] == target_key)
+        impact = float(m_cfg["impact"])
+        outcomes[target_key]["ret_rate"] += impact
+        outcomes[target_key]["is_win"] = outcomes[target_key]["ret_rate"] > 0
+        manipulation = {
+            "id": m_cfg["id"], "title": m_cfg["title"], "description": m_cfg["description"],
+            "clue": m_cfg["clue"], "target_key": target_key, "target_name": target_asset["short_name"],
+            "impact": impact, "signal_bias": int(m_cfg["signal_bias"])
         }
+    scenario["market_manipulation"] = manipulation
+
+    # Giữ biên biến động mô phỏng trong phạm vi hợp lý, không khóa lợi nhuận thực tế.
+    for asset in ASSETS_CONFIG:
+        k = asset["key"]
+        lo = float(asset["lose_range"][0]) - 0.16
+        hi = float(asset["win_range"][1]) + 0.18
+        outcomes[k]["ret_rate"] = max(lo, min(hi, float(outcomes[k]["ret_rate"])))
+        outcomes[k]["is_win"] = outcomes[k]["ret_rate"] > 0
 
     rumor_target_key = rng.choice(["crypto", "tech", "stocks", "gold"])
     target_asset = next(a for a in ASSETS_CONFIG if a["key"] == rumor_target_key)
@@ -3646,15 +4205,21 @@ def generate_round_bundle(seed_code, round_num, quant_level=0, cycle_offset=0):
         else:
             rumor_text = f"⚠️ TIN ĐỒN SỐC: <b>{target_asset['name']}</b> sắp bị siết giao dịch diện rộng, nhiều hội nhóm khuyên bán tháo gấp!"
 
-    rumor_bundle = {
-        "target_key": rumor_target_key,
-        "target_name": target_asset["name"],
-        "text": rumor_text,
-        "is_real": is_real_rumor
-    }
-
+    rumor_bundle = {"target_key": rumor_target_key, "target_name": target_asset["name"], "text": rumor_text, "is_real": is_real_rumor}
     fomo_event = rng.choice(FOMO_EVENTS)
     analytics = generate_asset_analytics(seed_code, round_num, scenario, outcomes, signal_accuracy=signal_accuracy)
+
+    # Tín hiệu TA có thể bị làm nhiễu; đây chính là thứ người chơi cần học cách xác minh.
+    if manipulation:
+        target = analytics[manipulation["target_key"]]
+        target["score"] = max(5, min(98, int(target["score"]) + manipulation["signal_bias"]))
+        if target["score"] >= 68:
+            target["rec_label"], target["rec_cls"] = "🟢 MUA / TĂNG TỶ TRỌNG", "sig-bull"
+        elif target["score"] >= 46:
+            target["rec_label"], target["rec_cls"] = "🟡 GIỮ / QUAN SÁT", "sig-neut"
+        else:
+            target["rec_label"], target["rec_cls"] = "🔴 HẠ TỶ TRỌNG / NÉ BẪY", "sig-bear"
+        target["market_clue"] = manipulation["clue"]
     return scenario, outcomes, rumor_bundle, fomo_event, analytics
 
 # --- RENDER TRUNG TÂM PHÂN TÍCH CHART + KỸ THUẬT + CƠ BẢN (5 DANH MỤC) ---
@@ -3832,6 +4397,47 @@ def render_market_analysis_terminal(analytics_dict, round_num):
                         unsafe_allow_html=True
                     )
 
+# --- CINEMATIC INTRO: ĐOẠN GIỚI THIỆU FIN-CITY 2077 KHI VỪA VÀO WEB ---
+def render_fin_city_intro_clip():
+    """Intro motion-graphic tự chạy ~11 giây, không cần file video bên ngoài."""
+    intro_html = r"""<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030712;font-family:Arial,sans-serif}
+.scene{position:relative;width:100%;height:380px;overflow:hidden;border:1px solid rgba(56,189,248,.42);border-radius:20px;background:radial-gradient(ellipse at 50% 70%,#17365c 0%,#0b1730 38%,#030712 78%);isolation:isolate}
+.stars{position:absolute;inset:0;background-image:radial-gradient(#b9f5ff 1px,transparent 1.5px),radial-gradient(#fff 1px,transparent 1.5px);background-size:83px 73px,127px 109px;background-position:0 0,42px 28px;opacity:.65;animation:starMove 18s linear infinite}
+.moon{position:absolute;width:78px;height:78px;right:14%;top:52px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff 0,#9ae6ff 28%,#38bdf8 56%,rgba(56,189,248,.05) 72%);box-shadow:0 0 35px #38bdf899,0 0 90px #8b5cf655;animation:moonPulse 4s ease-in-out infinite}
+.horizon{position:absolute;left:-10%;right:-10%;bottom:86px;height:170px;background:linear-gradient(180deg,transparent,rgba(10,25,53,.9));transform:perspective(400px) rotateX(8deg)}
+.city{position:absolute;left:0;right:0;bottom:72px;height:220px;display:flex;align-items:flex-end;justify-content:space-around;gap:5px;padding:0 2%}
+.b{position:relative;flex:1;min-width:24px;border:1px solid rgba(56,189,248,.35);border-bottom:0;background:linear-gradient(90deg,#081226,#122d4f 48%,#081226);box-shadow:0 0 20px rgba(56,189,248,.1);transform:translateY(115%);animation:rise 1.8s cubic-bezier(.2,.8,.2,1) forwards}
+.b:before{content:"";position:absolute;inset:9px 5px;background:repeating-linear-gradient(0deg,transparent 0 10px,rgba(56,189,248,.55) 11px 13px,transparent 14px 19px),repeating-linear-gradient(90deg,transparent 0 8px,rgba(250,204,21,.4) 9px 11px,transparent 12px 17px);opacity:.75}
+.b:after{content:"";position:absolute;top:-8px;left:48%;width:2px;height:8px;background:#67e8f9;box-shadow:0 0 9px #67e8f9}
+.b1{height:110px;animation-delay:.1s}.b2{height:170px;animation-delay:.25s}.b3{height:135px;animation-delay:.35s}.b4{height:215px;flex:1.5;animation-delay:.15s;border-color:#e879f988;box-shadow:0 0 25px #e879f922}.b5{height:155px;animation-delay:.3s}.b6{height:195px;animation-delay:.4s}.b7{height:125px;animation-delay:.2s}.b8{height:180px;animation-delay:.45s}
+.tower-sign{position:absolute;top:18px;left:50%;transform:translateX(-50%);font-weight:900;letter-spacing:3px;font-size:13px;color:#f0abfc;text-shadow:0 0 12px #e879f9;white-space:nowrap}
+.road{position:absolute;bottom:0;left:0;right:0;height:82px;background:linear-gradient(180deg,#0b1425,#02050d);border-top:1px solid #38bdf855;perspective:180px}
+.road:before{content:"";position:absolute;left:-30%;right:-30%;top:20px;height:3px;background:repeating-linear-gradient(90deg,#67e8f9 0 32px,transparent 32px 70px);box-shadow:0 0 13px #38bdf8;animation:roadMove 1.2s linear infinite}
+.car{position:absolute;bottom:52px;left:-18%;width:110px;height:22px;border-radius:50% 50% 20% 20%;background:linear-gradient(90deg,#e879f9,#38bdf8);filter:drop-shadow(0 0 12px #38bdf8);animation:flyby 5.5s 1.3s ease-in-out infinite}
+.car:after{content:"";position:absolute;left:14px;right:12px;bottom:-8px;height:4px;background:#67e8f9;filter:blur(4px)}
+.scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(255,255,255,.025) 4px 5px);mix-blend-mode:screen}
+.vignette{position:absolute;inset:0;box-shadow:inset 0 0 90px 35px #020611}
+.copy{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:4}
+.logo{font-weight:1000;font-size:clamp(29px,6vw,58px);letter-spacing:.12em;color:#e0f2fe;text-shadow:0 0 10px #38bdf8,0 0 30px #0ea5e9;opacity:0;transform:scale(1.25);animation:logoIn 2.3s 1.4s forwards}
+.logo span{color:#f0abfc;text-shadow:0 0 15px #e879f9}
+.tag{position:absolute;top:57%;left:10%;right:10%;font-size:clamp(12px,2vw,17px);letter-spacing:.24em;color:#a5f3fc;text-transform:uppercase;opacity:0;animation:tagIn 1.7s 4s forwards}
+.line{position:absolute;bottom:18%;left:10%;right:10%;font-size:clamp(11px,1.8vw,14px);letter-spacing:.2em;color:#fef08a;text-transform:uppercase;opacity:0;animation:tagIn 1.6s 6.5s forwards}
+.end{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;flex-direction:column;background:rgba(2,6,17,.15);opacity:0;animation:endIn 2s 8.7s forwards;color:#f8fafc;text-align:center}
+.end strong{font-size:clamp(20px,4vw,34px);letter-spacing:.12em;text-shadow:0 0 18px #38bdf8}.end small{margin-top:9px;color:#a5f3fc;letter-spacing:.22em}
+@keyframes rise{to{transform:translateY(0)}}@keyframes logoIn{0%{opacity:0;transform:scale(1.25);filter:blur(8px)}70%{opacity:1;transform:scale(.98);filter:blur(0)}100%{opacity:1;transform:scale(1)}}@keyframes tagIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}@keyframes endIn{to{opacity:1}}@keyframes flyby{0%{left:-18%;transform:translateY(0)}45%{transform:translateY(-22px)}100%{left:110%;transform:translateY(2px)}}@keyframes roadMove{to{background-position:70px 0}}@keyframes starMove{to{background-position:83px 73px,169px 137px}}@keyframes moonPulse{50%{box-shadow:0 0 52px #38bdf8bb,0 0 120px #8b5cf577}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+</style></head><body>
+<div class="scene"><div class="stars"></div><div class="moon"></div><div class="horizon"></div>
+<div class="city"><div class="b b1"></div><div class="b b2"></div><div class="b b3"></div><div class="b b4"><div class="tower-sign">FIN-EX</div></div><div class="b b5"></div><div class="b b6"></div><div class="b b7"></div><div class="b b8"></div></div>
+<div class="road"></div><div class="car"></div><div class="copy"><div class="logo">FIN-CITY <span>2077</span></div><div class="tag">The future of finance is in your hands</div><div class="line">Market · Strategy · Survive</div></div>
+<div class="end"><strong>WELCOME TO FIN-CITY</strong><small>YOUR CITY · YOUR CAPITAL · YOUR RULES</small></div><div class="scan"></div><div class="vignette"></div></div>
+</body></html>"""
+    components.html(intro_html, height=390, scrolling=False)
+
+
 # --- HÀM ĐỒNG BỘ SESSION STATE AN TOÀN ---
 def ensure_session_defaults():
     defaults = {
@@ -3847,7 +4453,11 @@ def ensure_session_defaults():
         "juice_nonce": 0,
         "seed_code": "FIN-2077",
         "match_counter": 0,
-        "fin_coins": 25,
+        "fin_coins": FINCOIN_INITIAL_GRANT,
+        "market_credits": 0,
+        "fincoin_locked_fc": 0,
+        "fincoin_locked_credits": 0,
+        "finex_notice": None,
         "owned_accessories": [],
         "equipped_accessories": [],
         "unlocked_achievements": [],
@@ -3891,6 +4501,10 @@ def ensure_session_defaults():
         "fin_ai_reply": None,
         "fin_ai_topic": "overview",
         "community_notice": None,
+        "faction_id": "",
+        "intro_clip_seen": False,
+        "round_order": None,
+        "last_round_order_result": None,
     }
     for key, val in defaults.items():
         if key not in st.session_state:
@@ -3936,7 +4550,7 @@ def apply_creator_secret(code_upper):
     st.session_state.vip_badge_title = vip_title
     if "founder_aura" not in st.session_state.owned_accessories:
         st.session_state.owned_accessories.append("founder_aura")
-        st.session_state.fin_coins += 100
+        mint_fincoin(st.session_state.get("player_name", ""), 100, "Thưởng mật mã tác giả")
     for other in SHOP_ACCESSORIES:
         if other["slot"] == "back" and other["id"] in st.session_state.equipped_accessories:
             st.session_state.equipped_accessories.remove(other["id"])
@@ -4001,6 +4615,8 @@ def start_new_game(diff_key, custom_seed="", replay_key=None, is_daily=False):
     st.session_state.daily_date = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).strftime("%Y-%m-%d") if is_daily else None
     initialize_rivals(seed_code, capital)
     st.session_state.fin_ai_reply = None
+    st.session_state.round_order = None
+    st.session_state.last_round_order_result = None
     st.session_state.max_rounds = cfg["rounds"]
     st.session_state.target_profit = cfg["target_profit"]
     st.session_state.current_round = 1
@@ -4050,6 +4666,26 @@ if st.session_state.get("pending_deep_link"):
     start_new_game(_link["mode"], _link["seed"])
 
 
+def resolve_trading_order_return(ret_rate, order_type, trigger_pct=10):
+    """Áp dụng lệnh giao dịch mô phỏng cho một mức sinh lời của vòng hiện tại."""
+    rate = float(ret_rate)
+    trigger = max(0.01, min(0.40, float(trigger_pct) / 100.0))
+    if order_type == "Limit Buy":
+        if rate <= -trigger:
+            filled_return = ((1.0 + rate) / max(0.01, (1.0 - trigger))) - 1.0
+            return filled_return, "Đã khớp Limit Buy", f"🎯 Limit Buy khớp tại -{trigger*100:.0f}%"
+        return 0.0, "Không khớp • giữ tiền mặt", "⏳ Limit Buy chưa khớp • giữ tiền mặt"
+    if order_type == "Stop Loss":
+        if rate <= -trigger:
+            return -trigger, "Đã kích hoạt Stop Loss", f"🛑 Stop Loss tại -{trigger*100:.0f}%"
+        return rate, "Chưa chạm Stop Loss", ""
+    if order_type == "Take Profit":
+        if rate >= trigger:
+            return trigger, "Đã kích hoạt Take Profit", f"💰 Take Profit tại +{trigger*100:.0f}%"
+        return rate, "Chưa chạm Take Profit", ""
+    return rate, "Đã khớp Market Order", "⚡ Market Order"
+
+
 def execute_round_settlement(allocations, fomo_choice=None):
     p_name = st.session_state.player_name
     cur_cap = st.session_state.current_capital
@@ -4064,6 +4700,11 @@ def execute_round_settlement(allocations, fomo_choice=None):
     outcomes = st.session_state.pre_rolled_outcomes
     fomo_cfg = st.session_state.current_fomo
     rumor = st.session_state.current_rumor
+    active_order = st.session_state.get("round_order") or None
+    order_result = {"status": "Không đặt lệnh", "asset_key": None, "type": None}
+    faction_id = st.session_state.get("faction_id", "")
+    faction_effect = FACTION_CONFIG.get(faction_id, {}).get("effect")
+    market_manipulation = st.session_state.get("scenario", {}).get("market_manipulation") or None
 
     # Các Rival quyết toán trên cùng bảng biến động của vòng, không hưởng nội tại của người chơi.
     update_rivals_for_round()
@@ -4086,8 +4727,24 @@ def execute_round_settlement(allocations, fomo_choice=None):
             })
             continue
 
-        ret_rate = outcomes[k]["ret_rate"]
+        ret_rate = float(outcomes[k]["ret_rate"])
         tags = []
+
+        # Lợi thế phe phái: nhỏ, có giới hạn và có phong cách/đánh đổi riêng.
+        if faction_effect == "quant_shield" and market_manipulation and market_manipulation.get("target_key") == k:
+            manipulation_impact = float(market_manipulation.get("impact", 0.0))
+            ret_rate -= manipulation_impact * 0.25
+            tags.append("🧠 Quant Shield")
+        elif faction_effect == "safe_loss_damp" and k in ("bonds", "gold") and ret_rate < 0:
+            ret_rate *= 0.90
+            tags.append("🥇 Safe Shield")
+        elif faction_effect == "risk_amplifier" and k in ("tech", "crypto"):
+            ret_rate *= 1.07
+            tags.append("🪙 Rebel Volatility")
+        elif faction_effect == "portfolio_loss_damp" and ret_rate < 0:
+            ret_rate *= 0.95
+            tags.append("🏦 Stability Buffer")
+
         # Đặc quyền chợ đen: một tài sản được bảo vệ khỏi lợi suất âm ở vòng kế tiếp.
         if st.session_state.get("black_market_shield_key") == k and ret_rate < 0:
             ret_rate = 0.0
@@ -4119,6 +4776,16 @@ def execute_round_settlement(allocations, fomo_choice=None):
                 ret_rate = ret_rate * fomo_cfg["gain_damp_b"]
             tags.append("🧊Cắt/Chốt")
 
+        # TRADING ORDER SYSTEM: thực hiện sau khi đã áp dụng cú sốc, nội tại và FOMO.
+        if active_order and active_order.get("asset_key") == k and int(active_order.get("round", -1)) == int(st.session_state.current_round):
+            order_type = active_order.get("type", "Market Order")
+            ret_rate, order_status, order_tag = resolve_trading_order_return(
+                ret_rate, order_type, active_order.get("trigger_pct", 10)
+            )
+            order_result.update({"asset_key": k, "type": order_type, "status": order_status})
+            if order_tag:
+                tags.append(order_tag)
+
         end_val = max(0.0, invested * (1 + ret_rate))
         pnl = end_val - invested
         new_capital += end_val
@@ -4131,6 +4798,21 @@ def execute_round_settlement(allocations, fomo_choice=None):
             "Biến động": ret_rate * 100,
             "Lời / Lỗ": pnl
         })
+
+    if active_order:
+        if order_result.get("asset_key") is None:
+            order_result = {"status": "Không có tỷ trọng để thực hiện lệnh", "asset_key": active_order.get("asset_key"), "type": active_order.get("type")}
+        order_result["round"] = int(st.session_state.current_round)
+        order_result["asset_name"] = next((a["short_name"] for a in ASSETS_CONFIG if a["key"] == order_result.get("asset_key")), "")
+        st.session_state.last_round_order_result = dict(order_result)
+        round_results.append({
+            "Danh mục": f"📑 Trading Order • {order_result.get('type', 'Lệnh')}",
+            "Tỷ trọng": order_result.get("status", ""),
+            "Vốn đặt": 0,
+            "Biến động": 0.0,
+            "Lời / Lỗ": 0
+        })
+        st.session_state.round_order = None
 
     if "jetpack" in eq and new_capital < cur_cap:
         jetpack_saved = (cur_cap - new_capital) * 0.20
@@ -4183,7 +4865,7 @@ def execute_round_settlement(allocations, fomo_choice=None):
     if hedge_triggered:
         hedge_saved = (cur_cap - new_capital) * 0.25
         new_capital += hedge_saved
-        st.session_state.fin_coins += 3
+        mint_fincoin(st.session_state.player_name, 3, "Thưởng kích hoạt Danh Mục Phòng Hộ")
         round_results.append({
             "Danh mục": "🧩 Danh Mục Phòng Hộ (giảm 25% lỗ)",
             "Tỷ trọng": f"{hedge_pair[0]} + {hedge_pair[1]}",
@@ -4216,7 +4898,11 @@ def execute_round_settlement(allocations, fomo_choice=None):
         "short_pct": short_pct,
         "hedge_triggered": hedge_triggered,
         "alignment": audit_alloc_score,
-        "scenario": st.session_state.scenario.get("phase", "")
+        "scenario": st.session_state.scenario.get("phase", ""),
+        "world_event": (st.session_state.scenario.get("world_event") or {}).get("id"),
+        "market_manipulation": (st.session_state.scenario.get("market_manipulation") or {}).get("id"),
+        "trade_order": dict(order_result) if order_result else None,
+        "faction_id": faction_id,
     })
     st.session_state.short_asset_key = None
     st.session_state.short_pct = 0
@@ -4352,6 +5038,7 @@ if st.session_state.stage in ("playing", "fomo_event", "black_market"):
     sh = scen_now["prob_shift"]
     ticker_items = [
         {"label": f"VÒNG {st.session_state.current_round}/{st.session_state.max_rounds}", "value": scen_now["headline"].replace("📰 ", ""), "trend": "news"},
+        {"label": "WORLD EVENT", "value": (scen_now.get("world_event") or {}).get("title", "Không có sự kiện đặc biệt"), "trend": "news"},
         {"label": "TRÁI PHIẾU", "value": f"{sh.get('bonds', 0)*100:+.0f}%", "trend": "up" if sh.get("bonds", 0) >= 0 else "down"},
         {"label": "VÀNG SJC", "value": f"{sh.get('gold', 0)*100:+.0f}%", "trend": "up" if sh.get("gold", 0) >= 0 else "down"},
         {"label": "VN30", "value": f"{sh.get('stocks', 0)*100:+.0f}%", "trend": "up" if sh.get("stocks", 0) >= 0 else "down"},
@@ -4400,16 +5087,20 @@ else:
         f" &nbsp;•&nbsp; <span class='seed-badge'>⚔️ {st.session_state.seed_code}</span>"
         if st.session_state.stage in ("playing", "fomo_event", "gameover") else ""
     )
+    refresh_fincoin_wallet_session()
+    wallet_top = get_fincoin_wallet(st.session_state.player_name)
     avatar_cfg_top = st.session_state.get("avatar_config", {"icon": "🐱", "theme": "Cyan", "title": "Cư dân mới"})
     avatar_icon_top = avatar_cfg_top.get("icon", "🐱")
     avatar_color_top = AVATAR_THEMES.get(avatar_cfg_top.get("theme", "Cyan"), AVATAR_THEMES["Cyan"])
     avatar_title_top = avatar_cfg_top.get("title", "Cư dân mới")
+    faction_top = FACTION_CONFIG.get(st.session_state.get("faction_id", ""), {})
+    faction_html_top = f" &nbsp;•&nbsp; <span style='color:#FBBF24;font-size:11px;font-weight:800'>{html.escape(faction_top.get('name',''))}</span>" if faction_top else ""
     safe_player_name_top = html.escape(str(st.session_state.player_name))
     safe_avatar_title_top = html.escape(str(avatar_title_top))
     st.markdown(
         f"<div class='top-status-bar'>"
-        f"<div><span style='font-size:20px'>{avatar_icon_top}</span> <b>{safe_player_name_top}</b> <span style='color:{avatar_color_top};font-size:11px;font-weight:800'>• {safe_avatar_title_top}</span>{vip_html}{seed_html}</div>"
-        f"<div class='coin-pill'>🪙 Ví: {st.session_state.fin_coins} FC</div>"
+        f"<div><span style='font-size:20px'>{avatar_icon_top}</span> <b>{safe_player_name_top}</b> <span style='color:{avatar_color_top};font-size:11px;font-weight:800'>• {safe_avatar_title_top}</span>{faction_html_top}{vip_html}{seed_html}</div>"
+        f"<div class='coin-pill'>🪙 Ví: {int(wallet_top.get('balance_fc', 0)):,} FC &nbsp;·&nbsp; {int(wallet_top.get('balance_credits', 0)):,} CR</div>"
         f"</div>",
         unsafe_allow_html=True
     )
@@ -4421,7 +5112,7 @@ else:
             unsafe_allow_html=True
         )
 
-    nav1, nav2, nav3, nav4, nav5, nav6, nav7 = st.columns(7)
+    nav1, nav2, nav3, nav4, nav5, nav6, nav7, nav8 = st.columns(8)
     with nav1:
         if st.button(sound_btn_label, key="btn_snd_top", use_container_width=True):
             st.session_state.sound_enabled = not st.session_state.sound_enabled
@@ -4460,6 +5151,11 @@ else:
         if st.button(community_label, use_container_width=True):
             st.session_state.active_drawer = None if st.session_state.active_drawer == "community" else "community"
             st.rerun()
+    with nav8:
+        finex_label = "✖️ Đóng FIN-EX" if st.session_state.active_drawer == "finex" else "📈 FIN-EX"
+        if st.button(finex_label, use_container_width=True, type="primary" if st.session_state.active_drawer == "finex" else "secondary"):
+            st.session_state.active_drawer = None if st.session_state.active_drawer == "finex" else "finex"
+            st.rerun()
 
 # --- THÔNG BÁO MỞ KHÓA THÀNH TỰU MỚI (NẾU CÓ) ---
 if st.session_state.achievement_notifications:
@@ -4497,7 +5193,9 @@ if st.session_state.active_drawer == "shop":
                             disabled=not can_buy,
                             use_container_width=True
                         ):
-                            st.session_state.fin_coins -= effective_price
+                            if not spend_fincoin(st.session_state.player_name, effective_price, f"Mua phụ kiện: {item['name']}"):
+                                st.error("Không thể trừ FC từ ví. Vui lòng thử lại.")
+                                st.stop()
                             st.session_state.owned_accessories.append(item["id"])
                             for other in SHOP_ACCESSORIES:
                                 if other["slot"] == item["slot"] and other["id"] in st.session_state.equipped_accessories:
@@ -4652,12 +5350,131 @@ if st.session_state.active_drawer == "community":
                 st.rerun()
         st.caption("Lưu ý: tên cư dân hiện là biệt danh do người chơi tự nhập, chưa có xác thực tài khoản. Không chia sẻ mật khẩu, số điện thoại hoặc thông tin cá nhân. Cộng đồng hiện dùng SQLite của máy chủ; để hoạt động xuyên nhiều máy chủ cần dùng DB cloud như Supabase.")
 
+# --- FIN-EX: SÀN GIAO DỊCH FINCOIN NỘI BỘ ---
+if st.session_state.active_drawer == "finex":
+    with st.container(border=True):
+        st.subheader("📈 FIN-EX • FINCOIN INTERNAL EXCHANGE")
+        st.caption("Thị trường FC/CR nội bộ FIN-CITY. Lệnh giới hạn khớp tự động theo ưu tiên giá–thời gian; không có nạp/rút tiền thật.")
+        st.warning("Bản thử nghiệm: ví hiện gắn với biệt danh cư dân, chưa có xác thực tài khoản. Không dùng FC cho giao dịch có giá trị thật và chưa nên mở công khai trước khi bổ sung đăng nhập bảo mật.")
+        if st.session_state.get("finex_notice"):
+            notice = st.session_state.pop("finex_notice")
+            (st.success if notice.get("ok") else st.warning)(notice.get("text", ""))
+        refresh_fincoin_wallet_session()
+        wallet = get_fincoin_wallet(st.session_state.player_name)
+        economy = get_fincoin_economy()
+        current_price = int(economy.get("last_price", FINCOIN_INITIAL_MARKET_PRICE))
+        circulating = int(economy.get("circulating_supply", 0))
+        hard_cap = int(economy.get("hard_cap", FINCOIN_HARD_CAP))
+        minted = int(economy.get("minted_total", 0))
+        burned = int(economy.get("burned_total", 0))
+
+        stat_cols = st.columns(4)
+        stat_cols[0].metric("Giá khớp gần nhất", f"{current_price:,} CR / FC")
+        stat_cols[1].metric("Ví khả dụng", f"{int(wallet.get('balance_fc', 0)):,} FC")
+        stat_cols[2].metric("Sức mua", f"{int(wallet.get('balance_credits', 0)):,} CR")
+        stat_cols[3].metric("Giá trị giao dịch 24h", f"{int(economy.get('volume_24h', 0)):,} CR")
+
+        ex_tabs = st.tabs(["📊 Thị trường", "🛒 Đặt lệnh", "📚 Sổ lệnh", "📋 Lệnh của tôi", "🧾 Lịch sử"])
+        with ex_tabs[0]:
+            supply_ratio = min(1.0, minted / max(1, hard_cap))
+            st.markdown("#### 🪙 Tokenomics • Dynamic Economy + Hard Cap")
+            st.progress(supply_ratio, text=f"Đã phát hành {minted:,} / {hard_cap:,} FC ({supply_ratio*100:.2f}%)")
+            sup_cols = st.columns(3)
+            sup_cols[0].metric("Nguồn cung lưu hành", f"{circulating:,} FC")
+            sup_cols[1].metric("Đã tiêu hao / burn", f"{burned:,} FC")
+            sup_cols[2].metric("CR phí giao dịch", f"{int(economy.get('treasury_credits', 0)):,} CR")
+            trades = get_fincoin_trades(100)
+            if trades:
+                chart_rows = list(reversed(trades))
+                df_fc = pd.DataFrame(chart_rows)
+                df_fc["Phiên"] = range(1, len(df_fc) + 1)
+                fig_fc = go.Figure()
+                fig_fc.add_trace(go.Scatter(x=df_fc["Phiên"], y=df_fc["price"], mode="lines+markers", name="FC/CR", line=dict(color="#38BDF8", width=2.8), marker=dict(size=6)))
+                fig_fc.update_layout(title="Lịch sử giá khớp FC/CR", xaxis_title="Giao dịch", yaxis_title="CR / FC", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(15,23,42,0.45)", font=dict(color="#F8FAFC"), height=300, margin=dict(l=12,r=12,t=45,b=12))
+                st.plotly_chart(fig_fc, use_container_width=True, key="finex_price_history_chart")
+            else:
+                fig_fc = go.Figure()
+                fig_fc.add_trace(go.Scatter(x=[1], y=[current_price], mode="markers+text", text=["Giá tham chiếu khởi tạo"], textposition="top center", name="Giá khởi tạo", marker=dict(size=12, color="#38BDF8")))
+                fig_fc.update_layout(title="FC/CR • Chưa có giao dịch khớp", xaxis_title="Phiên", yaxis_title="CR / FC", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(15,23,42,0.45)", font=dict(color="#F8FAFC"), height=260, margin=dict(l=12,r=12,t=45,b=12))
+                st.plotly_chart(fig_fc, use_container_width=True, key="finex_price_history_empty_chart")
+            st.info("Giá tham chiếu 100 CR/FC chỉ dùng để điền sẵn biểu mẫu ban đầu. Giá thị trường thực tế được cập nhật theo giao dịch đã khớp; nếu chưa có lệnh đối ứng thì lệnh của bạn sẽ nằm chờ trong sổ lệnh.")
+            st.caption("Hard Cap áp dụng cho tổng FC từng được phát hành. FC chuyển giữa người chơi không làm tăng nguồn cung; FC dùng ở Shop, Chợ Đen và nâng cấp công trình được ghi nhận là burn. FIN Credits (CR) chỉ là đơn vị định giá nội bộ, không phải tiền thật.")
+
+        with ex_tabs[1]:
+            st.markdown("#### Đặt lệnh giới hạn (Limit Order)")
+            st.write(f"Số dư khả dụng: **{int(wallet.get('balance_fc', 0)):,} FC** · **{int(wallet.get('balance_credits', 0)):,} CR**")
+            with st.form("finex_limit_order_form"):
+                order_side_label = st.radio("Bạn muốn", ["Mua FC", "Bán FC"], horizontal=True)
+                order_price = st.number_input("Giá đặt (CR cho 1 FC)", min_value=1, max_value=FINEX_MAX_ORDER_PRICE, value=max(1, min(FINEX_MAX_ORDER_PRICE, current_price)), step=1)
+                order_qty = st.number_input("Khối lượng (FC)", min_value=1, max_value=FINEX_MAX_ORDER_QTY, value=10, step=1)
+                preview_value = int(order_price) * int(order_qty)
+                st.caption(f"Giá trị lệnh dự kiến: **{preview_value:,} CR**. Bên bán chịu phí 0,50% bằng CR trên giá trị khớp (tối thiểu 1 CR mỗi lần khớp).")
+                submitted_order = st.form_submit_button("🚀 GỬI LỆNH LÊN FIN-EX", type="primary", use_container_width=True)
+            if submitted_order:
+                side_key = "buy" if order_side_label == "Mua FC" else "sell"
+                ok, msg, details = place_fincoin_limit_order(st.session_state.player_name, side_key, int(order_price), int(order_qty))
+                st.session_state.finex_notice = {"ok": bool(ok), "text": msg}
+                st.rerun()
+            st.warning("Lệnh mua sẽ khóa CR; lệnh bán sẽ khóa FC. Bạn có thể hủy phần còn treo để hoàn lại tài sản. Lệnh tự khớp với lệnh của chính bạn bị chặn.")
+
+        with ex_tabs[2]:
+            st.markdown("#### Order Book • Sổ lệnh FC/CR")
+            book = get_fincoin_order_book(15)
+            bid_col, ask_col = st.columns(2)
+            with bid_col:
+                st.markdown("**🟢 Bên mua (Bid)**")
+                if book["bids"]:
+                    st.dataframe(pd.DataFrame(book["bids"]).rename(columns={"price":"Giá (CR)","quantity":"Khối lượng (FC)","orders":"Số lệnh"}), use_container_width=True, hide_index=True)
+                else:
+                    st.info("Chưa có lệnh mua đang chờ.")
+            with ask_col:
+                st.markdown("**🔴 Bên bán (Ask)**")
+                if book["asks"]:
+                    st.dataframe(pd.DataFrame(book["asks"]).rename(columns={"price":"Giá (CR)","quantity":"Khối lượng (FC)","orders":"Số lệnh"}), use_container_width=True, hide_index=True)
+                else:
+                    st.info("Chưa có lệnh bán đang chờ.")
+            st.caption("Ưu tiên khớp giá tốt nhất, sau đó ưu tiên lệnh được gửi trước (price-time priority). Giá khớp là giá của lệnh đang nằm chờ trên sổ.")
+
+        with ex_tabs[3]:
+            st.markdown("#### Lệnh đang chờ của bạn")
+            my_orders = get_fincoin_open_orders(st.session_state.player_name, 50)
+            if not my_orders:
+                st.info("Bạn chưa có lệnh nào đang chờ khớp.")
+            for order in my_orders:
+                side_text = "MUA" if order["side"] == "buy" else "BÁN"
+                with st.container(border=True):
+                    order_col, cancel_col = st.columns([3, 1])
+                    with order_col:
+                        st.markdown(f"**#{order['id']} · {side_text} {int(order['remaining']):,}/{int(order['quantity']):,} FC @ {int(order['price']):,} CR**")
+                        st.caption(f"Tạo lúc: {order['created_at']} · FC khóa: {int(order['locked_fc']):,} · CR khóa: {int(order['locked_credits']):,}")
+                    with cancel_col:
+                        if st.button("Hủy lệnh", key=f"finex_cancel_{order['id']}", use_container_width=True):
+                            ok, msg = cancel_fincoin_order(order["id"], st.session_state.player_name)
+                            st.session_state.finex_notice = {"ok": bool(ok), "text": msg}
+                            st.rerun()
+
+        with ex_tabs[4]:
+            st.markdown("#### Giao dịch gần đây")
+            trades = get_fincoin_trades(40)
+            if trades:
+                trade_df = pd.DataFrame(trades).rename(columns={"buyer":"Người mua", "seller":"Người bán", "price":"Giá (CR/FC)", "quantity":"Khối lượng (FC)", "fee_credits":"Phí (CR)", "created_at":"Thời gian"})
+                st.dataframe(trade_df, use_container_width=True, hide_index=True)
+            else:
+                st.info("Chưa có giao dịch nào được khớp.")
+            st.markdown("#### Sổ cái ví của bạn")
+            ledger = get_fincoin_ledger(st.session_state.player_name, 40)
+            if ledger:
+                ledger_df = pd.DataFrame(ledger).rename(columns={"entry_type":"Loại", "delta_fc":"Biến động FC", "delta_credits":"Biến động CR", "reference":"Mã tham chiếu", "note":"Nội dung", "created_at":"Thời gian"})
+                st.dataframe(ledger_df, use_container_width=True, hide_index=True)
+            else:
+                st.caption("Chưa có bản ghi giao dịch trong ví.")
+
 # --- NGĂN KÉO HUY HIỆU THÀNH TỰU ẨN ---
 if st.session_state.active_drawer == "achievements":
     with st.container(border=True):
         unlocked_set = set(st.session_state.unlocked_achievements)
         st.subheader(f"🏅 Bộ Sưu Tập Huy Hiệu Thành Tựu ({len(unlocked_set)} / {len(ACHIEVEMENTS_CONFIG)})")
-        st.caption("Mỗi huy hiệu mở khóa sẽ thưởng nóng +15 🪙 FinCoin vào ví của bạn!")
+        st.caption("Mỗi huy hiệu có thể thưởng +15 🪙 FinCoin nếu tổng phát hành chưa chạm Hard Cap.")
         a_cols = st.columns(2)
         for idx, ach in enumerate(ACHIEVEMENTS_CONFIG):
             is_unlocked = ach["id"] in unlocked_set
@@ -4703,8 +5520,33 @@ if st.session_state.active_drawer == "city":
                 else:
                     st.success("Đã tối đa hóa")
         st.divider()
+        st.markdown("#### 🏴 FACTION SYSTEM • CHỌN PHE PHÁI")
+        current_faction = st.session_state.get("faction_id", "")
+        current_cfg = FACTION_CONFIG.get(current_faction)
+        if current_cfg:
+            st.success(f"Bạn đang thuộc **{current_cfg['icon']} {current_cfg['name']}** — {current_cfg['tagline']}")
+            st.caption(f"Nội tại: {current_cfg['perk']}")
+        else:
+            st.info("Bạn chưa gia nhập phe phái. Hãy chọn một tổ chức để mở khóa nội tại riêng trong các trận đấu.")
+        faction_cols = st.columns(2)
+        for idx, (fid, fcfg) in enumerate(FACTION_CONFIG.items()):
+            with faction_cols[idx % 2]:
+                with st.container(border=True):
+                    st.markdown(f"**{fcfg['icon']} {fcfg['name']}**")
+                    st.caption(fcfg['tagline'])
+                    st.write(fcfg['description'])
+                    st.caption(f"**Nội tại:** {fcfg['perk']}")
+                    if current_faction == fid:
+                        st.button("✅ Phe hiện tại", key=f"faction_current_{fid}", disabled=True, use_container_width=True)
+                    elif st.button("Gia nhập phe này", key=f"faction_join_{fid}", type="primary", use_container_width=True):
+                        st.session_state.faction_id = fid
+                        save_player_profile()
+                        st.success(f"Bạn đã gia nhập {fcfg['name']}!")
+                        st.rerun()
+        st.caption("Có thể đổi phe bất cứ lúc nào tại bản thử nghiệm. Lợi thế phe phái chỉ có hiệu lực trong gameplay mô phỏng.")
+        st.divider()
         st.markdown("#### 🪪 Mã Hộ Chiếu Cư Dân")
-        st.caption("Xuất mã để mang ví, huy hiệu và cấp độ công trình sang thiết bị khác. Mã này là bản sao lưu được nén và đóng gói, không phải mã hóa bảo mật hoặc hệ thống đăng nhập.")
+        st.caption("Mã hộ chiếu sao lưu ngoại hình, phụ kiện, huy hiệu, cấp công trình và phe phái. Số dư FC/CR được lưu riêng trong ví trên máy chủ, không đưa vào mã để tránh sao chép số dư và vượt Hard Cap.")
         passport = build_passport_code()
         st.text_area("Mã khôi phục của bạn", value=passport, height=85, key="passport_export_box")
         st.download_button("⬇️ Tải mã hộ chiếu .txt", data=passport, file_name="fin_city_passport.txt", mime="text/plain", use_container_width=True)
@@ -4733,6 +5575,22 @@ if st.session_state.active_drawer == "leaderboard":
 # GIAI ĐOẠN 0: NHẬP TÊN NGƯỜI CHƠI & MẬT MÃ TÁC GIẢ
 # ==============================================================================
 if st.session_state.stage == "enter_name":
+    show_first_intro_clip = not bool(st.session_state.get("intro_clip_seen", False))
+    if show_first_intro_clip:
+        st.markdown("<div style='text-align:center;color:#67E8F9;font-weight:900;letter-spacing:.18em;margin:4px 0 8px;'>A NEW FINANCIAL WORLD IS RISING</div>", unsafe_allow_html=True)
+        render_fin_city_intro_clip()
+        st.session_state.intro_clip_seen = True
+        skip_col, replay_col = st.columns([1, 1])
+        with skip_col:
+            if st.button("⏭️ Bỏ qua intro", key="skip_fin_city_intro", use_container_width=True):
+                st.rerun()
+        with replay_col:
+            if st.button("🔁 Phát lại intro", key="replay_fin_city_intro_first", use_container_width=True):
+                render_fin_city_intro_clip()
+    else:
+        if st.button("🎬 XEM LẠI CLIP GIỚI THIỆU FIN-CITY 2077", key="replay_fin_city_intro", use_container_width=True):
+            render_fin_city_intro_clip()
+
     render_interactive_meo_fin(
         "npc_hi",
         "Cư dân mới",
@@ -4776,7 +5634,7 @@ if st.session_state.stage == "enter_name":
                     st.rerun()
 
             if st.button("🚀 XÁC NHẬN TÊN & XEM LUẬT CHƠI", type="primary", use_container_width=True):
-                clean_name = name_val.strip()
+                clean_name = name_val.strip()[:40]
                 clean_secret = secret_val.strip().upper()
                 name_as_code = clean_name.upper()
 
@@ -4790,21 +5648,27 @@ if st.session_state.stage == "enter_name":
                         matched_code = name_as_code
 
                     if matched_code:
-                        vip_title = apply_creator_secret(matched_code)
+                        vip_title = CREATOR_SECRET_CODES[matched_code]
                         st.session_state.player_name = clean_name if name_as_code != matched_code else vip_title
                         trigger_sfx("coin")
                     else:
                         st.session_state.player_name = clean_name
                         trigger_sfx("confirm")
 
+                    ensure_fincoin_wallet(st.session_state.player_name)
+                    refresh_fincoin_wallet_session()
                     saved_profile = load_player_profile(st.session_state.player_name)
                     if saved_profile:
                         st.session_state.fin_coins = saved_profile["fin_coins"]
+                        st.session_state.market_credits = saved_profile.get("market_credits", FINCREDITS_INITIAL_GRANT)
                         st.session_state.owned_accessories = saved_profile["owned_accessories"]
                         st.session_state.equipped_accessories = saved_profile["equipped_accessories"]
                         st.session_state.unlocked_achievements = saved_profile["unlocked_achievements"]
                         st.session_state.city_upgrades = saved_profile["city_upgrades"]
                         st.session_state.avatar_config = saved_profile.get("avatar_config", {"icon":"🐱", "theme":"Cyan", "title":"Cư dân mới"})
+                        st.session_state.faction_id = saved_profile.get("faction_id", "")
+                    if matched_code:
+                        apply_creator_secret(matched_code)
                     save_player_profile()
                     st.session_state.intro_idx = 0
                     st.session_state.stage = "intro"
@@ -4829,7 +5693,7 @@ elif st.session_state.stage == "intro":
         ),
         (
             "npc_rich",
-            f"Cảnh giác với <span class='hl-red'>Tin Đồn Giả (Bẫy Úp Bô)</span>, phản xạ nhanh trước <span class='hl-orange'>Cơn Sốt FOMO</span> và mở khóa <span class='hl-orange'>8 Huy Hiệu Thành Tựu Ẩn</span> (+15 FC mỗi huy hiệu) nhé <span class='hl-orange'>{p_name}</span>!"
+            f"Cảnh giác với <span class='hl-red'>Tin Đồn Giả (Bẫy Úp Bô)</span>, phản xạ nhanh trước <span class='hl-orange'>Cơn Sốt FOMO</span>, và bạn còn có thể giao dịch FC trong sàn <span class='hl-blue'>FIN-EX</span> nhé <span class='hl-orange'>{p_name}</span>!"
         )
     ]
 
@@ -4863,6 +5727,11 @@ elif st.session_state.stage == "intro":
 # GIAI ĐOẠN 2: CHỌN CHẾ ĐỘ (3 MỨC CHUẨN + 2 KỊCH BẢN ĐỜI THỰC + MÃ TRẬN ĐẤU)
 # ==============================================================================
 elif st.session_state.stage == "select_difficulty":
+    chosen_faction_cfg = FACTION_CONFIG.get(st.session_state.get("faction_id", ""))
+    if chosen_faction_cfg:
+        st.info(f"🏴 Phe phái của bạn: **{chosen_faction_cfg['icon']} {chosen_faction_cfg['name']}** · Nội tại: {chosen_faction_cfg['perk']}")
+    else:
+        st.info("🏴 Bạn chưa chọn phe phái. Có thể mở mục FIN-CITY → FACTION SYSTEM để gia nhập một tổ chức và nhận nội tại gameplay.")
     p_name = st.session_state.player_name
     st.session_state.world_mood = "neutral"
     render_interactive_meo_fin(
@@ -5069,6 +5938,8 @@ elif st.session_state.stage == "playing":
             "Giải thích chu kỳ vĩ mô": "macro",
             "Kiểm tra tin đồn": "rumor",
             "So sánh với NPC Rival": "rivals",
+            "Sự kiện thế giới": "world",
+            "Phát hiện thao túng thị trường": "manipulation",
             "Giữ bình tĩnh trước FOMO": "fomo",
         }
         ai_col1, ai_col2 = st.columns([2, 1])
@@ -5123,6 +5994,36 @@ elif st.session_state.stage == "playing":
         f"<span style='color:#67E8F9;'>🔮 Dự báo mắt xích kế tiếp ({scen.get('next_phase', 'N/A')}): {scen.get('forecast', '')}</span></div>",
         unsafe_allow_html=True
     )
+    world_event_now = scen.get("world_event") or {}
+    if world_event_now:
+        effect_summary = " • ".join(
+            f"{next((a['short_name'] for a in ASSETS_CONFIG if a['key'] == key), key)} {value*100:+.1f}%"
+            for key, value in world_event_now.get("effects", {}).items()
+        )
+        st.markdown(
+            f"<div class='news-banner' style='border-color:#FBBF24;box-shadow:0 0 18px rgba(251,191,36,.12);'>"
+            f"<b>🌍 RANDOM WORLD EVENT</b><br><b>{world_event_now.get('title','Sự kiện thế giới')}</b><br>"
+            f"<span style='color:#CBD5E1;'>{world_event_now.get('summary','')}</span><br>"
+            f"<span style='color:#FDE68A;font-size:12px;'>Tác động mô phỏng: {effect_summary}</span></div>",
+            unsafe_allow_html=True
+        )
+
+    manip_now = scen.get("market_manipulation") or None
+    if manip_now:
+        manip_clue = manip_now.get("clue", "Có tín hiệu dòng lệnh bất thường.")
+        if st.session_state.get("faction_id") == "quant":
+            manip_clue += " • Quant Scanner: độ lệch giữa tín hiệu và thanh khoản được đánh dấu ưu tiên kiểm tra."
+        st.markdown(
+            f"<div class='intel-banner' style='border-color:#F97316;background:rgba(67,25,20,.90);'>"
+            f"<b>🕵️ MARKET MANIPULATION ALERT</b><br><b>{manip_now.get('title','Nghi vấn thao túng')}</b><br>"
+            f"<span>{manip_now.get('description','')}</span><br>"
+            f"<span style='color:#FED7AA;font-size:12.5px;'>Dấu hiệu cần kiểm tra: {manip_clue}</span><br>"
+            f"<span style='color:#FDBA74;font-size:11.5px;'>Mã mục tiêu: {html.escape(str(manip_now.get('target_name','Tài sản')))}. Đây là tình huống mô phỏng trong game.</span></div>",
+            unsafe_allow_html=True
+        )
+    else:
+        st.caption("🕵️ FIN-SURVEILLANCE: Chưa ghi nhận tín hiệu thao túng nổi bật ở vòng này. Hãy tiếp tục kiểm tra sổ lệnh và dòng tiền.")
+
     st.markdown(
         f"<div class='rumor-banner'><b>📡 TIN ĐỒN HÀNH LANG (FIN-LEAK):</b> {rumor['text']}<br>"
         f"<span style='font-size:12.5px; color:#D8B4FE;'>⚠️ Lưu ý: Tin đồn có thể là Alpha thật hoặc Bẫy Úp Bô — hãy đối chiếu với tin vĩ mô & TA/FA!</span>"
@@ -5335,6 +6236,42 @@ elif st.session_state.stage == "playing":
                 total_pct += pct
                 allocations[k] = pct
 
+            # --- TRADING ORDER SYSTEM: LỆNH THỊ TRƯỜNG / GIỚI HẠN / STOP / TAKE PROFIT ---
+            with st.expander("📑 TRADING ORDER SYSTEM • Đặt lệnh cho vòng hiện tại", expanded=bool(st.session_state.get("round_order"))):
+                st.caption("Lệnh áp dụng cho tỷ trọng của tài sản đã chọn ở vòng này. Đây là mô hình khớp lệnh đơn giản hóa, không phải kết nối sàn chứng khoán thật.")
+                asset_labels = {a["key"]: a["name"] for a in ASSETS_CONFIG}
+                existing_order = st.session_state.get("round_order") or {}
+                order_asset_default = existing_order.get("asset_key", next((a["key"] for a in ASSETS_CONFIG if allocations.get(a["key"], 0) > 0), ASSETS_CONFIG[0]["key"]))
+                order_type_options = ["Market Order", "Limit Buy", "Stop Loss", "Take Profit"]
+                order_type_default = existing_order.get("type", "Market Order")
+                order_cols = st.columns([1.25, 1.1, 1])
+                with order_cols[0]:
+                    order_asset_choice = st.selectbox("Tài sản", list(asset_labels.keys()), index=list(asset_labels.keys()).index(order_asset_default) if order_asset_default in asset_labels else 0, format_func=lambda key: asset_labels[key], key=f"trade_order_asset_r{st.session_state.current_round}")
+                with order_cols[1]:
+                    order_type_choice = st.selectbox("Loại lệnh", order_type_options, index=order_type_options.index(order_type_default) if order_type_default in order_type_options else 0, key=f"trade_order_type_r{st.session_state.current_round}")
+                with order_cols[2]:
+                    order_trigger_pct = st.slider("Ngưỡng (%)", 2, 40, int(existing_order.get("trigger_pct", 10)), 1, key=f"trade_order_trigger_r{st.session_state.current_round}", disabled=(order_type_choice == "Market Order"))
+                order_help = {
+                    "Market Order": "Khớp ngay theo biến động mô phỏng của vòng.",
+                    "Limit Buy": "Chỉ khớp khi tài sản giảm đến ngưỡng đặt mua; nếu chưa chạm, phần vốn này giữ tiền mặt.",
+                    "Stop Loss": "Giới hạn mức lỗ của tài sản ở ngưỡng đã chọn khi giá giảm xuyên ngưỡng.",
+                    "Take Profit": "Chốt lợi nhuận tại ngưỡng đã chọn khi giá tăng chạm mục tiêu."
+                }
+                st.caption(order_help[order_type_choice])
+                if existing_order and int(existing_order.get("round", -1)) == int(st.session_state.current_round):
+                    st.info(f"Lệnh đang đặt: **{existing_order.get('type')}** · {asset_labels.get(existing_order.get('asset_key'), existing_order.get('asset_key'))} · Ngưỡng {existing_order.get('trigger_pct', 0)}%")
+                order_btn_cols = st.columns([1, 1])
+                with order_btn_cols[0]:
+                    if st.button("📥 ĐẶT / CẬP NHẬT LỆNH", key=f"save_trade_order_r{st.session_state.current_round}", type="primary", use_container_width=True, disabled=(allocations.get(order_asset_choice, 0) <= 0)):
+                        st.session_state.round_order = {"asset_key": order_asset_choice, "type": order_type_choice, "trigger_pct": int(order_trigger_pct), "round": int(st.session_state.current_round)}
+                        st.rerun()
+                with order_btn_cols[1]:
+                    if st.button("✖️ HỦY LỆNH VÒNG NÀY", key=f"clear_trade_order_r{st.session_state.current_round}", use_container_width=True, disabled=not bool(existing_order)):
+                        st.session_state.round_order = None
+                        st.rerun()
+                if allocations.get(order_asset_choice, 0) <= 0:
+                    st.warning("Hãy phân bổ tỷ trọng lớn hơn 0% cho tài sản đã chọn trước khi đặt lệnh.")
+
             short_key_selected = None
             short_pct_selected = 0
             if st.session_state.diff_key == "hard":
@@ -5392,6 +6329,9 @@ elif st.session_state.stage == "playing":
                 st.subheader(f"🧾 Kết Quả Vòng {st.session_state.current_round - 1}")
                 if st.session_state.get("last_rumor_verdict"):
                     st.markdown(f"<div style='font-size:13.5px; margin-bottom:8px; color:#E9D5FF;'>{st.session_state.last_rumor_verdict}</div>", unsafe_allow_html=True)
+                last_order = st.session_state.get("last_round_order_result")
+                if last_order and last_order.get("round") == st.session_state.current_round - 1:
+                    st.info(f"📑 Trading Order: {last_order.get('type')} · {last_order.get('asset_name','')} — **{last_order.get('status','')}**")
                 for r in st.session_state.last_round_results:
                     if r["Vốn đặt"] > 0:
                         color = "#34D399" if r["Lời / Lỗ"] >= 0 else "#F87171"
@@ -5485,8 +6425,8 @@ elif st.session_state.stage == "gameover":
         if "founder_aura" in eq:
             fc_mult += 0.20
 
-        earned_fc = int(round(base_fc * fc_mult))
-        st.session_state.fin_coins += earned_fc
+        requested_fc = int(round(base_fc * fc_mult))
+        earned_fc = mint_fincoin(p_name, requested_fc, f"Thưởng hoàn thành trận {st.session_state.seed_code}")
         st.session_state.last_earned_fc = earned_fc
         st.session_state.reward_granted_token = match_token
         save_player_profile()
