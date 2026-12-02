@@ -8,6 +8,7 @@ import json
 import os
 import sqlite3
 import hashlib
+import html
 import hmac
 import zlib
 from datetime import datetime
@@ -1056,6 +1057,39 @@ SHOP_ACCESSORIES = [
     }
 ]
 
+
+# --- HỆ THỐNG TÙY CHỈNH NHÂN VẬT (COSMETIC, KHÔNG TÁC ĐỘNG LỢI SUẤT) ---
+AVATAR_OPTIONS = {
+    "🐱": "Mèo Neon",
+    "🤖": "Robot Fin",
+    "🦊": "Cáo Quant",
+    "🐼": "Gấu Trader",
+    "🐉": "Rồng Crypto",
+    "🦈": "Cá Mập Phố Wall",
+    "🐸": "Ếch Bull Market",
+    "🐙": "Bạch Tuộc Analyst",
+}
+AVATAR_THEMES = {
+    "Cyan": "#38BDF8",
+    "Magenta": "#E879F9",
+    "Gold": "#FBBF24",
+    "Emerald": "#34D399",
+    "Crimson": "#FB7185",
+    "Violet": "#A78BFA",
+}
+PLAYER_TITLE_OPTIONS = [
+    "Cư dân mới", "Nhà đầu tư tập sự", "Thợ săn xu hướng", "Bậc thầy quản trị rủi ro",
+    "Cá mập FIN-CITY", "Huyền thoại phố tài chính"
+]
+
+# NPC Rival là đối thủ mô phỏng, dùng cùng dữ liệu biến động thị trường với người chơi.
+RIVAL_CONFIG = [
+    {"id": "shark", "name": "SharkBot", "avatar": "🦈", "style": "Tấn công", "tagline": "Ưa cổ phiếu và tài sản tăng trưởng", "risk": "Cao"},
+    {"id": "professor", "name": "Professor Mèo", "avatar": "🧠", "style": "Phòng thủ", "tagline": "Ưu tiên trái phiếu và vàng", "risk": "Thấp"},
+    {"id": "ghost", "name": "Ghost Trader", "avatar": "👻", "style": "Theo tín hiệu", "tagline": "Phân bổ theo điểm TA/FA", "risk": "Trung bình"},
+    {"id": "whale", "name": "Whale-09", "avatar": "🐋", "style": "Theo dòng tiền", "tagline": "Chọn nhóm tài sản có động lực vĩ mô", "risk": "Cao"},
+]
+
 # --- DỮ LIỆU 8 HUY HIỆU THÀNH TỰU ẨN (MỖI HUY HIỆU THƯỞNG +15 FINCOIN) ---
 ACHIEVEMENTS_CONFIG = [
     {
@@ -1191,7 +1225,51 @@ def init_persistence_db():
         );
         CREATE INDEX IF NOT EXISTS idx_match_seed ON match_results(seed_code, roi DESC);
         CREATE INDEX IF NOT EXISTS idx_match_daily ON match_results(day_key, is_daily, roi DESC);
+        CREATE TABLE IF NOT EXISTS community_clubs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL COLLATE NOCASE UNIQUE,
+            description TEXT NOT NULL DEFAULT '',
+            created_by TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE TABLE IF NOT EXISTS community_members (
+            club_id INTEGER NOT NULL,
+            player_name TEXT NOT NULL COLLATE NOCASE,
+            role TEXT NOT NULL DEFAULT 'member',
+            joined_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (club_id, player_name),
+            FOREIGN KEY (club_id) REFERENCES community_clubs(id) ON DELETE CASCADE
+        );
+        CREATE TABLE IF NOT EXISTS community_posts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            player_name TEXT NOT NULL,
+            club_id INTEGER NULL,
+            body TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (club_id) REFERENCES community_clubs(id) ON DELETE CASCADE
+        );
+        CREATE TABLE IF NOT EXISTS community_post_likes (
+            post_id INTEGER NOT NULL,
+            player_name TEXT NOT NULL COLLATE NOCASE,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (post_id, player_name),
+            FOREIGN KEY (post_id) REFERENCES community_posts(id) ON DELETE CASCADE
+        );
+        CREATE TABLE IF NOT EXISTS community_comments (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            post_id INTEGER NOT NULL,
+            player_name TEXT NOT NULL,
+            body TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (post_id) REFERENCES community_posts(id) ON DELETE CASCADE
+        );
         """)
+        # Migration an toàn cho database đã được tạo bởi phiên bản trước.
+        profile_columns = {row[1] for row in conn.execute("PRAGMA table_info(player_profiles)").fetchall()}
+        if "avatar_config" not in profile_columns:
+            conn.execute("ALTER TABLE player_profiles ADD COLUMN avatar_config TEXT NOT NULL DEFAULT '{}'")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_community_posts ON community_posts(club_id, id DESC)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_community_members ON community_members(player_name COLLATE NOCASE)")
         conn.commit()
         return True
     except Exception:
@@ -1217,6 +1295,7 @@ def load_player_profile(player_name):
             "equipped_accessories": json.loads(row["equipped_accessories"] or "[]"),
             "unlocked_achievements": json.loads(row["unlocked_achievements"] or "[]"),
             "city_upgrades": json.loads(row["city_upgrades"] or '{"quant":0,"bank":0,"exchange":0}'),
+            "avatar_config": json.loads(row["avatar_config"] or '{"icon":"🐱","theme":"Cyan","title":"Cư dân mới"}'),
         }
     except Exception:
         return None
@@ -1233,14 +1312,15 @@ def save_player_profile():
         return False
     try:
         conn.execute("""
-            INSERT INTO player_profiles (player_name, fin_coins, owned_accessories, equipped_accessories, unlocked_achievements, city_upgrades, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+            INSERT INTO player_profiles (player_name, fin_coins, owned_accessories, equipped_accessories, unlocked_achievements, city_upgrades, avatar_config, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             ON CONFLICT(player_name) DO UPDATE SET
                 fin_coins=excluded.fin_coins,
                 owned_accessories=excluded.owned_accessories,
                 equipped_accessories=excluded.equipped_accessories,
                 unlocked_achievements=excluded.unlocked_achievements,
                 city_upgrades=excluded.city_upgrades,
+                avatar_config=excluded.avatar_config,
                 updated_at=CURRENT_TIMESTAMP
         """, (
             player_name,
@@ -1249,6 +1329,7 @@ def save_player_profile():
             json.dumps(st.session_state.get("equipped_accessories", []), ensure_ascii=False),
             json.dumps(st.session_state.get("unlocked_achievements", []), ensure_ascii=False),
             json.dumps(st.session_state.get("city_upgrades", {"quant": 0, "bank": 0, "exchange": 0}), ensure_ascii=False),
+            json.dumps(st.session_state.get("avatar_config", {"icon":"🐱", "theme":"Cyan", "title":"Cư dân mới"}), ensure_ascii=False),
         ))
         conn.commit()
         return True
@@ -1361,6 +1442,7 @@ def build_passport_code():
         "equipped_accessories": st.session_state.get("equipped_accessories", []),
         "unlocked_achievements": st.session_state.get("unlocked_achievements", []),
         "city_upgrades": st.session_state.get("city_upgrades", {"quant": 0, "bank": 0, "exchange": 0}),
+        "avatar_config": st.session_state.get("avatar_config", {"icon":"🐱", "theme":"Cyan", "title":"Cư dân mới"}),
     }
     raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     return "FINPASS-" + base64.urlsafe_b64encode(zlib.compress(raw)).decode("ascii").rstrip("=")
@@ -1382,6 +1464,12 @@ def restore_passport_code(code):
         st.session_state.equipped_accessories = list(payload.get("equipped_accessories", []))
         st.session_state.unlocked_achievements = list(payload.get("unlocked_achievements", []))
         st.session_state.city_upgrades = payload.get("city_upgrades", {"quant": 0, "bank": 0, "exchange": 0})
+        avatar = payload.get("avatar_config", {})
+        st.session_state.avatar_config = {
+            "icon": avatar.get("icon", "🐱") if avatar.get("icon", "🐱") in AVATAR_OPTIONS else "🐱",
+            "theme": avatar.get("theme", "Cyan") if avatar.get("theme", "Cyan") in AVATAR_THEMES else "Cyan",
+            "title": avatar.get("title", "Cư dân mới") if avatar.get("title", "Cư dân mới") in PLAYER_TITLE_OPTIONS else "Cư dân mới",
+        }
         save_player_profile()
         return True, f"Đã khôi phục hồ sơ cư dân {st.session_state.player_name}."
     except Exception:
@@ -1427,6 +1515,289 @@ def upgrade_city_tower(tower_key):
     save_player_profile()
     return True, f"Đã nâng cấp công trình lên cấp {level + 1}!"
 
+
+
+# ==============================================================================
+# FIN AI COMPANION • NPC RIVAL • CỘNG ĐỒNG CƯ DÂN
+# ==============================================================================
+def fin_ai_companion_reply(topic="overview"):
+    """Cố vấn theo luật và dữ liệu mô phỏng trong trận; không gọi mô hình AI bên ngoài."""
+    round_no = int(st.session_state.get("current_round", 1))
+    max_rounds = int(st.session_state.get("max_rounds", 1))
+    scen = st.session_state.get("scenario", {}) or {}
+    analytics = st.session_state.get("round_analytics", {}) or {}
+    allocations = {a["key"]: int(st.session_state.get(f"alloc_{a['key']}", a["default_pct"])) for a in ASSETS_CONFIG}
+    top_alloc_key = max(allocations, key=allocations.get) if allocations else None
+    top_asset = next((a["name"] for a in ASSETS_CONFIG if a["key"] == top_alloc_key), "chưa xác định")
+    top_signal_key = max(analytics, key=lambda k: analytics.get(k, {}).get("score", 0)) if analytics else top_alloc_key
+    top_signal_asset = next((a["name"] for a in ASSETS_CONFIG if a["key"] == top_signal_key), "chưa xác định")
+    total_risky = allocations.get("stocks", 0) + allocations.get("tech", 0) + allocations.get("crypto", 0)
+    overbought = [a["name"] for a in ASSETS_CONFIG if analytics.get(a["key"], {}).get("rsi", 50) > 75]
+    next_phase = scen.get("next_phase", "chưa có dự báo")
+    phase = scen.get("phase", "thị trường hiện tại")
+    rumor = st.session_state.get("current_rumor", {}) or {}
+
+    if topic == "portfolio":
+        if overbought:
+            warning = " RSI đang ở vùng quá mua tại " + ", ".join(overbought) + ". Tránh dồn tỷ trọng lớn chỉ vì giá vừa tăng mạnh."
+        else:
+            warning = " Chưa thấy RSI vượt ngưỡng quá mua 75 trong các kênh hiện tại."
+        if total_risky >= 60:
+            risk_note = "Tỷ trọng nhóm rủi ro đang cao; hãy kiểm tra xem bạn có đủ tài sản phòng thủ và vốn chịu lỗ hay không."
+        elif total_risky <= 25:
+            risk_note = "Danh mục thiên về phòng thủ; điều này giảm độ nhạy với cú sốc nhưng cũng có thể hạn chế mức tăng."
+        else:
+            risk_note = "Tỷ trọng nhóm rủi ro đang ở mức trung gian; hãy so sánh lợi suất kỳ vọng với khả năng chịu lỗ."
+        return f"Bạn đang phân bổ nhiều nhất vào {top_asset} ({allocations.get(top_alloc_key, 0)}%).{warning} {risk_note} Đây là tín hiệu mô phỏng để tham khảo, không phải lời khuyên đầu tư thật."
+    if topic == "macro":
+        return f"Chu kỳ hiện tại là **{phase}**. Mắt xích kế tiếp trong mô hình trận đấu là **{next_phase}**. Hãy quan sát lãi suất, lạm phát và độ rộng biến động trước khi chuyển danh mục; dự báo chu kỳ không đảm bảo kết quả vòng sau."
+    if topic == "rumor":
+        target = rumor.get("target_name", "một kênh tài sản")
+        intel_tip = st.session_state.get("intel_tip") or ""
+        if intel_tip:
+            status = "Thông tin Tình Báo đang có cho thấy: " + intel_tip
+        else:
+            status = "Mình chưa thể xác minh tin này chỉ từ tiêu đề. Bạn cần đối chiếu điểm TA/FA, RSI và có thể dùng thẻ Tình Báo để mở thêm dữ kiện."
+        return f"Tin đồn hiện tại nhắm vào {target}. {status} Đừng ra quyết định chỉ dựa vào lời truyền miệng."
+    if topic == "rivals":
+        rivals = st.session_state.get("rivals", [])
+        if not rivals:
+            return "Các đối thủ sẽ xuất hiện khi bạn bắt đầu một trận mới. Mỗi người có phong cách phân bổ khác nhau và cùng chịu biến động thị trường."
+        leader = max(rivals, key=lambda r: r.get("capital", 0))
+        return f"Hiện {leader['avatar']} **{leader['name']}** đang dẫn đầu nhóm Rival với {fmt_vnd(leader['capital'])}. Bạn có thể xem bảng so sánh vốn ở mục NPC Rival. Đừng cố sao chép đối thủ nếu tín hiệu và mức chịu rủi ro của bạn khác họ."
+    if topic == "fomo":
+        return "Khi thị trường biến động mạnh, hãy tạm dừng và tự hỏi: luận điểm đầu tư có thay đổi không, dữ liệu nào xác nhận tin tức, và nếu sai thì mức lỗ tối đa là bao nhiêu? Một quyết định tốt không nhất thiết phải giao dịch ở mọi vòng."
+    return f"Chào bạn! Mình là Fin AI Companion 🐱. Đây là vòng {round_no}/{max_rounds}, thị trường đang ở pha **{phase}** và mô hình dự báo mắt xích tiếp theo là **{next_phase}**. Kênh có điểm TA/FA nổi bật nhất hiện tại là {top_signal_asset}; còn tỷ trọng lớn nhất của bạn đang ở {top_asset}. Bạn có thể hỏi mình về danh mục, chu kỳ, tin đồn, đối thủ hoặc tâm lý FOMO."
+
+
+def initialize_rivals(seed_code, initial_capital):
+    rivals = []
+    for cfg in RIVAL_CONFIG:
+        rivals.append({
+            **cfg,
+            "capital": float(initial_capital),
+            "history": [{"Vòng": 0, "Tổng vốn (triệu)": round(initial_capital / 1_000_000, 2)}],
+            "last_allocations": {},
+            "last_pnl": 0.0,
+        })
+    st.session_state.rivals = rivals
+    st.session_state.rival_seed = seed_code
+
+
+def get_rival_allocations(rival, analytics, scenario, round_no, seed_code):
+    keys = [a["key"] for a in ASSETS_CONFIG]
+    if rival["id"] == "shark":
+        base = {"bonds": 5, "gold": 10, "stocks": 25, "tech": 30, "crypto": 30}
+    elif rival["id"] == "professor":
+        base = {"bonds": 45, "gold": 30, "stocks": 15, "tech": 5, "crypto": 5}
+    elif rival["id"] == "ghost":
+        ranked = sorted(keys, key=lambda k: analytics.get(k, {}).get("score", 50), reverse=True)
+        weights = [35, 25, 20, 10, 10]
+        base = {k: 0 for k in keys}
+        for key, weight in zip(ranked, weights):
+            base[key] = weight
+    else:  # Whale: thiên về nhóm có động lực xác suất vĩ mô cao nhất.
+        shifts = scenario.get("prob_shift", {})
+        ranked = sorted(keys, key=lambda k: shifts.get(k, 0), reverse=True)
+        weights = [50, 25, 10, 10, 5]
+        base = {k: 0 for k in keys}
+        for key, weight in zip(ranked, weights):
+            base[key] = weight
+
+    # Biến thiên nhẹ nhưng lặp lại được theo mã trận, giúp Rival không cứng nhắc.
+    rng = random.Random(f"{seed_code}|{rival['id']}|{round_no}")
+    donor = rng.choice(keys)
+    receiver = rng.choice([k for k in keys if k != donor])
+    if base[donor] >= 5:
+        base[donor] -= 5
+        base[receiver] += 5
+    return base
+
+
+def update_rivals_for_round():
+    rivals = st.session_state.get("rivals", [])
+    outcomes = st.session_state.get("pre_rolled_outcomes", {})
+    analytics = st.session_state.get("round_analytics", {})
+    scenario = st.session_state.get("scenario", {})
+    round_no = int(st.session_state.get("current_round", 1))
+    seed_code = st.session_state.get("seed_code", "FIN-2077")
+    for rival in rivals:
+        alloc = get_rival_allocations(rival, analytics, scenario, round_no, seed_code)
+        before = float(rival.get("capital", st.session_state.get("initial_capital", 0)))
+        weighted_return = sum((alloc.get(k, 0) / 100.0) * outcomes.get(k, {}).get("ret_rate", 0.0) for k in alloc)
+        after = max(0.0, before * (1.0 + weighted_return))
+        rival["capital"] = after
+        rival["last_allocations"] = alloc
+        rival["last_pnl"] = after - before
+        rival["history"].append({"Vòng": round_no, "Tổng vốn (triệu)": round(after / 1_000_000, 2)})
+    st.session_state.rivals = rivals
+
+
+def community_create_club(name, description, player_name):
+    name = " ".join((name or "").split())[:32]
+    description = (description or "").strip()[:180]
+    if len(name) < 3:
+        return False, "Tên câu lạc bộ cần từ 3 ký tự trở lên."
+    conn = _db_connect()
+    if conn is None:
+        return False, "Không kết nối được SQLite để tạo câu lạc bộ."
+    try:
+        cur = conn.execute("INSERT INTO community_clubs(name, description, created_by) VALUES (?, ?, ?)", (name, description, player_name))
+        club_id = cur.lastrowid
+        conn.execute("INSERT OR IGNORE INTO community_members(club_id, player_name, role) VALUES (?, ?, 'founder')", (club_id, player_name))
+        conn.commit()
+        return True, f"Đã tạo câu lạc bộ {name}!"
+    except sqlite3.IntegrityError:
+        return False, "Tên câu lạc bộ đã được sử dụng. Hãy chọn tên khác."
+    except Exception:
+        return False, "Chưa thể tạo câu lạc bộ lúc này."
+    finally:
+        conn.close()
+
+
+def community_list_clubs(player_name=None):
+    conn = _db_connect()
+    if conn is None:
+        return []
+    try:
+        rows = conn.execute("""
+            SELECT c.id, c.name, c.description, c.created_by, c.created_at,
+                   COUNT(m.player_name) AS members,
+                   MAX(CASE WHEN LOWER(m.player_name)=LOWER(?) THEN 1 ELSE 0 END) AS is_member
+            FROM community_clubs c LEFT JOIN community_members m ON m.club_id=c.id
+            GROUP BY c.id ORDER BY members DESC, c.id DESC LIMIT 50
+        """, (player_name or "",)).fetchall()
+        return [dict(r) for r in rows]
+    except Exception:
+        return []
+    finally:
+        conn.close()
+
+
+def community_join_club(club_id, player_name):
+    conn = _db_connect()
+    if conn is None:
+        return False
+    try:
+        conn.execute("INSERT OR IGNORE INTO community_members(club_id, player_name, role) VALUES (?, ?, 'member')", (int(club_id), player_name))
+        conn.commit()
+        return True
+    except Exception:
+        return False
+    finally:
+        conn.close()
+
+
+def community_leave_club(club_id, player_name):
+    conn = _db_connect()
+    if conn is None:
+        return False, "Không kết nối được cơ sở dữ liệu."
+    try:
+        row = conn.execute("SELECT role FROM community_members WHERE club_id=? AND LOWER(player_name)=LOWER(?)", (int(club_id), player_name)).fetchone()
+        if not row:
+            return False, "Bạn chưa tham gia câu lạc bộ này."
+        if row["role"] == "founder":
+            return False, "Người sáng lập không thể rời câu lạc bộ. Hãy giữ vai trò chủ nhiệm hoặc tạo câu lạc bộ khác."
+        conn.execute("DELETE FROM community_members WHERE club_id=? AND LOWER(player_name)=LOWER(?)", (int(club_id), player_name))
+        conn.commit()
+        return True, "Đã rời câu lạc bộ."
+    except Exception:
+        return False, "Chưa thể rời câu lạc bộ lúc này."
+    finally:
+        conn.close()
+
+
+def community_create_post(body, player_name, club_id=None):
+    body = (body or "").strip()
+    if len(body) < 3:
+        return False, "Bài viết cần ít nhất 3 ký tự."
+    if len(body) > 500:
+        return False, "Bài viết tối đa 500 ký tự."
+    conn = _db_connect()
+    if conn is None:
+        return False, "Không kết nối được cơ sở dữ liệu."
+    try:
+        if club_id is not None:
+            member = conn.execute("SELECT 1 FROM community_members WHERE club_id=? AND LOWER(player_name)=LOWER(?)", (int(club_id), player_name)).fetchone()
+            if not member:
+                return False, "Bạn cần tham gia câu lạc bộ trước khi đăng bài."
+        conn.execute("INSERT INTO community_posts(player_name, club_id, body) VALUES (?, ?, ?)", (player_name, club_id, body))
+        conn.commit()
+        return True, "Đã đăng bài thành công!"
+    except Exception:
+        return False, "Chưa thể đăng bài lúc này."
+    finally:
+        conn.close()
+
+
+def community_list_posts(club_id=None, limit=30):
+    conn = _db_connect()
+    if conn is None:
+        return []
+    try:
+        if club_id is None:
+            rows = conn.execute("""
+                SELECT p.id, p.player_name, p.body, p.created_at, p.club_id, c.name AS club_name,
+                       (SELECT COUNT(*) FROM community_post_likes l WHERE l.post_id=p.id) AS likes
+                FROM community_posts p LEFT JOIN community_clubs c ON c.id=p.club_id
+                WHERE p.club_id IS NULL ORDER BY p.id DESC LIMIT ?
+            """, (int(limit),)).fetchall()
+        else:
+            rows = conn.execute("""
+                SELECT p.id, p.player_name, p.body, p.created_at, p.club_id, c.name AS club_name,
+                       (SELECT COUNT(*) FROM community_post_likes l WHERE l.post_id=p.id) AS likes
+                FROM community_posts p LEFT JOIN community_clubs c ON c.id=p.club_id
+                WHERE p.club_id=? ORDER BY p.id DESC LIMIT ?
+            """, (int(club_id), int(limit))).fetchall()
+        return [dict(r) for r in rows]
+    except Exception:
+        return []
+    finally:
+        conn.close()
+
+
+def community_like_post(post_id, player_name):
+    conn = _db_connect()
+    if conn is None:
+        return False
+    try:
+        conn.execute("INSERT OR IGNORE INTO community_post_likes(post_id, player_name) VALUES (?, ?)", (int(post_id), player_name))
+        conn.commit()
+        return True
+    except Exception:
+        return False
+    finally:
+        conn.close()
+
+
+def community_add_comment(post_id, player_name, body):
+    body = (body or "").strip()
+    if len(body) < 1 or len(body) > 250:
+        return False, "Bình luận cần từ 1 đến 250 ký tự."
+    conn = _db_connect()
+    if conn is None:
+        return False, "Không kết nối được cơ sở dữ liệu."
+    try:
+        conn.execute("INSERT INTO community_comments(post_id, player_name, body) VALUES (?, ?, ?)", (int(post_id), player_name, body))
+        conn.commit()
+        return True, "Đã gửi bình luận."
+    except Exception:
+        return False, "Chưa thể gửi bình luận."
+    finally:
+        conn.close()
+
+
+def community_get_comments(post_id, limit=8):
+    conn = _db_connect()
+    if conn is None:
+        return []
+    try:
+        rows = conn.execute("SELECT player_name, body, created_at FROM community_comments WHERE post_id=? ORDER BY id DESC LIMIT ?", (int(post_id), int(limit))).fetchall()
+        return [dict(r) for r in rows]
+    except Exception:
+        return []
+    finally:
+        conn.close()
 
 def _daily_seed():
     day = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).strftime("%d%m%Y")
@@ -3514,6 +3885,12 @@ def ensure_session_defaults():
         "historical_replay_key": None,
         "is_daily_challenge": False,
         "daily_date": None,
+        "avatar_config": {"icon": "🐱", "theme": "Cyan", "title": "Cư dân mới"},
+        "rivals": [],
+        "rival_seed": None,
+        "fin_ai_reply": None,
+        "fin_ai_topic": "overview",
+        "community_notice": None,
     }
     for key, val in defaults.items():
         if key not in st.session_state:
@@ -3622,6 +3999,8 @@ def start_new_game(diff_key, custom_seed="", replay_key=None, is_daily=False):
     st.session_state.historical_replay_key = replay_key
     st.session_state.is_daily_challenge = bool(is_daily)
     st.session_state.daily_date = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).strftime("%Y-%m-%d") if is_daily else None
+    initialize_rivals(seed_code, capital)
+    st.session_state.fin_ai_reply = None
     st.session_state.max_rounds = cfg["rounds"]
     st.session_state.target_profit = cfg["target_profit"]
     st.session_state.current_round = 1
@@ -3685,6 +4064,9 @@ def execute_round_settlement(allocations, fomo_choice=None):
     outcomes = st.session_state.pre_rolled_outcomes
     fomo_cfg = st.session_state.current_fomo
     rumor = st.session_state.current_rumor
+
+    # Các Rival quyết toán trên cùng bảng biến động của vòng, không hưởng nội tại của người chơi.
+    update_rivals_for_round()
 
     round_results = []
     new_capital = 0.0
@@ -4018,9 +4400,15 @@ else:
         f" &nbsp;•&nbsp; <span class='seed-badge'>⚔️ {st.session_state.seed_code}</span>"
         if st.session_state.stage in ("playing", "fomo_event", "gameover") else ""
     )
+    avatar_cfg_top = st.session_state.get("avatar_config", {"icon": "🐱", "theme": "Cyan", "title": "Cư dân mới"})
+    avatar_icon_top = avatar_cfg_top.get("icon", "🐱")
+    avatar_color_top = AVATAR_THEMES.get(avatar_cfg_top.get("theme", "Cyan"), AVATAR_THEMES["Cyan"])
+    avatar_title_top = avatar_cfg_top.get("title", "Cư dân mới")
+    safe_player_name_top = html.escape(str(st.session_state.player_name))
+    safe_avatar_title_top = html.escape(str(avatar_title_top))
     st.markdown(
         f"<div class='top-status-bar'>"
-        f"<div>👤 <b>{st.session_state.player_name}</b>{vip_html}{seed_html}</div>"
+        f"<div><span style='font-size:20px'>{avatar_icon_top}</span> <b>{safe_player_name_top}</b> <span style='color:{avatar_color_top};font-size:11px;font-weight:800'>• {safe_avatar_title_top}</span>{vip_html}{seed_html}</div>"
         f"<div class='coin-pill'>🪙 Ví: {st.session_state.fin_coins} FC</div>"
         f"</div>",
         unsafe_allow_html=True
@@ -4033,7 +4421,7 @@ else:
             unsafe_allow_html=True
         )
 
-    nav1, nav2, nav3, nav4, nav5 = st.columns(5)
+    nav1, nav2, nav3, nav4, nav5, nav6, nav7 = st.columns(7)
     with nav1:
         if st.button(sound_btn_label, key="btn_snd_top", use_container_width=True):
             st.session_state.sound_enabled = not st.session_state.sound_enabled
@@ -4061,6 +4449,16 @@ else:
         city_label = "✖️ Đóng Thành phố" if st.session_state.active_drawer == "city" else "🏙️ FIN-CITY"
         if st.button(city_label, use_container_width=True):
             st.session_state.active_drawer = None if st.session_state.active_drawer == "city" else "city"
+            st.rerun()
+    with nav6:
+        avatar_label = "✖️ Đóng Nhân vật" if st.session_state.active_drawer == "character" else "🧑 Nhân vật"
+        if st.button(avatar_label, use_container_width=True):
+            st.session_state.active_drawer = None if st.session_state.active_drawer == "character" else "character"
+            st.rerun()
+    with nav7:
+        community_label = "✖️ Đóng Cộng đồng" if st.session_state.active_drawer == "community" else "🌐 Cộng đồng"
+        if st.button(community_label, use_container_width=True):
+            st.session_state.active_drawer = None if st.session_state.active_drawer == "community" else "community"
             st.rerun()
 
 # --- THÔNG BÁO MỞ KHÓA THÀNH TỰU MỚI (NẾU CÓ) ---
@@ -4125,6 +4523,134 @@ if st.session_state.active_drawer == "shop":
                                 save_player_profile()
                                 trigger_sfx("coin")
                                 st.rerun()
+
+# --- TÙY CHỈNH NHÂN VẬT: AVATAR, MÀU CHỦ ĐỀ, DANH HIỆU ---
+if st.session_state.active_drawer == "character":
+    with st.container(border=True):
+        st.subheader("🧑 CHARACTER CUSTOMIZATION • HỒ SƠ CƯ DÂN")
+        avatar_cfg = st.session_state.get("avatar_config", {"icon": "🐱", "theme": "Cyan", "title": "Cư dân mới"})
+        av_col, options_col = st.columns([1, 2])
+        with av_col:
+            chosen_icon = avatar_cfg.get("icon", "🐱")
+            chosen_theme = avatar_cfg.get("theme", "Cyan")
+            chosen_title = avatar_cfg.get("title", "Cư dân mới")
+            chosen_color = AVATAR_THEMES.get(chosen_theme, AVATAR_THEMES["Cyan"])
+            safe_preview_name = html.escape(str(st.session_state.player_name))
+            safe_preview_title = html.escape(str(chosen_title))
+            st.markdown(
+                f"<div style='text-align:center;padding:22px 10px;border:2px solid {chosen_color};border-radius:18px;background:linear-gradient(145deg,rgba(15,23,42,.95),rgba(30,41,59,.72));'>"
+                f"<div style='font-size:64px'>{chosen_icon}</div><div style='font-size:18px;font-weight:900;color:{chosen_color}'>{safe_preview_name}</div>"
+                f"<div style='color:#CBD5E1;font-size:12px'>{safe_preview_title}</div><div style='color:#94A3B8;font-size:11px;margin-top:5px'>FIN-CITY RESIDENT CARD</div></div>",
+                unsafe_allow_html=True
+            )
+        with options_col:
+            icon_options = list(AVATAR_OPTIONS.keys())
+            icon_labels = {icon: f"{icon}  {label}" for icon, label in AVATAR_OPTIONS.items()}
+            current_icon = avatar_cfg.get("icon", "🐱") if avatar_cfg.get("icon", "🐱") in icon_options else "🐱"
+            new_icon = st.selectbox("Avatar", icon_options, index=icon_options.index(current_icon), format_func=lambda x: icon_labels[x], key="custom_avatar_icon")
+            theme_names = list(AVATAR_THEMES.keys())
+            current_theme = avatar_cfg.get("theme", "Cyan") if avatar_cfg.get("theme", "Cyan") in theme_names else "Cyan"
+            new_theme = st.selectbox("Màu nhận diện", theme_names, index=theme_names.index(current_theme), key="custom_avatar_theme")
+            title_names = PLAYER_TITLE_OPTIONS
+            current_title = avatar_cfg.get("title", "Cư dân mới") if avatar_cfg.get("title", "Cư dân mới") in title_names else "Cư dân mới"
+            new_title = st.selectbox("Danh hiệu hiển thị", title_names, index=title_names.index(current_title), key="custom_avatar_title")
+            if st.button("💾 LƯU NGOẠI HÌNH NHÂN VẬT", type="primary", use_container_width=True):
+                st.session_state.avatar_config = {"icon": new_icon, "theme": new_theme, "title": new_title}
+                save_player_profile()
+                st.success("Đã lưu ngoại hình nhân vật vào hồ sơ cư dân.")
+                st.rerun()
+        st.caption("Avatar, màu chủ đề và danh hiệu chỉ mang tính thẩm mỹ; không làm tăng lợi suất hoặc tạo lợi thế trong gameplay. Trang bị trong Shop vẫn giữ nội tại riêng như hiện tại.")
+
+# --- CỘNG ĐỒNG CƯ DÂN: BẢNG TIN, CÂU LẠC BỘ, THẢO LUẬN ---
+if st.session_state.active_drawer == "community":
+    with st.container(border=True):
+        st.subheader("🌐 FIN-CITY COMMUNITY • QUẢNG TRƯỜNG CƯ DÂN")
+        st.caption("Chia sẻ chiến thuật, thảo luận thị trường mô phỏng và lập câu lạc bộ cùng người chơi khác.")
+        if st.session_state.get("community_notice"):
+            st.info(st.session_state.pop("community_notice"))
+        community_tabs = st.tabs(["📣 Bảng tin chung", "🏴 Câu lạc bộ", "✍️ Đăng bài"])
+        with community_tabs[0]:
+            st.markdown("#### Thảo luận công khai")
+            posts = community_list_posts(None, 25)
+            if not posts:
+                st.info("Chưa có bài viết nào. Hãy đăng bài đầu tiên tại tab Đăng bài!")
+            for post in posts:
+                with st.container(border=True):
+                    st.markdown(f"**{post['player_name']}**  ·  `{post['created_at']}`")
+                    st.write(post["body"])
+                    like_col, comment_col = st.columns([1, 3])
+                    with like_col:
+                        if st.button(f"❤️ {post['likes']} Thích", key=f"community_like_{post['id']}"):
+                            community_like_post(post["id"], st.session_state.player_name)
+                            st.rerun()
+                    with comment_col:
+                        with st.expander("💬 Bình luận"):
+                            comments = community_get_comments(post["id"], 8)
+                            for comment in comments:
+                                st.caption(f"{comment['player_name']}: {comment['body']}")
+                            with st.form(f"community_comment_form_{post['id']}"):
+                                comment_text = st.text_input("Viết bình luận", max_chars=250, key=f"community_comment_text_{post['id']}")
+                                if st.form_submit_button("Gửi bình luận"):
+                                    ok, msg = community_add_comment(post["id"], st.session_state.player_name, comment_text)
+                                    st.session_state.community_notice = msg
+                                    st.rerun()
+        with community_tabs[1]:
+            st.markdown("#### Khám phá và tham gia câu lạc bộ")
+            clubs = community_list_clubs(st.session_state.player_name)
+            with st.form("community_create_club_form"):
+                new_club_name = st.text_input("Tên câu lạc bộ", max_chars=32, placeholder="Ví dụ: Quant Traders Saigon")
+                new_club_desc = st.text_input("Mô tả", max_chars=180, placeholder="Chia sẻ chiến thuật, học phân tích...")
+                create_club_submit = st.form_submit_button("➕ Tạo câu lạc bộ")
+            if create_club_submit:
+                ok, msg = community_create_club(new_club_name, new_club_desc, st.session_state.player_name)
+                st.session_state.community_notice = msg
+                st.rerun()
+            clubs = community_list_clubs(st.session_state.player_name)
+            if clubs:
+                club_labels = {int(c["id"]): f"{c['name']} • {c['members']} thành viên" for c in clubs}
+                selected_club_id = st.selectbox("Chọn câu lạc bộ", list(club_labels.keys()), format_func=lambda x: club_labels[x], key="community_selected_club")
+                selected_club = next(c for c in clubs if int(c["id"]) == int(selected_club_id))
+                st.write(selected_club.get("description") or "Chưa có mô tả.")
+                st.caption(f"Người sáng lập: {selected_club['created_by']} • {selected_club['members']} thành viên")
+                if selected_club["is_member"]:
+                    st.success("Bạn đã là thành viên của câu lạc bộ này.")
+                    if st.button("🚪 Rời câu lạc bộ", key=f"leave_club_{selected_club_id}"):
+                        ok, msg = community_leave_club(selected_club_id, st.session_state.player_name)
+                        st.session_state.community_notice = msg
+                        st.rerun()
+                    st.markdown("##### Bài viết trong câu lạc bộ")
+                    club_posts = community_list_posts(selected_club_id, 15)
+                    if not club_posts:
+                        st.caption("Chưa có bài đăng. Thành viên có thể đăng ở tab Đăng bài.")
+                    for post in club_posts:
+                        with st.container(border=True):
+                            st.markdown(f"**{post['player_name']}** · `{post['created_at']}`")
+                            st.write(post["body"])
+                            if st.button(f"❤️ {post['likes']} Thích", key=f"community_club_like_{post['id']}"):
+                                community_like_post(post["id"], st.session_state.player_name)
+                                st.rerun()
+                else:
+                    if st.button("🤝 Tham gia câu lạc bộ", type="primary", key=f"join_club_{selected_club_id}"):
+                        ok = community_join_club(selected_club_id, st.session_state.player_name)
+                        st.session_state.community_notice = "Đã tham gia câu lạc bộ!" if ok else "Không thể tham gia lúc này."
+                        st.rerun()
+            else:
+                st.info("Chưa có câu lạc bộ. Bạn có thể tạo câu lạc bộ đầu tiên.")
+        with community_tabs[2]:
+            st.markdown("#### Chia sẻ cùng cộng đồng")
+            clubs = community_list_clubs(st.session_state.player_name)
+            my_clubs = [c for c in clubs if c["is_member"]]
+            post_targets = {"Bảng tin công khai": None}
+            post_targets.update({f"CLB • {c['name']}": int(c["id"]) for c in my_clubs})
+            with st.form("community_new_post_form"):
+                post_target_label = st.selectbox("Đăng tại", list(post_targets.keys()))
+                post_body = st.text_area("Nội dung (tối đa 500 ký tự)", max_chars=500, height=100, placeholder="Chia sẻ góc nhìn, chiến thuật hoặc bài học sau trận...")
+                submit_post = st.form_submit_button("🚀 Đăng bài")
+            if submit_post:
+                ok, msg = community_create_post(post_body, st.session_state.player_name, post_targets[post_target_label])
+                st.session_state.community_notice = msg
+                st.rerun()
+        st.caption("Lưu ý: tên cư dân hiện là biệt danh do người chơi tự nhập, chưa có xác thực tài khoản. Không chia sẻ mật khẩu, số điện thoại hoặc thông tin cá nhân. Cộng đồng hiện dùng SQLite của máy chủ; để hoạt động xuyên nhiều máy chủ cần dùng DB cloud như Supabase.")
 
 # --- NGĂN KÉO HUY HIỆU THÀNH TỰU ẨN ---
 if st.session_state.active_drawer == "achievements":
@@ -4278,6 +4804,7 @@ if st.session_state.stage == "enter_name":
                         st.session_state.equipped_accessories = saved_profile["equipped_accessories"]
                         st.session_state.unlocked_achievements = saved_profile["unlocked_achievements"]
                         st.session_state.city_upgrades = saved_profile["city_upgrades"]
+                        st.session_state.avatar_config = saved_profile.get("avatar_config", {"icon":"🐱", "theme":"Cyan", "title":"Cư dân mới"})
                     save_player_profile()
                     st.session_state.intro_idx = 0
                     st.session_state.stage = "intro"
@@ -4531,6 +5058,49 @@ elif st.session_state.stage == "playing":
     )
     progress_val = max(0.0, min(1.0, cur_profit / target_profit)) if target_profit > 0 else 1.0
     m4.metric("🎯 Hoàn Thành Chỉ Tiêu", f"{int(progress_val * 100)}%")
+
+    # --- FIN AI COMPANION: PHÂN TÍCH NGỮ CẢNH VÀ HỎI ĐÁP THEO VÒNG ---
+    with st.container(border=True):
+        st.markdown("#### 🤖 FIN AI COMPANION • TRỢ LÝ CHIẾN THUẬT")
+        st.caption("Fin đọc dữ liệu TA/FA, chu kỳ vĩ mô, tin đồn và tỷ trọng hiện tại để đưa ra gợi ý mô phỏng.")
+        ai_topics = {
+            "Tổng quan vòng này": "overview",
+            "Kiểm tra danh mục & RSI": "portfolio",
+            "Giải thích chu kỳ vĩ mô": "macro",
+            "Kiểm tra tin đồn": "rumor",
+            "So sánh với NPC Rival": "rivals",
+            "Giữ bình tĩnh trước FOMO": "fomo",
+        }
+        ai_col1, ai_col2 = st.columns([2, 1])
+        with ai_col1:
+            chosen_ai_label = st.selectbox("Bạn muốn hỏi Fin điều gì?", list(ai_topics.keys()), key=f"fin_ai_select_r{st.session_state.current_round}")
+        with ai_col2:
+            st.write("")
+            ask_ai = st.button("💬 HỎI FIN AI", key=f"fin_ai_ask_r{st.session_state.current_round}", use_container_width=True)
+        if ask_ai:
+            st.session_state.fin_ai_reply = fin_ai_companion_reply(ai_topics[chosen_ai_label])
+            st.session_state.fin_ai_reply_round = st.session_state.current_round
+        if not st.session_state.get("fin_ai_reply") or st.session_state.get("fin_ai_reply_round") != st.session_state.current_round:
+            st.session_state.fin_ai_reply = fin_ai_companion_reply("overview")
+            st.session_state.fin_ai_reply_round = st.session_state.current_round
+        st.info(f"🐱 Fin: {st.session_state.fin_ai_reply}")
+        st.caption("Fin AI hiện là trợ lý phân tích theo quy tắc và dữ liệu mô phỏng có sẵn trong game, chưa kết nối mô hình ngôn ngữ bên ngoài.")
+
+    # --- NPC RIVAL: ĐỐI THỦ CẠNH TRANH THEO CÙNG BIẾN ĐỘNG THỊ TRƯỜNG ---
+    with st.container(border=True):
+        st.markdown("#### ⚔️ NPC RIVAL • ĐỐI THỦ ĐANG CẠNH TRANH")
+        rivals_now = st.session_state.get("rivals", [])
+        rival_rows = [{"Đối thủ": f"{r['avatar']} {r['name']}", "Phong cách": r['style'], "Vốn hiện tại": fmt_vnd(r['capital']), "ROI": f"{((r['capital'] / max(1, st.session_state.initial_capital))-1)*100:+.1f}%", "Vòng gần nhất": f"{r.get('last_pnl', 0):+,.0f} đ"} for r in rivals_now]
+        player_row = {"Đối thủ": f"{st.session_state.avatar_config.get('icon', '🐱')} {p_name} (Bạn)", "Phong cách": "Người chơi", "Vốn hiện tại": fmt_vnd(st.session_state.current_capital), "ROI": f"{((st.session_state.current_capital / max(1, st.session_state.initial_capital))-1)*100:+.1f}%", "Vòng gần nhất": "—"}
+        rival_rows.append(player_row)
+        rival_rows.sort(key=lambda row: float(row["ROI"].replace("%", "").replace("+", "")), reverse=True)
+        st.dataframe(pd.DataFrame(rival_rows), use_container_width=True, hide_index=True)
+        with st.expander("🔍 Xem chiến thuật của từng Rival"):
+            for rival in rivals_now:
+                last_alloc = rival.get("last_allocations") or {}
+                allocation_summary = ", ".join(f"{next((a['short_name'] for a in ASSETS_CONFIG if a['key']==k), k)} {v}%" for k, v in last_alloc.items() if v > 0)
+                st.markdown(f"**{rival['avatar']} {rival['name']} — {rival['style']}**")
+                st.caption(f"{rival['tagline']} • Rủi ro: {rival['risk']} • Danh mục vòng gần nhất: {allocation_summary or 'Chưa giao dịch vòng này'}")
 
     # --- BẢN TIN VĨ MÔ & TIN ĐỒN HÀNH LANG + NỘI TẠI KÍNH CYBER-VR ---
     scen = st.session_state.scenario
@@ -4858,6 +5428,11 @@ elif st.session_state.stage == "playing":
                 ghost_df = pd.DataFrame(ghost["history"])
                 if "Vòng" in ghost_df and "Tổng vốn (triệu)" in ghost_df:
                     fig.add_trace(go.Scatter(x=ghost_df["Vòng"], y=ghost_df["Tổng vốn (triệu)"], mode="lines", name=f"👻 Ghost: {ghost['name']}", line=dict(color="rgba(203,213,225,0.55)", width=2, dash="dot")))
+            rival_colors = {"shark":"#FB7185", "professor":"#34D399", "ghost":"#A78BFA", "whale":"#FBBF24"}
+            for rival in st.session_state.get("rivals", []):
+                rival_df = pd.DataFrame(rival.get("history", []))
+                if not rival_df.empty:
+                    fig.add_trace(go.Scatter(x=rival_df["Vòng"], y=rival_df["Tổng vốn (triệu)"], mode="lines", name=f"{rival['avatar']} {rival['name']}", line=dict(color=rival_colors.get(rival['id'], "#94A3B8"), width=1.8, dash="dot")))
             fig.update_layout(
                 paper_bgcolor="rgba(0,0,0,0)",
                 plot_bgcolor="rgba(15,23,42,0.45)",
@@ -5036,6 +5611,11 @@ elif st.session_state.stage == "gameover":
                 ghost_df = pd.DataFrame(ghost["history"])
                 if "Vòng" in ghost_df and "Tổng vốn (triệu)" in ghost_df:
                     fig.add_trace(go.Scatter(x=ghost_df["Vòng"], y=ghost_df["Tổng vốn (triệu)"], mode="lines", name=f"👻 Ghost: {ghost['name']}", line=dict(color="rgba(203,213,225,0.55)", width=2, dash="dot")))
+            rival_colors = {"shark":"#FB7185", "professor":"#34D399", "ghost":"#A78BFA", "whale":"#FBBF24"}
+            for rival in st.session_state.get("rivals", []):
+                rival_df = pd.DataFrame(rival.get("history", []))
+                if not rival_df.empty:
+                    fig.add_trace(go.Scatter(x=rival_df["Vòng"], y=rival_df["Tổng vốn (triệu)"], mode="lines", name=f"{rival['avatar']} {rival['name']}", line=dict(color=rival_colors.get(rival['id'], "#94A3B8"), width=1.8, dash="dot")))
             fig.update_layout(
                 paper_bgcolor="rgba(0,0,0,0)",
                 plot_bgcolor="rgba(15,23,42,0.45)",
@@ -5046,6 +5626,14 @@ elif st.session_state.stage == "gameover":
             st.plotly_chart(fig, use_container_width=True, key="chart_gameover_journey")
 
     with col_lb:
+        with st.container(border=True):
+            st.subheader("⚔️ KẾT QUẢ ĐỐI ĐẦU VỚI NPC RIVAL")
+            rival_final_rows = [{"Đối thủ": f"{r['avatar']} {r['name']}", "Vốn cuối": fmt_vnd(r['capital']), "ROI": f"{((r['capital'] / max(1, init_cap))-1)*100:+.1f}%"} for r in st.session_state.get("rivals", [])]
+            rival_final_rows.append({"Đối thủ": f"{st.session_state.avatar_config.get('icon', '🐱')} {p_name} (Bạn)", "Vốn cuối": fmt_vnd(final_cap), "ROI": f"{roi_pct:+.1f}%"})
+            rival_final_rows.sort(key=lambda row: float(row["ROI"].replace("%", "").replace("+", "")), reverse=True)
+            st.dataframe(pd.DataFrame(rival_final_rows), use_container_width=True, hide_index=True, height=190)
+            user_rank = next((i + 1 for i, row in enumerate(rival_final_rows) if "(Bạn)" in row["Đối thủ"]), len(rival_final_rows))
+            st.info(f"Bạn xếp hạng **#{user_rank}/{len(rival_final_rows)}** trong cuộc đua với các NPC Rival của trận này.")
         with st.container(border=True):
             st.subheader("🏆 Bảng Xếp Hạng Cá Mập (Top ROI %)")
             board = get_global_leaderboard()
