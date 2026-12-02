@@ -4397,51 +4397,107 @@ def render_market_analysis_terminal(analytics_dict, round_num):
                         unsafe_allow_html=True
                     )
 
-# --- CINEMATIC INTRO: ĐOẠN GIỚI THIỆU FIN-CITY 2077 KHI VỪA VÀO WEB ---
+# --- FULLSCREEN CINEMATIC INTRO: MÀN HÌNH MỞ ĐẦU TRƯỚC KHI NHẬP TÊN ---
 def render_fin_city_intro_clip():
-    """Intro motion-graphic tự chạy ~11 giây, không cần file video bên ngoài."""
+    """Hiển thị intro toàn màn hình; tự đóng sau 11.5 giây hoặc khi người chơi bỏ qua."""
     intro_html = r"""<!DOCTYPE html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030712;font-family:Arial,sans-serif}
-.scene{position:relative;width:100%;height:380px;overflow:hidden;border:1px solid rgba(56,189,248,.42);border-radius:20px;background:radial-gradient(ellipse at 50% 70%,#17365c 0%,#0b1730 38%,#030712 78%);isolation:isolate}
-.stars{position:absolute;inset:0;background-image:radial-gradient(#b9f5ff 1px,transparent 1.5px),radial-gradient(#fff 1px,transparent 1.5px);background-size:83px 73px,127px 109px;background-position:0 0,42px 28px;opacity:.65;animation:starMove 18s linear infinite}
-.moon{position:absolute;width:78px;height:78px;right:14%;top:52px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff 0,#9ae6ff 28%,#38bdf8 56%,rgba(56,189,248,.05) 72%);box-shadow:0 0 35px #38bdf899,0 0 90px #8b5cf655;animation:moonPulse 4s ease-in-out infinite}
-.horizon{position:absolute;left:-10%;right:-10%;bottom:86px;height:170px;background:linear-gradient(180deg,transparent,rgba(10,25,53,.9));transform:perspective(400px) rotateX(8deg)}
-.city{position:absolute;left:0;right:0;bottom:72px;height:220px;display:flex;align-items:flex-end;justify-content:space-around;gap:5px;padding:0 2%}
-.b{position:relative;flex:1;min-width:24px;border:1px solid rgba(56,189,248,.35);border-bottom:0;background:linear-gradient(90deg,#081226,#122d4f 48%,#081226);box-shadow:0 0 20px rgba(56,189,248,.1);transform:translateY(115%);animation:rise 1.8s cubic-bezier(.2,.8,.2,1) forwards}
-.b:before{content:"";position:absolute;inset:9px 5px;background:repeating-linear-gradient(0deg,transparent 0 10px,rgba(56,189,248,.55) 11px 13px,transparent 14px 19px),repeating-linear-gradient(90deg,transparent 0 8px,rgba(250,204,21,.4) 9px 11px,transparent 12px 17px);opacity:.75}
-.b:after{content:"";position:absolute;top:-8px;left:48%;width:2px;height:8px;background:#67e8f9;box-shadow:0 0 9px #67e8f9}
-.b1{height:110px;animation-delay:.1s}.b2{height:170px;animation-delay:.25s}.b3{height:135px;animation-delay:.35s}.b4{height:215px;flex:1.5;animation-delay:.15s;border-color:#e879f988;box-shadow:0 0 25px #e879f922}.b5{height:155px;animation-delay:.3s}.b6{height:195px;animation-delay:.4s}.b7{height:125px;animation-delay:.2s}.b8{height:180px;animation-delay:.45s}
-.tower-sign{position:absolute;top:18px;left:50%;transform:translateX(-50%);font-weight:900;letter-spacing:3px;font-size:13px;color:#f0abfc;text-shadow:0 0 12px #e879f9;white-space:nowrap}
-.road{position:absolute;bottom:0;left:0;right:0;height:82px;background:linear-gradient(180deg,#0b1425,#02050d);border-top:1px solid #38bdf855;perspective:180px}
-.road:before{content:"";position:absolute;left:-30%;right:-30%;top:20px;height:3px;background:repeating-linear-gradient(90deg,#67e8f9 0 32px,transparent 32px 70px);box-shadow:0 0 13px #38bdf8;animation:roadMove 1.2s linear infinite}
-.car{position:absolute;bottom:52px;left:-18%;width:110px;height:22px;border-radius:50% 50% 20% 20%;background:linear-gradient(90deg,#e879f9,#38bdf8);filter:drop-shadow(0 0 12px #38bdf8);animation:flyby 5.5s 1.3s ease-in-out infinite}
-.car:after{content:"";position:absolute;left:14px;right:12px;bottom:-8px;height:4px;background:#67e8f9;filter:blur(4px)}
-.scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(255,255,255,.025) 4px 5px);mix-blend-mode:screen}
-.vignette{position:absolute;inset:0;box-shadow:inset 0 0 90px 35px #020611}
-.copy{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:4}
-.logo{font-weight:1000;font-size:clamp(29px,6vw,58px);letter-spacing:.12em;color:#e0f2fe;text-shadow:0 0 10px #38bdf8,0 0 30px #0ea5e9;opacity:0;transform:scale(1.25);animation:logoIn 2.3s 1.4s forwards}
-.logo span{color:#f0abfc;text-shadow:0 0 15px #e879f9}
-.tag{position:absolute;top:57%;left:10%;right:10%;font-size:clamp(12px,2vw,17px);letter-spacing:.24em;color:#a5f3fc;text-transform:uppercase;opacity:0;animation:tagIn 1.7s 4s forwards}
-.line{position:absolute;bottom:18%;left:10%;right:10%;font-size:clamp(11px,1.8vw,14px);letter-spacing:.2em;color:#fef08a;text-transform:uppercase;opacity:0;animation:tagIn 1.6s 6.5s forwards}
-.end{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;flex-direction:column;background:rgba(2,6,17,.15);opacity:0;animation:endIn 2s 8.7s forwards;color:#f8fafc;text-align:center}
-.end strong{font-size:clamp(20px,4vw,34px);letter-spacing:.12em;text-shadow:0 0 18px #38bdf8}.end small{margin-top:9px;color:#a5f3fc;letter-spacing:.22em}
-@keyframes rise{to{transform:translateY(0)}}@keyframes logoIn{0%{opacity:0;transform:scale(1.25);filter:blur(8px)}70%{opacity:1;transform:scale(.98);filter:blur(0)}100%{opacity:1;transform:scale(1)}}@keyframes tagIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}@keyframes endIn{to{opacity:1}}@keyframes flyby{0%{left:-18%;transform:translateY(0)}45%{transform:translateY(-22px)}100%{left:110%;transform:translateY(2px)}}@keyframes roadMove{to{background-position:70px 0}}@keyframes starMove{to{background-position:83px 73px,169px 137px}}@keyframes moonPulse{50%{box-shadow:0 0 52px #38bdf8bb,0 0 120px #8b5cf577}}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#020611;font-family:Arial,Helvetica,sans-serif}
+body{width:100vw;height:100vh}.screen{position:fixed;inset:0;width:100vw;height:100vh;overflow:hidden;background:radial-gradient(ellipse at 50% 68%,#17375c 0%,#0a1730 38%,#020611 78%);isolation:isolate;color:#f8fafc;transition:opacity .85s ease,transform .85s ease;}
+.screen.exit{opacity:0;transform:scale(1.035);pointer-events:none}
+.aurora{position:absolute;inset:-20%;background:radial-gradient(ellipse at 20% 38%,rgba(0,245,212,.15),transparent 42%),radial-gradient(ellipse at 76% 28%,rgba(217,70,239,.18),transparent 38%);filter:blur(25px);animation:aurora 8s ease-in-out infinite alternate}
+.stars{position:absolute;inset:0;background-image:radial-gradient(#d9f9ff 1px,transparent 1.6px),radial-gradient(#fff 1px,transparent 1.6px),radial-gradient(#67e8f9 .8px,transparent 1.4px);background-size:93px 83px,137px 117px,59px 67px;background-position:0 0,42px 28px,17px 11px;opacity:.62;animation:stars 24s linear infinite}
+.moon{position:absolute;right:13%;top:9%;width:clamp(76px,10vw,148px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 31%,#fff 0,#c8f7ff 23%,#38bdf8 57%,rgba(56,189,248,.08) 73%);box-shadow:0 0 45px #38bdf899,0 0 140px #8b5cf566;animation:moon 4s ease-in-out infinite}
+.haze{position:absolute;left:-10%;right:-10%;bottom:18%;height:34%;background:linear-gradient(180deg,transparent,rgba(5,16,36,.94));filter:blur(12px)}
+.city{position:absolute;left:0;right:0;bottom:16%;height:54%;display:flex;align-items:flex-end;justify-content:center;gap:clamp(4px,.8vw,13px);padding:0 4%;perspective:900px}
+.tower{position:relative;flex:1;max-width:170px;min-width:30px;border:1px solid rgba(56,189,248,.44);border-bottom:0;background:linear-gradient(90deg,#071225 0%,#15365c 48%,#071225 100%);box-shadow:0 0 26px rgba(56,189,248,.12);transform:translateY(115%);animation:rise 1.6s cubic-bezier(.18,.78,.18,1) forwards}
+.tower:before{content:"";position:absolute;inset:10px 7px;background:repeating-linear-gradient(0deg,transparent 0 11px,rgba(56,189,248,.65) 12px 14px,transparent 15px 22px),repeating-linear-gradient(90deg,transparent 0 10px,rgba(250,204,21,.38) 11px 13px,transparent 14px 21px);opacity:.68}
+.tower:after{content:"";position:absolute;top:-9px;left:48%;width:3px;height:9px;background:#67e8f9;box-shadow:0 0 12px #67e8f9}
+.t1{height:37%;animation-delay:.15s}.t2{height:66%;animation-delay:.35s}.t3{height:49%;animation-delay:.25s}.t4{height:88%;max-width:205px;flex:1.35;animation-delay:.2s;border-color:#e879f9aa;box-shadow:0 0 34px #e879f933}.t5{height:58%;animation-delay:.42s}.t6{height:76%;animation-delay:.3s}.t7{height:43%;animation-delay:.5s}.t8{height:63%;animation-delay:.38s}
+.tower-sign{position:absolute;top:17px;left:50%;transform:translateX(-50%);font-weight:1000;letter-spacing:clamp(1px,.2vw,3px);font-size:clamp(8px,1vw,13px);color:#f0abfc;text-shadow:0 0 13px #e879f9;white-space:nowrap}
+.road{position:absolute;bottom:0;left:-8%;right:-8%;height:18%;background:linear-gradient(180deg,#0b1830,#02050d);border-top:1px solid #38bdf866;perspective:260px;overflow:hidden}
+.road:before{content:"";position:absolute;left:-30%;right:-30%;top:20%;height:3px;background:repeating-linear-gradient(90deg,#67e8f9 0 38px,transparent 38px 86px);box-shadow:0 0 15px #38bdf8;animation:road 1.15s linear infinite}
+.road:after{content:"";position:absolute;left:46%;top:0;width:8%;height:100%;background:linear-gradient(180deg,rgba(56,189,248,.0),rgba(56,189,248,.2),transparent);filter:blur(10px)}
+.car{position:absolute;bottom:19%;left:-18%;width:clamp(86px,10vw,150px);height:19px;border-radius:50% 50% 20% 20%;background:linear-gradient(90deg,#e879f9,#38bdf8);filter:drop-shadow(0 0 13px #38bdf8);animation:flyby 6.2s 1.3s ease-in-out infinite}
+.car:before{content:"";position:absolute;left:20%;right:18%;top:-10px;height:11px;border-radius:70% 70% 0 0;background:linear-gradient(90deg,#203a67,#a5f3fc);clip-path:polygon(20% 0,80% 0,100% 100%,0 100%)}
+.car:after{content:"";position:absolute;left:13px;right:10px;bottom:-8px;height:4px;background:#67e8f9;filter:blur(4px)}
+.scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(255,255,255,.022) 4px 5px);mix-blend-mode:screen;z-index:8}
+.vignette{position:absolute;inset:0;box-shadow:inset 0 0 150px 35px #020611;z-index:7;pointer-events:none}
+.hud{position:absolute;z-index:10;top:clamp(18px,4vh,42px);left:clamp(18px,4vw,54px);font:700 11px/1.5 monospace;letter-spacing:.2em;color:#a5f3fc;text-shadow:0 0 12px #38bdf8}
+.hud b{display:block;color:#f8fafc;font-size:13px;letter-spacing:.28em}
+.skip{position:absolute;z-index:20;top:clamp(16px,3vh,34px);right:clamp(16px,3vw,40px);border:1px solid rgba(165,243,252,.5);border-radius:999px;background:rgba(4,12,28,.56);backdrop-filter:blur(12px);color:#dffaff;padding:11px 18px;font-size:11px;font-weight:900;letter-spacing:.16em;cursor:pointer;transition:.2s}
+.skip:hover,.enter:hover{background:#0e7490;color:white;box-shadow:0 0 24px #38bdf866;transform:translateY(-2px)}
+.copy{position:absolute;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;text-align:center;padding:22px;pointer-events:none}
+.brand{transform:translateY(20px) scale(1.12);opacity:0;animation:brandIn 2.1s 1.15s forwards;text-shadow:0 0 12px #38bdf8,0 0 42px #0ea5e9}
+.eyebrow{font:800 clamp(9px,1.2vw,13px) monospace;letter-spacing:.42em;color:#a5f3fc;margin-bottom:18px;opacity:0;animation:fadeUp 1s .85s forwards}
+.logo{font-weight:1000;font-size:clamp(37px,8.2vw,104px);letter-spacing:.09em;line-height:1;color:#e0f2fe;white-space:nowrap}
+.logo span{color:#f0abfc;text-shadow:0 0 16px #e879f9,0 0 50px #d946ef}
+.tag{margin-top:22px;font-size:clamp(10px,1.6vw,17px);letter-spacing:clamp(.12em,.4vw,.32em);color:#b6f5ff;text-transform:uppercase;opacity:0;animation:fadeUp 1.2s 3.7s forwards}
+.motto{margin-top:12px;font:700 clamp(9px,1.1vw,12px) monospace;letter-spacing:.28em;color:#fde68a;opacity:0;animation:fadeUp 1.1s 5.15s forwards}
+.enter-wrap{position:absolute;z-index:20;left:0;right:0;bottom:clamp(34px,8vh,78px);display:flex;justify-content:center;opacity:0;animation:fadeUp .9s 6.55s forwards}
+.enter{border:1px solid rgba(103,232,249,.9);border-radius:999px;padding:15px 30px;background:linear-gradient(100deg,rgba(8,47,73,.88),rgba(88,28,135,.85));color:#fff;font-weight:1000;font-size:clamp(11px,1.3vw,14px);letter-spacing:.2em;cursor:pointer;box-shadow:0 0 30px rgba(56,189,248,.28);transition:.2s}
+.footer{position:absolute;z-index:10;left:0;right:0;bottom:17px;text-align:center;color:rgba(186,230,253,.54);font:9px monospace;letter-spacing:.2em}
+@keyframes rise{to{transform:translateY(0)}}@keyframes brandIn{0%{opacity:0;transform:translateY(20px) scale(1.12);filter:blur(9px)}70%{opacity:1;transform:translateY(0) scale(.98);filter:blur(0)}100%{opacity:1;transform:translateY(0) scale(1)}}@keyframes fadeUp{to{opacity:1;transform:translateY(0)}}@keyframes flyby{0%{left:-18%;transform:translateY(0)}45%{transform:translateY(-25px)}100%{left:112%;transform:translateY(2px)}}@keyframes road{to{background-position:86px 0}}@keyframes stars{to{background-position:93px 83px,179px 145px,76px 78px}}@keyframes moon{50%{box-shadow:0 0 60px #38bdf8cc,0 0 155px #8b5cf588}}@keyframes aurora{to{transform:translate3d(2%,-2%,0) scale(1.08);opacity:.75}}
+@media(max-width:640px){.moon{right:8%;top:13%}.city{height:43%;bottom:17%;padding:0 2%;gap:3px}.tower{min-width:20px}.t4{max-width:105px}.brand{margin-top:-6vh}.logo{letter-spacing:.04em}.tag{max-width:85%;margin-left:auto;margin-right:auto;line-height:1.7}.hud{font-size:9px}.skip{padding:9px 13px;font-size:9px}.enter{padding:13px 20px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style></head><body>
-<div class="scene"><div class="stars"></div><div class="moon"></div><div class="horizon"></div>
-<div class="city"><div class="b b1"></div><div class="b b2"></div><div class="b b3"></div><div class="b b4"><div class="tower-sign">FIN-EX</div></div><div class="b b5"></div><div class="b b6"></div><div class="b b7"></div><div class="b b8"></div></div>
-<div class="road"></div><div class="car"></div><div class="copy"><div class="logo">FIN-CITY <span>2077</span></div><div class="tag">The future of finance is in your hands</div><div class="line">Market · Strategy · Survive</div></div>
-<div class="end"><strong>WELCOME TO FIN-CITY</strong><small>YOUR CITY · YOUR CAPITAL · YOUR RULES</small></div><div class="scan"></div><div class="vignette"></div></div>
-</body></html>"""
-    components.html(intro_html, height=390, scrolling=False)
+<div class="screen" id="introScreen">
+ <div class="aurora"></div><div class="stars"></div><div class="moon"></div><div class="haze"></div>
+ <div class="city"><div class="tower t1"></div><div class="tower t2"></div><div class="tower t3"></div><div class="tower t4"><div class="tower-sign">FIN-EX / CENTRAL</div></div><div class="tower t5"></div><div class="tower t6"></div><div class="tower t7"></div><div class="tower t8"></div></div>
+ <div class="road"></div><div class="car"></div>
+ <div class="hud">YEAR 2077 <b>FINANCIAL DISTRICT</b>GLOBAL MARKET NETWORK // ONLINE</div>
+ <button class="skip" id="skipIntro" type="button">BỎ QUA INTRO ⟶</button>
+ <div class="copy"><div class="brand"><div class="eyebrow">A NEW FINANCIAL WORLD IS RISING</div><div class="logo">FIN-CITY <span>2077</span></div><div class="tag">THE FUTURE OF FINANCE IS IN YOUR HANDS</div><div class="motto">MARKET · STRATEGY · SURVIVE</div></div></div>
+ <div class="enter-wrap"><button class="enter" id="enterCity" type="button">BẮT ĐẦU HÀNH TRÌNH&nbsp; ↗</button></div>
+ <div class="footer">YOUR CITY · YOUR CAPITAL · YOUR RULES</div><div class="scan"></div><div class="vignette"></div>
+</div>
+<script>
+(function(){
+ const root=document.getElementById('introScreen'); let leaving=false;
+ // Đưa iframe của Streamlit lên phủ kín viewport của trình duyệt.
+ try{
+   const frame=window.frameElement; const doc=window.parent.document;
+   const host=frame ? frame.closest('[data-testid="stElementContainer"]') : null;
+   [host,frame].filter(Boolean).forEach(el=>{
+     el.style.setProperty('position','fixed','important');el.style.setProperty('inset','0','important');
+     el.style.setProperty('width','100vw','important');el.style.setProperty('height','100vh','important');
+     el.style.setProperty('max-width','none','important');el.style.setProperty('margin','0','important');
+     el.style.setProperty('padding','0','important');el.style.setProperty('border','0','important');
+     el.style.setProperty('border-radius','0','important');el.style.setProperty('z-index','2147483647','important');
+     el.style.setProperty('background','#020611','important');el.style.setProperty('overflow','hidden','important');
+   });
+   if(frame){frame.setAttribute('title','FIN-CITY 2077 cinematic intro');frame.setAttribute('allowfullscreen','true');}
+   doc.documentElement.style.overflow='hidden';doc.body.style.overflow='hidden';
+ }catch(e){}
+ function leave(){
+   if(leaving)return;leaving=true;root.classList.add('exit');
+   setTimeout(()=>{
+     try{
+       const frame=window.frameElement;const doc=window.parent.document;
+       const host=frame?frame.closest('[data-testid="stElementContainer"]'):null;
+       if(host)host.remove();else if(frame)frame.remove();
+       doc.documentElement.style.overflow='';doc.body.style.overflow='';
+     }catch(e){
+       root.style.opacity='0';root.style.pointerEvents='none';
+       try{window.frameElement.style.pointerEvents='none';}catch(_e){}
+     }
+   },880);
+ }
+ document.getElementById('skipIntro').addEventListener('click',leave);
+ document.getElementById('enterCity').addEventListener('click',leave);
+ window.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Enter'||e.key===' '){e.preventDefault();leave();}});
+ // Tự chuyển sang màn hình nhập tên sau khi phần giới thiệu kết thúc.
+ window.setTimeout(leave,11500);
+})();
+</script></body></html>"""
+    components.html(intro_html, height=1, scrolling=False)
 
 
 # --- HÀM ĐỒNG BỘ SESSION STATE AN TOÀN ---
 def ensure_session_defaults():
     defaults = {
-        "stage": "enter_name",
+        "stage": "cinematic_intro",
         "player_name": "Cư dân FIN-CITY",
         "vip_badge_title": None,
         "intro_idx": 0,
@@ -4534,6 +4590,14 @@ def ensure_session_defaults():
             st.session_state[ak] = asset["default_pct"]
 
 ensure_session_defaults()
+
+# Hỗ trợ session cũ từ phiên bản trước và hiển thị intro toàn màn hình trước màn nhập tên.
+if st.session_state.get("stage") == "intro":
+    st.session_state.stage = "select_difficulty"
+if st.session_state.get("stage") == "cinematic_intro":
+    st.session_state.stage = "enter_name"
+    st.session_state.intro_clip_seen = True
+    render_fin_city_intro_clip()
 
 try:
     qp = st.query_params
@@ -4661,7 +4725,7 @@ def start_new_game(diff_key, custom_seed="", replay_key=None, is_daily=False):
     st.session_state.stage = "playing"
 
 # Kích hoạt mã thách đấu sau khi hàm khởi tạo trận đã sẵn sàng.
-if st.session_state.get("pending_deep_link"):
+if st.session_state.get("pending_deep_link") and st.session_state.stage not in ("cinematic_intro", "enter_name"):
     _link = st.session_state.pop("pending_deep_link")
     start_new_game(_link["mode"], _link["seed"])
 
@@ -5572,29 +5636,19 @@ if st.session_state.active_drawer == "leaderboard":
         st.dataframe(pd.DataFrame(rows_display), use_container_width=True, hide_index=True)
 
 # ==============================================================================
-# GIAI ĐOẠN 0: NHẬP TÊN NGƯỜI CHƠI & MẬT MÃ TÁC GIẢ
+# GIAI ĐOẠN 0: MÀN HÌNH NHẬP TÊN SAU CINEMATIC INTRO
 # ==============================================================================
 if st.session_state.stage == "enter_name":
-    show_first_intro_clip = not bool(st.session_state.get("intro_clip_seen", False))
-    if show_first_intro_clip:
-        st.markdown("<div style='text-align:center;color:#67E8F9;font-weight:900;letter-spacing:.18em;margin:4px 0 8px;'>A NEW FINANCIAL WORLD IS RISING</div>", unsafe_allow_html=True)
-        render_fin_city_intro_clip()
-        st.session_state.intro_clip_seen = True
-        skip_col, replay_col = st.columns([1, 1])
-        with skip_col:
-            if st.button("⏭️ Bỏ qua intro", key="skip_fin_city_intro", use_container_width=True):
-                st.rerun()
-        with replay_col:
-            if st.button("🔁 Phát lại intro", key="replay_fin_city_intro_first", use_container_width=True):
-                render_fin_city_intro_clip()
-    else:
-        if st.button("🎬 XEM LẠI CLIP GIỚI THIỆU FIN-CITY 2077", key="replay_fin_city_intro", use_container_width=True):
-            render_fin_city_intro_clip()
+    replay_col, _ = st.columns([1, 3])
+    with replay_col:
+        if st.button("🎬 XEM LẠI INTRO TOÀN MÀN HÌNH", key="replay_fin_city_intro_fullscreen", use_container_width=True):
+            st.session_state.stage = "cinematic_intro"
+            st.rerun()
 
     render_interactive_meo_fin(
         "npc_hi",
         "Cư dân mới",
-        "Xin chào lữ khách! Chào mừng đến với đô thị tài chính <span class='hl-blue'>FIN-CITY 2077</span>. Trước khi mình phổ biến luật chơi, hãy cho mình biết <span class='hl-orange'>tên (hoặc biệt danh)</span> của bạn nhé!",
+        "Xin chào lữ khách! Chào mừng đến với đô thị tài chính <span class='hl-blue'>FIN-CITY 2077</span>. Hãy đăng ký <span class='hl-orange'>tên cư dân</span> để bước vào sảnh và chọn chế độ chơi của bạn nhé!",
         equipped_items=st.session_state.equipped_accessories,
         sound_enabled=st.session_state.sound_enabled,
         dialogue_id="name_prompt"
@@ -5630,10 +5684,14 @@ if st.session_state.stage == "enter_name":
                 ok, msg = restore_passport_code(passport_input)
                 (st.success if ok else st.error)(msg)
                 if ok:
-                    st.session_state.stage = "intro"
+                    pending_link = st.session_state.pop("pending_deep_link", None)
+                    if pending_link:
+                        start_new_game(pending_link["mode"], pending_link["seed"])
+                    else:
+                        st.session_state.stage = "select_difficulty"
                     st.rerun()
 
-            if st.button("🚀 XÁC NHẬN TÊN & XEM LUẬT CHƠI", type="primary", use_container_width=True):
+            if st.button("🚀 XÁC NHẬN TÊN & VÀO SẢNH CHỌN CHẾ ĐỘ", type="primary", use_container_width=True):
                 clean_name = name_val.strip()[:40]
                 clean_secret = secret_val.strip().upper()
                 name_as_code = clean_name.upper()
@@ -5671,11 +5729,15 @@ if st.session_state.stage == "enter_name":
                         apply_creator_secret(matched_code)
                     save_player_profile()
                     st.session_state.intro_idx = 0
-                    st.session_state.stage = "intro"
+                    pending_link = st.session_state.pop("pending_deep_link", None)
+                    if pending_link:
+                        start_new_game(pending_link["mode"], pending_link["seed"])
+                    else:
+                        st.session_state.stage = "select_difficulty"
                     st.rerun()
 
 # ==============================================================================
-# GIAI ĐOẠN 1: GIỚI THIỆU LUẬT CHƠI CÁ NHÂN HÓA THEO TÊN NGƯỜI CHƠI
+# GIAI ĐOẠN TƯƠNG THÍCH CŨ: HƯỚNG DẪN NPC (SESSION CŨ)
 # ==============================================================================
 elif st.session_state.stage == "intro":
     p_name = st.session_state.player_name
