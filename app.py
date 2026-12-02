@@ -5,6 +5,14 @@ import plotly.graph_objects as go
 import random
 import base64
 import json
+import os
+import sqlite3
+import hashlib
+import hmac
+import zlib
+from datetime import datetime
+from zoneinfo import ZoneInfo
+from urllib.parse import urlencode
 from pathlib import Path
 
 # ==============================================================================
@@ -582,7 +590,7 @@ def normalize_seed_code(raw_code):
     cleaned = "".join(ch for ch in (raw_code or "").upper().strip() if ch.isalnum() or ch == "-")
     if not cleaned:
         return f"FIN-{random.randint(1000, 9999)}"
-    if not cleaned.startswith("FIN-"):
+    if not cleaned.startswith(("FIN-", "DAILY-", "HIST-")):
         cleaned = f"FIN-{cleaned}"
     return cleaned[:14]
 
@@ -1119,20 +1127,341 @@ def unlock_achievement(ach_id):
     st.session_state.achievement_notifications.append(
         f"{ach['icon']} Mở khóa thành tựu <b>{ach['name']}</b> (+{ach['reward']} 🪙 FC)!"
     )
+    save_player_profile()
     return True
+
+# --- LƯU TRỮ DÀI HẠN: SQLITE (CÓ THỂ THAY BẰNG SUPABASE KHI DEPLOY CLOUD) ---
+def _db_path():
+    configured = os.getenv("FIN_CITY_DB_PATH", "").strip()
+    candidates = [Path(configured)] if configured else []
+    candidates += [Path(__file__).parent / "fin_city_data.sqlite3", Path.home() / ".fin_city_2077" / "fin_city_data.sqlite3"]
+    for candidate in candidates:
+        try:
+            candidate.parent.mkdir(parents=True, exist_ok=True)
+            probe = sqlite3.connect(str(candidate))
+            probe.execute("SELECT 1")
+            probe.close()
+            return candidate
+        except Exception:
+            continue
+    return None
+
+
+def _db_connect():
+    path = _db_path()
+    if path is None:
+        return None
+    try:
+        conn = sqlite3.connect(str(path), timeout=10)
+        conn.row_factory = sqlite3.Row
+        return conn
+    except Exception:
+        return None
+
+
+def init_persistence_db():
+    conn = _db_connect()
+    if conn is None:
+        return False
+    try:
+        conn.executescript("""
+        CREATE TABLE IF NOT EXISTS player_profiles (
+            player_name TEXT PRIMARY KEY,
+            fin_coins INTEGER NOT NULL DEFAULT 25,
+            owned_accessories TEXT NOT NULL DEFAULT '[]',
+            equipped_accessories TEXT NOT NULL DEFAULT '[]',
+            unlocked_achievements TEXT NOT NULL DEFAULT '[]',
+            city_upgrades TEXT NOT NULL DEFAULT '{"quant":0,"bank":0,"exchange":0}',
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE TABLE IF NOT EXISTS match_results (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            player_name TEXT NOT NULL,
+            archetype TEXT,
+            diff_name TEXT,
+            diff_key TEXT,
+            profit REAL,
+            roi REAL,
+            seed_code TEXT,
+            day_key TEXT,
+            is_daily INTEGER NOT NULL DEFAULT 0,
+            history_json TEXT NOT NULL DEFAULT '[]',
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(player_name, seed_code, diff_key, day_key)
+        );
+        CREATE INDEX IF NOT EXISTS idx_match_seed ON match_results(seed_code, roi DESC);
+        CREATE INDEX IF NOT EXISTS idx_match_daily ON match_results(day_key, is_daily, roi DESC);
+        """)
+        conn.commit()
+        return True
+    except Exception:
+        return False
+    finally:
+        conn.close()
+
+
+init_persistence_db()
+
+
+def load_player_profile(player_name):
+    conn = _db_connect()
+    if conn is None or not player_name:
+        return None
+    try:
+        row = conn.execute("SELECT * FROM player_profiles WHERE player_name = ?", (player_name,)).fetchone()
+        if not row:
+            return None
+        return {
+            "fin_coins": int(row["fin_coins"]),
+            "owned_accessories": json.loads(row["owned_accessories"] or "[]"),
+            "equipped_accessories": json.loads(row["equipped_accessories"] or "[]"),
+            "unlocked_achievements": json.loads(row["unlocked_achievements"] or "[]"),
+            "city_upgrades": json.loads(row["city_upgrades"] or '{"quant":0,"bank":0,"exchange":0}'),
+        }
+    except Exception:
+        return None
+    finally:
+        conn.close()
+
+
+def save_player_profile():
+    player_name = st.session_state.get("player_name", "")
+    if not player_name or player_name == "Cư dân FIN-CITY":
+        return False
+    conn = _db_connect()
+    if conn is None:
+        return False
+    try:
+        conn.execute("""
+            INSERT INTO player_profiles (player_name, fin_coins, owned_accessories, equipped_accessories, unlocked_achievements, city_upgrades, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+            ON CONFLICT(player_name) DO UPDATE SET
+                fin_coins=excluded.fin_coins,
+                owned_accessories=excluded.owned_accessories,
+                equipped_accessories=excluded.equipped_accessories,
+                unlocked_achievements=excluded.unlocked_achievements,
+                city_upgrades=excluded.city_upgrades,
+                updated_at=CURRENT_TIMESTAMP
+        """, (
+            player_name,
+            int(st.session_state.get("fin_coins", 0)),
+            json.dumps(st.session_state.get("owned_accessories", []), ensure_ascii=False),
+            json.dumps(st.session_state.get("equipped_accessories", []), ensure_ascii=False),
+            json.dumps(st.session_state.get("unlocked_achievements", []), ensure_ascii=False),
+            json.dumps(st.session_state.get("city_upgrades", {"quant": 0, "bank": 0, "exchange": 0}), ensure_ascii=False),
+        ))
+        conn.commit()
+        return True
+    except Exception:
+        return False
+    finally:
+        conn.close()
+
+
+def save_match_result(archetype, diff_name, profit, roi_pct):
+    conn = _db_connect()
+    if conn is None:
+        return False
+    day_key = st.session_state.get("daily_date") if st.session_state.get("is_daily_challenge") else datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).strftime("%Y-%m-%d")
+    try:
+        conn.execute("""
+            INSERT INTO match_results (player_name, archetype, diff_name, diff_key, profit, roi, seed_code, day_key, is_daily, history_json)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(player_name, seed_code, diff_key, day_key) DO UPDATE SET
+                archetype=excluded.archetype,
+                diff_name=excluded.diff_name,
+                profit=CASE WHEN excluded.roi >= match_results.roi THEN excluded.profit ELSE match_results.profit END,
+                roi=MAX(match_results.roi, excluded.roi),
+                history_json=CASE WHEN excluded.roi >= match_results.roi THEN excluded.history_json ELSE match_results.history_json END,
+                is_daily=MAX(match_results.is_daily, excluded.is_daily)
+        """, (
+            st.session_state.player_name, archetype, diff_name, st.session_state.diff_key,
+            float(profit), float(roi_pct), st.session_state.seed_code, day_key,
+            1 if st.session_state.get("is_daily_challenge") else 0,
+            json.dumps(st.session_state.get("history", []), ensure_ascii=False),
+        ))
+        conn.commit()
+        return True
+    except Exception:
+        return False
+    finally:
+        conn.close()
+
+
+def get_saved_leaderboard(limit=12):
+    conn = _db_connect()
+    if conn is None:
+        return []
+    try:
+        rows = conn.execute("""
+            SELECT m.player_name AS name, m.archetype, m.diff_name AS diff, m.profit, m.roi
+            FROM match_results AS m
+            WHERE m.is_daily = 0
+              AND m.roi = (
+                  SELECT MAX(best.roi) FROM match_results AS best
+                  WHERE best.is_daily = 0
+                    AND best.player_name = m.player_name
+                    AND best.diff_key = m.diff_key
+              )
+            GROUP BY m.player_name, m.diff_key
+            ORDER BY m.roi DESC, m.profit DESC LIMIT ?
+        """, (int(limit),)).fetchall()
+        return [dict(row) for row in rows]
+    except Exception:
+        return []
+    finally:
+        conn.close()
+
+
+def get_daily_leaderboard(day_key=None, limit=10):
+    day_key = day_key or datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).strftime("%Y-%m-%d")
+    conn = _db_connect()
+    if conn is None:
+        return []
+    try:
+        rows = conn.execute("""
+            SELECT player_name AS name, archetype, diff_name AS diff, profit, roi
+            FROM match_results
+            WHERE is_daily = 1 AND day_key = ?
+            ORDER BY roi DESC, profit DESC LIMIT ?
+        """, (day_key, int(limit))).fetchall()
+        return [dict(row) for row in rows]
+    except Exception:
+        return []
+    finally:
+        conn.close()
+
+
+def get_ghost_history(seed_code, player_name):
+    conn = _db_connect()
+    if conn is None:
+        return None
+    try:
+        row = conn.execute("""
+            SELECT player_name, history_json, roi
+            FROM match_results
+            WHERE seed_code = ? AND LOWER(player_name) != LOWER(?)
+            ORDER BY roi DESC LIMIT 1
+        """, (seed_code, player_name)).fetchone()
+        if not row:
+            return None
+        return {"name": row["player_name"], "history": json.loads(row["history_json"] or "[]"), "roi": row["roi"]}
+    except Exception:
+        return None
+    finally:
+        conn.close()
+
+
+def build_passport_code():
+    payload = {
+        "v": 1,
+        "name": st.session_state.get("player_name", ""),
+        "fin_coins": st.session_state.get("fin_coins", 0),
+        "owned_accessories": st.session_state.get("owned_accessories", []),
+        "equipped_accessories": st.session_state.get("equipped_accessories", []),
+        "unlocked_achievements": st.session_state.get("unlocked_achievements", []),
+        "city_upgrades": st.session_state.get("city_upgrades", {"quant": 0, "bank": 0, "exchange": 0}),
+    }
+    raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    return "FINPASS-" + base64.urlsafe_b64encode(zlib.compress(raw)).decode("ascii").rstrip("=")
+
+
+def restore_passport_code(code):
+    try:
+        token = (code or "").strip()
+        if not token.startswith("FINPASS-"):
+            return False, "Mã hộ chiếu không đúng định dạng FINPASS."
+        encoded = token[len("FINPASS-"):]
+        encoded += "=" * (-len(encoded) % 4)
+        payload = json.loads(zlib.decompress(base64.urlsafe_b64decode(encoded.encode("ascii"))).decode("utf-8"))
+        if payload.get("v") != 1 or not payload.get("name"):
+            return False, "Mã hộ chiếu không hợp lệ hoặc thiếu tên cư dân."
+        st.session_state.player_name = str(payload["name"])[:40]
+        st.session_state.fin_coins = max(0, int(payload.get("fin_coins", 0)))
+        st.session_state.owned_accessories = list(payload.get("owned_accessories", []))
+        st.session_state.equipped_accessories = list(payload.get("equipped_accessories", []))
+        st.session_state.unlocked_achievements = list(payload.get("unlocked_achievements", []))
+        st.session_state.city_upgrades = payload.get("city_upgrades", {"quant": 0, "bank": 0, "exchange": 0})
+        save_player_profile()
+        return True, f"Đã khôi phục hồ sơ cư dân {st.session_state.player_name}."
+    except Exception:
+        return False, "Không thể đọc mã hộ chiếu. Hãy kiểm tra xem mã có bị thiếu ký tự không."
+
+
+def apply_black_market_purchase(item, currency, target_key=None):
+    costs = {"shield": (3_000_000, 12), "intel": (2_000_000, 8), "bollinger": (4_000_000, 15)}
+    vnd_cost, coin_cost = costs[item]
+    if currency == "profit":
+        available = max(0, st.session_state.current_capital - st.session_state.initial_capital)
+        if available < vnd_cost:
+            return False, "Bạn chưa có đủ tiền lãi để mua đặc quyền này."
+        st.session_state.current_capital -= vnd_cost
+        if st.session_state.history:
+            st.session_state.history[-1]["Tổng vốn (triệu)"] = round(st.session_state.current_capital / 1_000_000, 2)
+    else:
+        discount = max(0.70, 1.0 - 0.10 * int(st.session_state.get("city_upgrades", {}).get("exchange", 0)))
+        actual_cost = int(round(coin_cost * discount))
+        if st.session_state.fin_coins < actual_cost:
+            return False, f"Bạn cần {actual_cost} FinCoin để mua đặc quyền này."
+        st.session_state.fin_coins -= actual_cost
+    if item == "shield":
+        st.session_state.black_market_shield_key = target_key
+    elif item == "intel":
+        st.session_state.macro_intel_next = True
+    elif item == "bollinger":
+        st.session_state.round_bollinger_unlocked = True
+    save_player_profile()
+    return True, "Giao dịch thành công! Đặc quyền đã được kích hoạt."
+
+
+def upgrade_city_tower(tower_key):
+    costs = {"quant": [20, 45, 80], "bank": [25, 50, 85], "exchange": [20, 40, 70]}
+    level = int(st.session_state.city_upgrades.get(tower_key, 0))
+    if level >= 3:
+        return False, "Công trình đã đạt cấp tối đa."
+    cost = costs[tower_key][level]
+    if st.session_state.fin_coins < cost:
+        return False, f"Bạn cần {cost} FinCoin để nâng cấp."
+    st.session_state.fin_coins -= cost
+    st.session_state.city_upgrades[tower_key] = level + 1
+    save_player_profile()
+    return True, f"Đã nâng cấp công trình lên cấp {level + 1}!"
+
+
+def _daily_seed():
+    day = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).strftime("%d%m%Y")
+    return f"DAILY-{day}"
+
+
+def _app_challenge_link(seed_code, mode):
+    # Dùng JS ở browser để lấy origin/path thực tế, không cần hard-code tên app Streamlit.
+    return "?" + urlencode({"seed": seed_code, "mode": mode})
 
 # --- BẢNG XẾP HẠNG CÁ MẬP DÙNG CHUNG QUA CACHE ---
 @st.cache_resource
 def get_global_leaderboard():
-    return [
+    board = [
         {"name": "Warren Mèofett", "archetype": "🛡️ Hệ Pháo Đài Phòng Thủ", "diff": "🟡 Trung bình", "profit": 58_500_000, "roi": 58.5},
         {"name": "Sói Già Phố Fin", "archetype": "🦈 Hệ Chiến Thần All-In", "diff": "🔴 Khó", "profit": 94_000_000, "roi": 94.0},
         {"name": "Nữ Hoàng Trái Phiếu", "archetype": "⚖️ Hệ Kiến Trúc Sư Cân Bằng", "diff": "🟢 Dễ", "profit": 34_200_000, "roi": 34.2},
         {"name": "Elon Meowsk", "archetype": "🚀 Hệ Thợ Săn Kỳ Lân", "diff": "🎓 Sinh Viên", "profit": 13_200_000, "roi": 88.0},
         {"name": "Cá Mập Quận 1", "archetype": "🏄 Hệ Thánh Lướt Sóng", "diff": "💳 Trả Nợ", "profit": 45_600_000, "roi": 76.0},
     ]
+    for saved in get_saved_leaderboard(12):
+        saved["diff"] = str(saved.get("diff", "")).split("•")[0].strip()
+        existing = next((x for x in board if x["name"].lower() == saved["name"].lower() and x["diff"] == saved["diff"]), None)
+        if existing:
+            if float(saved.get("roi") or 0) > float(existing.get("roi") or 0):
+                existing.update(saved)
+        else:
+            board.append(saved)
+    board.sort(key=lambda x: x.get("roi", 0), reverse=True)
+    return board[:12]
 
 def record_to_leaderboard(player_name, archetype_title, diff_name, profit, roi_pct):
+    if st.session_state.get("is_daily_challenge"):
+        save_match_result(archetype_title, diff_name, profit, roi_pct)
+        return
     board = get_global_leaderboard()
     short_diff = diff_name.split("•")[0].strip()
     existing = next((x for x in board if x["name"].lower() == player_name.lower() and x["diff"] == short_diff), None)
@@ -1151,6 +1480,7 @@ def record_to_leaderboard(player_name, archetype_title, diff_name, profit, roi_p
         })
     board.sort(key=lambda x: x["roi"], reverse=True)
     del board[12:]
+    save_match_result(archetype_title, diff_name, profit, roi_pct)
 
 # --- HÀM PHÂN TÍCH "HỆ ĐẦU TƯ" DỰA TRÊN LỊCH SỬ PHÂN BỔ ---
 def analyze_investment_archetype(alloc_history):
@@ -2680,6 +3010,51 @@ MARKET_SCENARIOS = [
     }
 ]
 
+# Chu kỳ vĩ mô nối tiếp: mỗi vòng là một mắt xích, không bốc tin độc lập.
+MACRO_CYCLE = [
+    {
+        "phase": "1/5 • BƠM TIỀN",
+        "headline": "📰 Ngân hàng Trung ương hạ lãi suất, thanh khoản được bơm vào hệ thống.",
+        "hint": "Dòng tiền rẻ thường hỗ trợ VN30, công nghệ và tài sản rủi ro; trái phiếu mới có thể kém hấp dẫn hơn.",
+        "forecast": "Lạm phát có độ trễ và có thể nóng lên ở vòng kế tiếp.",
+        "prob_shift": {"bonds": -0.02, "gold": 0.02, "stocks": 0.10, "tech": 0.12, "crypto": 0.10},
+    },
+    {
+        "phase": "2/5 • LẠM PHÁT NÓNG",
+        "headline": "📰 Lạm phát tăng nhanh do tín dụng và nhu cầu tiêu dùng mở rộng.",
+        "hint": "Vàng thường được chú ý như tài sản trú ẩn; biên lợi nhuận của nhóm tăng trưởng có thể chịu sức ép.",
+        "forecast": "Ngân hàng Trung ương có khả năng chuyển sang thắt chặt tiền tệ.",
+        "prob_shift": {"bonds": -0.03, "gold": 0.13, "stocks": -0.05, "tech": -0.10, "crypto": -0.12},
+    },
+    {
+        "phase": "3/5 • THẮT CHẶT TIỀN TỆ",
+        "headline": "📰 Ngân hàng Trung ương tăng lãi suất và hút bớt thanh khoản để kiềm chế CPI.",
+        "hint": "Chi phí vốn tăng gây áp lực lên cổ phiếu định giá cao, startup và crypto; trái phiếu có thể dần hấp dẫn hơn.",
+        "forecast": "Tăng trưởng kinh tế có nguy cơ suy yếu, thất nghiệp và nợ xấu có thể tăng.",
+        "prob_shift": {"bonds": 0.07, "gold": -0.02, "stocks": -0.12, "tech": -0.16, "crypto": -0.18},
+    },
+    {
+        "phase": "4/5 • SUY THOÁI",
+        "headline": "📰 Đơn hàng suy giảm, lợi nhuận doanh nghiệp yếu đi và thị trường bước vào suy thoái.",
+        "hint": "Ưu tiên thanh khoản và tài sản phòng thủ; nhóm rủi ro có thể biến động giảm mạnh.",
+        "forecast": "Khi lạm phát hạ nhiệt, chính sách hỗ trợ và phục hồi có thể xuất hiện.",
+        "prob_shift": {"bonds": 0.12, "gold": 0.08, "stocks": -0.15, "tech": -0.18, "crypto": -0.20},
+    },
+    {
+        "phase": "5/5 • PHỤC HỒI",
+        "headline": "📰 Lạm phát dịu lại, niềm tin kinh doanh và nhu cầu đầu tư dần phục hồi.",
+        "hint": "VN30, công nghệ và tài sản tăng trưởng có thể hồi phục; vẫn cần chọn lọc định giá và dòng tiền.",
+        "forecast": "Chu kỳ có thể quay lại giai đoạn nới lỏng/bơm tiền khi điều kiện cho phép.",
+        "prob_shift": {"bonds": -0.01, "gold": -0.02, "stocks": 0.12, "tech": 0.14, "crypto": 0.12},
+    },
+]
+
+HISTORICAL_REPLAY_CONFIG = {
+    "2008": {"label": "Khủng hoảng tài chính 2008", "cycle_offset": 2, "reveal": "Khủng hoảng tài chính toàn cầu 2008: khủng hoảng tín dụng, suy giảm thanh khoản và suy thoái."},
+    "covid": {"label": "Cú sốc Covid-19 tháng 3/2020", "cycle_offset": 3, "reveal": "Cú sụt giảm thị trường tháng 3/2020 do cú sốc Covid-19, sau đó là giai đoạn hỗ trợ và phục hồi."},
+    "ai": {"label": "Siêu chu kỳ AI 2023–2024", "cycle_offset": 4, "reveal": "Làn sóng đầu tư AI 2023–2024: kỳ vọng tăng trưởng tập trung vào doanh nghiệp công nghệ và hạ tầng AI."},
+}
+
 FOMO_EVENTS = [
     {
         "title": "🚨 BIẾN ĐỘNG GIỮA PHIÊN: CÁ MẬP XẢ LỆNH QUÉT THANH KHOẢN!",
@@ -2706,7 +3081,7 @@ FOMO_EVENTS = [
 ]
 
 # --- BỘ SINH DỮ LIỆU VÒNG CHƠI + CHART + PHÂN TÍCH KỸ THUẬT & CƠ BẢN GIẢ LẬP ---
-def generate_asset_analytics(seed_code, round_num, scenario, outcomes):
+def generate_asset_analytics(seed_code, round_num, scenario, outcomes, signal_accuracy=0.78):
     """
     Sinh dữ liệu Chart 15 phiên + Phân tích kỹ thuật (TA) + Phân tích cơ bản (FA)
     cho cả 5 danh mục. Tín hiệu đồng thuận ~78% với kết quả thực tế của vòng.
@@ -2719,7 +3094,7 @@ def generate_asset_analytics(seed_code, round_num, scenario, outcomes):
         actual_bull = actual_ret > 0
 
         # ~78% tín hiệu phản ánh đúng xu hướng sắp tới, ~22% nhiễu/bẫy kỹ thuật
-        signal_bull = actual_bull if rng.random() < 0.78 else (not actual_bull)
+        signal_bull = actual_bull if rng.random() < signal_accuracy else (not actual_bull)
 
         # 1. Sinh chuỗi giá 15 phiên gần nhất (có xu hướng dẫn tới hiện tại)
         base_p = asset["base_price"] * (1.0 + (round_num - 1) * rng.uniform(-0.02, 0.04))
@@ -2738,6 +3113,10 @@ def generate_asset_analytics(seed_code, round_num, scenario, outcomes):
         s_prices = pd.Series(prices)
         ma7 = s_prices.rolling(4, min_periods=1).mean().tolist()
         ma20 = s_prices.rolling(9, min_periods=1).mean().tolist()
+        bb_mid = s_prices.rolling(10, min_periods=1).mean()
+        bb_std = s_prices.rolling(10, min_periods=1).std().fillna(0)
+        bb_upper = (bb_mid + 2 * bb_std).tolist()
+        bb_lower = (bb_mid - 2 * bb_std).tolist()
 
         cur_p = prices[-1]
         prev_p = prices[-2]
@@ -2840,6 +3219,9 @@ def generate_asset_analytics(seed_code, round_num, scenario, outcomes):
             "prices": prices,
             "ma7": ma7,
             "ma20": ma20,
+            "bb_upper": bb_upper,
+            "bb_lower": bb_lower,
+            "whale_signal": "Cá voi tích lũy" if signal_bull and (k == "crypto" or k == "stocks") else ("Dòng tiền lớn đang thận trọng" if k in ("crypto", "stocks") else "Không có tín hiệu cá voi nổi bật"),
             "cur_p": cur_p,
             "chg_1d": chg_1d,
             "support": support,
@@ -2857,9 +3239,14 @@ def generate_asset_analytics(seed_code, round_num, scenario, outcomes):
         }
     return analytics
 
-def generate_round_bundle(seed_code, round_num):
+def generate_round_bundle(seed_code, round_num, quant_level=0, cycle_offset=0):
     rng = random.Random(f"{seed_code}_ROUND_{round_num}")
-    scenario = rng.choice(MARKET_SCENARIOS)
+    macro_index = (int(round_num) - 1 + int(cycle_offset)) % len(MACRO_CYCLE)
+    scenario = dict(MACRO_CYCLE[macro_index])
+    scenario["cycle_index"] = macro_index
+    scenario["next_phase"] = MACRO_CYCLE[(macro_index + 1) % len(MACRO_CYCLE)]["phase"]
+    signal_accuracy = 0.90 if int(quant_level) >= 3 else 0.78
+    
     outcomes = {}
     for asset in ASSETS_CONFIG:
         k = asset["key"]
@@ -2896,7 +3283,7 @@ def generate_round_bundle(seed_code, round_num):
     }
 
     fomo_event = rng.choice(FOMO_EVENTS)
-    analytics = generate_asset_analytics(seed_code, round_num, scenario, outcomes)
+    analytics = generate_asset_analytics(seed_code, round_num, scenario, outcomes, signal_accuracy=signal_accuracy)
     return scenario, outcomes, rumor_bundle, fomo_event, analytics
 
 # --- RENDER TRUNG TÂM PHÂN TÍCH CHART + KỸ THUẬT + CƠ BẢN (5 DANH MỤC) ---
@@ -3000,6 +3387,22 @@ def render_market_analysis_terminal(analytics_dict, round_num):
                     annotation_font_size=11
                 )
 
+                # Bollinger Bands: mở khóa từ Tháp Quant cấp 1 hoặc chợ đen trận này.
+                if st.session_state.get("round_bollinger_unlocked") or int(st.session_state.get("city_upgrades", {}).get("quant", 0)) >= 1:
+                    fig.add_trace(go.Scatter(x=x_sessions, y=d["bb_upper"], mode="lines", name="Bollinger Upper", line=dict(color="#A78BFA", width=1, dash="dot")))
+                    fig.add_trace(go.Scatter(x=x_sessions, y=d["bb_lower"], mode="lines", name="Bollinger Lower", line=dict(color="#A78BFA", width=1, dash="dot"), fill="tonexty", fillcolor="rgba(167,139,250,0.07)"))
+
+                # Marker trực quan: Golden Cross, phân kỳ/RSI quá mua, dòng tiền cá voi.
+                cross_points = [i for i in range(1, len(d["prices"])) if d["ma7"][i-1] <= d["ma20"][i-1] and d["ma7"][i] > d["ma20"][i]]
+                if cross_points:
+                    ix = cross_points[-1]
+                    fig.add_trace(go.Scatter(x=[x_sessions[ix]], y=[d["prices"][ix]], mode="markers+text", text=["Golden Cross"], textposition="top center", name="Golden Cross", marker=dict(symbol="star", size=13, color="#34D399")))
+                if d["rsi"] > 75 or "Phân kỳ đỉnh" in d["ma_signal"]:
+                    ix = max(range(len(d["prices"])), key=lambda j: d["prices"][j])
+                    fig.add_trace(go.Scatter(x=[x_sessions[ix]], y=[d["prices"][ix]], mode="markers+text", text=["RSI quá mua / Phân kỳ"], textposition="bottom center", name="Cảnh báo phân kỳ đỉnh", marker=dict(symbol="triangle-down", size=12, color="#FB7185")))
+                if int(st.session_state.get("city_upgrades", {}).get("quant", 0)) >= 2 and "Cá voi tích lũy" in d.get("whale_signal", ""):
+                    fig.add_trace(go.Scatter(x=[x_sessions[-2]], y=[d["prices"][-2]], mode="markers+text", text=["Cá voi gom"], textposition="top center", name="Cá voi gom hàng", marker=dict(symbol="diamond", size=12, color="#FBBF24")))
+
                 y_min = min(min(d["prices"]), d["support"]) * 0.992
                 y_max = max(max(d["prices"]), d["resistance"]) * 1.008
                 fig.update_layout(
@@ -3043,6 +3446,8 @@ def render_market_analysis_terminal(analytics_dict, round_num):
                         f"<div class='ta-fa-row'><span class='ta-fa-k'>{fk}:</span><span class='ta-fa-v'>{fv}</span></div>"
                         for fk, fv in d["fa_rows"]
                     )
+                    if int(st.session_state.get("city_upgrades", {}).get("quant", 0)) >= 2:
+                        rows_html += f"<div class='ta-fa-row'><span class='ta-fa-k'>Dòng tiền cá voi:</span><span class='ta-fa-v'>{d.get('whale_signal', 'Chưa có dữ liệu')}</span></div>"
                     st.markdown(
                         f"""
                         <div class="ta-fa-card">
@@ -3098,7 +3503,17 @@ def ensure_session_defaults():
         "pending_allocations": None,
         "fomo_resolved_rounds": [],
         "alloc_history": [],
-        "history": [{"Vòng": 0, "Tổng vốn (triệu)": 100.0, "Mục tiêu (triệu)": 140.0}]
+        "history": [{"Vòng": 0, "Tổng vốn (triệu)": 100.0, "Mục tiêu (triệu)": 140.0}],
+        "city_upgrades": {"quant": 0, "bank": 0, "exchange": 0},
+        "round_audit": [],
+        "short_asset_key": None,
+        "short_pct": 0,
+        "black_market_shield_key": None,
+        "macro_intel_next": False,
+        "round_bollinger_unlocked": False,
+        "historical_replay_key": None,
+        "is_daily_challenge": False,
+        "daily_date": None,
     }
     for key, val in defaults.items():
         if key not in st.session_state:
@@ -3112,7 +3527,9 @@ def ensure_session_defaults():
     ):
         scen, out, rum, fomo, analytics = generate_round_bundle(
             st.session_state.seed_code,
-            st.session_state.current_round
+            st.session_state.current_round,
+            quant_level=st.session_state.get("city_upgrades", {}).get("quant", 0),
+            cycle_offset=st.session_state.get("cycle_offset", 0)
         )
         st.session_state.scenario = scen
         st.session_state.pre_rolled_outcomes = out
@@ -3126,6 +3543,16 @@ def ensure_session_defaults():
             st.session_state[ak] = asset["default_pct"]
 
 ensure_session_defaults()
+
+try:
+    qp = st.query_params
+    incoming_seed = qp.get("seed")
+    incoming_mode = qp.get("mode")
+    if incoming_seed and incoming_mode in ALL_MODES and not st.session_state.get("deep_link_handled", False):
+        st.session_state.pending_deep_link = {"seed": incoming_seed, "mode": incoming_mode}
+        st.session_state.deep_link_handled = True
+except Exception:
+    pass
 
 def apply_creator_secret(code_upper):
     vip_title = CREATOR_SECRET_CODES[code_upper]
@@ -3168,20 +3595,33 @@ def auto_balance_allocations():
     for k, nv in zip(keys, scaled):
         st.session_state[k] = nv
 
-def start_new_game(diff_key, custom_seed=""):
+def start_new_game(diff_key, custom_seed="", replay_key=None, is_daily=False):
     cfg = ALL_MODES[diff_key]
     p_name = st.session_state.player_name
+    if replay_key and not (custom_seed or "").strip():
+        custom_seed = f"HIST-{replay_key.upper()}"
     seed_code = normalize_seed_code(custom_seed)
-    scen, out, rum, fomo, analytics = generate_round_bundle(seed_code, 1)
+    bank_level = int(st.session_state.get("city_upgrades", {}).get("bank", 0))
+    capital = int(round(cfg["capital"] * (1 + 0.05 * bank_level)))
+    cycle_offset = HISTORICAL_REPLAY_CONFIG.get(replay_key, {}).get("cycle_offset", 0)
+    scen, out, rum, fomo, analytics = generate_round_bundle(
+        seed_code, 1,
+        quant_level=st.session_state.get("city_upgrades", {}).get("quant", 0),
+        cycle_offset=cycle_offset
+    )
 
     st.session_state.match_counter += 1
     st.session_state.seed_code = seed_code
     st.session_state.diff_key = diff_key
     st.session_state.diff_name = cfg["name"]
-    st.session_state.initial_capital = cfg["capital"]
-    st.session_state.prev_capital = cfg["capital"]
-    st.session_state.current_capital = cfg["capital"]
-    st.session_state.best_milestone = cfg["capital"]
+    st.session_state.initial_capital = capital
+    st.session_state.prev_capital = capital
+    st.session_state.current_capital = capital
+    st.session_state.best_milestone = capital
+    st.session_state.cycle_offset = cycle_offset
+    st.session_state.historical_replay_key = replay_key
+    st.session_state.is_daily_challenge = bool(is_daily)
+    st.session_state.daily_date = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).strftime("%Y-%m-%d") if is_daily else None
     st.session_state.max_rounds = cfg["rounds"]
     st.session_state.target_profit = cfg["target_profit"]
     st.session_state.current_round = 1
@@ -3202,6 +3642,12 @@ def start_new_game(diff_key, custom_seed=""):
     st.session_state.pending_allocations = None
     st.session_state.fomo_resolved_rounds = []
     st.session_state.alloc_history = []
+    st.session_state.round_audit = []
+    st.session_state.short_asset_key = None
+    st.session_state.short_pct = 0
+    st.session_state.black_market_shield_key = None
+    st.session_state.macro_intel_next = False
+    st.session_state.round_bollinger_unlocked = int(st.session_state.get("city_upgrades", {}).get("quant", 0)) >= 1
     st.session_state.fake_rumors_dodged = 0
     st.session_state.rounds_lost_count = 0
     st.session_state.active_drawer = None
@@ -3211,13 +3657,19 @@ def start_new_game(diff_key, custom_seed=""):
     )
     st.session_state.history = [{
         "Vòng": 0,
-        "Tổng vốn (triệu)": round(cfg["capital"] / 1_000_000, 2),
-        "Mục tiêu (triệu)": round((cfg["capital"] + cfg["target_profit"]) / 1_000_000, 2)
+        "Tổng vốn (triệu)": round(capital / 1_000_000, 2),
+        "Mục tiêu (triệu)": round((capital + cfg["target_profit"]) / 1_000_000, 2)
     }]
     for asset in ASSETS_CONFIG:
         st.session_state[f"alloc_{asset['key']}"] = asset["default_pct"]
     trigger_sfx("confirm")
     st.session_state.stage = "playing"
+
+# Kích hoạt mã thách đấu sau khi hàm khởi tạo trận đã sẵn sàng.
+if st.session_state.get("pending_deep_link"):
+    _link = st.session_state.pop("pending_deep_link")
+    start_new_game(_link["mode"], _link["seed"])
+
 
 def execute_round_settlement(allocations, fomo_choice=None):
     p_name = st.session_state.player_name
@@ -3254,6 +3706,10 @@ def execute_round_settlement(allocations, fomo_choice=None):
 
         ret_rate = outcomes[k]["ret_rate"]
         tags = []
+        # Đặc quyền chợ đen: một tài sản được bảo vệ khỏi lợi suất âm ở vòng kế tiếp.
+        if st.session_state.get("black_market_shield_key") == k and ret_rate < 0:
+            ret_rate = 0.0
+            tags.append("🔒Khóa giảm giá")
 
         if "tophat" in eq and k == "bonds":
             ret_rate += 0.015
@@ -3319,9 +3775,69 @@ def execute_round_settlement(allocations, fomo_choice=None):
                 "Lời / Lỗ": shield_saved
             })
 
+    # Bán khống chỉ mở ở chế độ Khó và mỗi vòng tối đa một tài sản.
+    short_key = st.session_state.get("short_asset_key") if st.session_state.diff_key == "hard" else None
+    short_pct = max(0, min(20, int(st.session_state.get("short_pct", 0)))) if short_key else 0
+    short_pnl = 0.0
+    if short_key in outcomes and short_pct > 0:
+        short_notional = cur_cap * short_pct / 100.0
+        short_pnl = max(-short_notional, short_notional * (-outcomes[short_key]["ret_rate"]))
+        new_capital += short_pnl
+        short_asset = next(a for a in ASSETS_CONFIG if a["key"] == short_key)
+        round_results.append({
+            "Danh mục": f"📉 Bán khống {short_asset['short_name']}",
+            "Tỷ trọng": f"{short_pct}% vốn danh nghĩa",
+            "Vốn đặt": short_notional,
+            "Biến động": -outcomes[short_key]["ret_rate"] * 100,
+            "Lời / Lỗ": short_pnl
+        })
+
+    # Phòng hộ chéo: hai nhóm nghịch biến cùng có tỷ trọng trong phiên biến động mạnh.
+    hedge_pairs = [("gold", "stocks"), ("bonds", "crypto")]
+    hedge_pair = next((pair for pair in hedge_pairs if allocations.get(pair[0], 0) >= 10 and allocations.get(pair[1], 0) >= 10), None)
+    max_volatility = max(abs(v["ret_rate"]) for v in outcomes.values())
+    hedge_saved = 0.0
+    hedge_triggered = bool(hedge_pair and max_volatility >= 0.15 and new_capital < cur_cap)
+    if hedge_triggered:
+        hedge_saved = (cur_cap - new_capital) * 0.25
+        new_capital += hedge_saved
+        st.session_state.fin_coins += 3
+        round_results.append({
+            "Danh mục": "🧩 Danh Mục Phòng Hộ (giảm 25% lỗ)",
+            "Tỷ trọng": f"{hedge_pair[0]} + {hedge_pair[1]}",
+            "Vốn đặt": cur_cap,
+            "Biến động": 0.0,
+            "Lời / Lỗ": hedge_saved
+        })
+        save_player_profile()
+
+    # Xóa hiệu lực bảo vệ một vòng sau khi đã quyết toán.
+    st.session_state.black_market_shield_key = None
     round_pnl = new_capital - cur_cap
     if round_pnl < 0:
         st.session_state.rounds_lost_count += 1
+
+    audit_alloc_score = sum(
+        allocations.get(a["key"], 0) * (st.session_state.round_analytics[a["key"]]["score"] - 50) / 50
+        for a in ASSETS_CONFIG
+    ) / 100.0
+    st.session_state.round_audit.append({
+        "round": st.session_state.current_round,
+        "pnl": round_pnl,
+        "allocations": dict(allocations),
+        "outcomes": {k: v["ret_rate"] for k, v in outcomes.items()},
+        "analytics": {k: {"score": st.session_state.round_analytics[k]["score"], "rsi": st.session_state.round_analytics[k]["rsi"], "ma_signal": st.session_state.round_analytics[k]["ma_signal"]} for k in outcomes},
+        "fomo_choice": fomo_choice,
+        "rumor_fake": not rumor["is_real"],
+        "rumor_target": rumor["target_key"],
+        "short_key": short_key,
+        "short_pct": short_pct,
+        "hedge_triggered": hedge_triggered,
+        "alignment": audit_alloc_score,
+        "scenario": st.session_state.scenario.get("phase", "")
+    })
+    st.session_state.short_asset_key = None
+    st.session_state.short_pct = 0
 
     if not rumor["is_real"]:
         tk = rumor["target_key"]
@@ -3375,14 +3891,16 @@ def execute_round_settlement(allocations, fomo_choice=None):
         st.session_state.current_round += 1
         next_scen, next_out, next_rum, next_fomo, next_analytics = generate_round_bundle(
             st.session_state.seed_code,
-            st.session_state.current_round
+            st.session_state.current_round,
+            quant_level=st.session_state.get("city_upgrades", {}).get("quant", 0),
+            cycle_offset=st.session_state.get("cycle_offset", 0)
         )
         st.session_state.scenario = next_scen
         st.session_state.pre_rolled_outcomes = next_out
         st.session_state.current_rumor = next_rum
         st.session_state.current_fomo = next_fomo
         st.session_state.round_analytics = next_analytics
-        st.session_state.stage = "playing"
+        st.session_state.stage = "black_market" if st.session_state.current_round == 4 else "playing"
 
         if shield_saved > 0:
             trigger_sfx("win")
@@ -3420,7 +3938,7 @@ def execute_round_settlement(allocations, fomo_choice=None):
 # --- XÁC ĐỊNH KHẨU VỊ RỦI RO ĐỂ ĐÔ THỊ 3D BIẾN HÌNH THEO DANH MỤC ---
 safe_alloc = st.session_state.get("alloc_bonds", 30) + st.session_state.get("alloc_gold", 25)
 risky_alloc = st.session_state.get("alloc_tech", 10) + st.session_state.get("alloc_crypto", 10)
-if st.session_state.stage in ("playing", "fomo_event"):
+if st.session_state.stage in ("playing", "fomo_event", "black_market"):
     if risky_alloc >= 50:
         current_risk_appetite = "risky"
     elif safe_alloc >= 60:
@@ -3447,7 +3965,7 @@ trigger_screen_juice(
 )
 
 # --- DẢI TICKER TIN TỨC TRÊN CÙNG THEO TRẠNG THÁI GAME ---
-if st.session_state.stage in ("playing", "fomo_event"):
+if st.session_state.stage in ("playing", "fomo_event", "black_market"):
     scen_now = st.session_state.scenario
     sh = scen_now["prob_shift"]
     ticker_items = [
@@ -3515,7 +4033,7 @@ else:
             unsafe_allow_html=True
         )
 
-    nav1, nav2, nav3, nav4 = st.columns(4)
+    nav1, nav2, nav3, nav4, nav5 = st.columns(5)
     with nav1:
         if st.button(sound_btn_label, key="btn_snd_top", use_container_width=True):
             st.session_state.sound_enabled = not st.session_state.sound_enabled
@@ -3538,6 +4056,11 @@ else:
         lb_label = "✖️ Đóng BXH" if st.session_state.active_drawer == "leaderboard" else "🏆 BXH"
         if st.button(lb_label, use_container_width=True):
             st.session_state.active_drawer = None if st.session_state.active_drawer == "leaderboard" else "leaderboard"
+            st.rerun()
+    with nav5:
+        city_label = "✖️ Đóng Thành phố" if st.session_state.active_drawer == "city" else "🏙️ FIN-CITY"
+        if st.button(city_label, use_container_width=True):
+            st.session_state.active_drawer = None if st.session_state.active_drawer == "city" else "city"
             st.rerun()
 
 # --- THÔNG BÁO MỞ KHÓA THÀNH TỰU MỚI (NẾU CÓ) ---
@@ -3566,15 +4089,17 @@ if st.session_state.active_drawer == "shop":
                     equipped = item["id"] in st.session_state.equipped_accessories
 
                     if not owned:
-                        can_buy = st.session_state.fin_coins >= item["price"]
+                        shop_discount = max(0.70, 1.0 - 0.10 * int(st.session_state.get("city_upgrades", {}).get("exchange", 0)))
+                        effective_price = int(round(item["price"] * shop_discount))
+                        can_buy = st.session_state.fin_coins >= effective_price
                         if st.button(
-                            f"Mua • {item['price']} 🪙",
+                            f"Mua • {effective_price} 🪙",
                             key=f"buy_{item['id']}",
                             type="primary" if can_buy else "secondary",
                             disabled=not can_buy,
                             use_container_width=True
                         ):
-                            st.session_state.fin_coins -= item["price"]
+                            st.session_state.fin_coins -= effective_price
                             st.session_state.owned_accessories.append(item["id"])
                             for other in SHOP_ACCESSORIES:
                                 if other["slot"] == item["slot"] and other["id"] in st.session_state.equipped_accessories:
@@ -3582,12 +4107,14 @@ if st.session_state.active_drawer == "shop":
                             st.session_state.equipped_accessories.append(item["id"])
                             if len(st.session_state.owned_accessories) >= 3:
                                 unlock_achievement("collector")
+                            save_player_profile()
                             trigger_sfx("coin")
                             st.rerun()
                     else:
                         if equipped:
                             if st.button("✅ Đang trang bị (Tháo)", key=f"unequip_{item['id']}", use_container_width=True):
                                 st.session_state.equipped_accessories.remove(item["id"])
+                                save_player_profile()
                                 st.rerun()
                         else:
                             if st.button("👕 Trang bị ngay", key=f"equip_{item['id']}", type="primary", use_container_width=True):
@@ -3595,6 +4122,7 @@ if st.session_state.active_drawer == "shop":
                                     if other["slot"] == item["slot"] and other["id"] in st.session_state.equipped_accessories:
                                         st.session_state.equipped_accessories.remove(other["id"])
                                 st.session_state.equipped_accessories.append(item["id"])
+                                save_player_profile()
                                 trigger_sfx("coin")
                                 st.rerun()
 
@@ -3619,6 +4147,41 @@ if st.session_state.active_drawer == "achievements":
                         unsafe_allow_html=True
                     )
                     st.caption(ach["desc"])
+
+# --- TRUNG TÂM NÂNG CẤP ĐÔ THỊ & HỘ CHIẾU CƯ DÂN ---
+if st.session_state.active_drawer == "city":
+    with st.container(border=True):
+        st.subheader("🏙️ FIN-CITY 2077 • NÂNG CẤP CÔNG TRÌNH")
+        st.caption("Dùng FinCoin tích lũy qua các trận để mở khóa lợi thế vĩnh viễn cho những trận sau.")
+        city_cols = st.columns(3)
+        tower_data = [
+            ("quant", "🧠 Tháp Dữ Liệu Quant", ["Mở Bollinger Bands", "Mở chỉ báo dòng tiền cá voi", "Nâng độ chính xác TA/FA từ 78% lên 90%"]),
+            ("bank", "🏦 Ngân Hàng Trung Ương Fin", ["+5% vốn khởi điểm", "+10% vốn khởi điểm", "+15% vốn khởi điểm"]),
+            ("exchange", "🌃 Sàn Giao Dịch Ngầm", ["Giảm 10% giá đặc quyền", "Giảm 20% giá đặc quyền", "Giảm 30% giá đặc quyền"]),
+        ]
+        for col, (tower_key, title, benefits) in zip(city_cols, tower_data):
+            with col:
+                level = int(st.session_state.city_upgrades.get(tower_key, 0))
+                st.markdown(f"**{title}**")
+                st.progress(level / 3)
+                st.caption(f"Cấp {level}/3")
+                for idx, benefit in enumerate(benefits, 1):
+                    st.markdown(("✅ " if idx <= level else "▫️ ") + benefit)
+                costs = {"quant": [20, 45, 80], "bank": [25, 50, 85], "exchange": [20, 40, 70]}
+                if level < 3:
+                    cost = costs[tower_key][level]
+                    if st.button(f"Nâng cấp • {cost} FC", key=f"upgrade_{tower_key}", disabled=st.session_state.fin_coins < cost, use_container_width=True):
+                        ok, msg = upgrade_city_tower(tower_key)
+                        (st.success if ok else st.warning)(msg)
+                        st.rerun()
+                else:
+                    st.success("Đã tối đa hóa")
+        st.divider()
+        st.markdown("#### 🪪 Mã Hộ Chiếu Cư Dân")
+        st.caption("Xuất mã để mang ví, huy hiệu và cấp độ công trình sang thiết bị khác. Mã này là bản sao lưu được nén và đóng gói, không phải mã hóa bảo mật hoặc hệ thống đăng nhập.")
+        passport = build_passport_code()
+        st.text_area("Mã khôi phục của bạn", value=passport, height=85, key="passport_export_box")
+        st.download_button("⬇️ Tải mã hộ chiếu .txt", data=passport, file_name="fin_city_passport.txt", mime="text/plain", use_container_width=True)
 
 # --- NGĂN KÉO BẢNG XẾP HẠNG CÁ MẬP ---
 if st.session_state.active_drawer == "leaderboard":
@@ -3673,6 +4236,18 @@ if st.session_state.stage == "enter_name":
                 placeholder="🔑 Mật mã bí mật từ tác giả (không bắt buộc)",
                 label_visibility="collapsed"
             )
+            passport_input = st.text_input(
+                "Mã Hộ Chiếu Cư Dân (nếu khôi phục):",
+                value="",
+                placeholder="FINPASS-... (không bắt buộc)",
+                label_visibility="collapsed"
+            )
+            if passport_input.strip() and st.button("🪪 KHÔI PHỤC HỒ SƠ TỪ MÃ HỘ CHIẾU", use_container_width=True):
+                ok, msg = restore_passport_code(passport_input)
+                (st.success if ok else st.error)(msg)
+                if ok:
+                    st.session_state.stage = "intro"
+                    st.rerun()
 
             if st.button("🚀 XÁC NHẬN TÊN & XEM LUẬT CHƠI", type="primary", use_container_width=True):
                 clean_name = name_val.strip()
@@ -3696,6 +4271,14 @@ if st.session_state.stage == "enter_name":
                         st.session_state.player_name = clean_name
                         trigger_sfx("confirm")
 
+                    saved_profile = load_player_profile(st.session_state.player_name)
+                    if saved_profile:
+                        st.session_state.fin_coins = saved_profile["fin_coins"]
+                        st.session_state.owned_accessories = saved_profile["owned_accessories"]
+                        st.session_state.equipped_accessories = saved_profile["equipped_accessories"]
+                        st.session_state.unlocked_achievements = saved_profile["unlocked_achievements"]
+                        st.session_state.city_upgrades = saved_profile["city_upgrades"]
+                    save_player_profile()
                     st.session_state.intro_idx = 0
                     st.session_state.stage = "intro"
                     st.rerun()
@@ -3777,6 +4360,30 @@ elif st.session_state.stage == "select_difficulty":
                 label_visibility="collapsed"
             )
 
+    dcol1, dcol2 = st.columns([1.1, 1.9])
+    with dcol1:
+        with st.container(border=True):
+            today_key = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).strftime("%Y-%m-%d")
+            st.markdown("#### 📅 DAILY CHALLENGE")
+            st.caption(f"Mọi cư dân hôm nay chơi cùng mã {_daily_seed()} • Chế độ Khó")
+            if st.button("⚔️ VÀO THỬ THÁCH HÔM NAY", type="primary", use_container_width=True):
+                start_new_game("hard", _daily_seed(), is_daily=True)
+                st.rerun()
+            daily_rows = get_daily_leaderboard(today_key, 5)
+            if daily_rows:
+                st.dataframe(pd.DataFrame([{"Hạng": i + 1, "Cư dân": r["name"], "ROI": f"{float(r['roi']):+.1f}%"} for i, r in enumerate(daily_rows)]), use_container_width=True, hide_index=True)
+            else:
+                st.caption("Bảng xếp hạng ngày sẽ xuất hiện sau khi có lượt hoàn thành đầu tiên.")
+    with dcol2:
+        with st.container(border=True):
+            st.markdown("#### 🕰️ TÁI HIỆN LỊCH SỬ • HỒ SƠ ẨN")
+            st.caption("Chọn một mô phỏng lịch sử đã được ẩn danh. Sự kiện thật chỉ được tiết lộ sau khi kết thúc trận.")
+            replay_options = {"Không chọn": None, "Hồ sơ ẩn Alpha": "2008", "Hồ sơ ẩn Beta": "covid", "Hồ sơ ẩn Gamma": "ai"}
+            replay_label = st.selectbox("Hồ sơ mô phỏng", list(replay_options.keys()), key="historical_replay_select")
+            if st.button("🧭 BẮT ĐẦU TÁI HIỆN HỒ SƠ ẨN", use_container_width=True, disabled=(replay_options[replay_label] is None)):
+                start_new_game("medium", custom_seed_input, replay_key=replay_options[replay_label])
+                st.rerun()
+
     st.subheader("🏆 Chế Độ Tiêu Chuẩn (Vốn 100 Triệu)")
     cols = st.columns(3)
     for idx, (key, cfg) in enumerate(STANDARD_MODES.items()):
@@ -3803,6 +4410,42 @@ elif st.session_state.stage == "select_difficulty":
                 if st.button(f"Nhập Vai: {cfg['name']}", key=f"btn_{key}", type="primary", use_container_width=True):
                     start_new_game(key, custom_seed_input)
                     st.rerun()
+
+# ==============================================================================
+# CHỢ ĐEN GIỮA TRẬN — MỞ SAU KHI HOÀN THÀNH VÒNG 3
+# ==============================================================================
+elif st.session_state.stage == "black_market":
+    p_name = st.session_state.player_name
+    st.markdown("## 🌃 CHỢ ĐEN FIN-CITY • GIAO DỊCH GIỮA TRẬN")
+    st.caption("Bạn có thể thanh toán bằng phần lãi đang có hoặc FinCoin. Giao dịch có hiệu lực từ vòng kế tiếp.")
+    st.metric("Lãi hiện có", fmt_vnd(max(0, st.session_state.current_capital - st.session_state.initial_capital)))
+    shield_target = st.selectbox("Chọn kênh muốn khóa giảm giá ở vòng tới", [a["key"] for a in ASSETS_CONFIG], format_func=lambda k: next(a["name"] for a in ASSETS_CONFIG if a["key"] == k), key="black_market_target")
+    bm_cols = st.columns(3)
+    bm_items = [
+        ("shield", "🔒 Khóa giảm giá", "Một kênh được chọn không thể có lợi suất âm ở vòng kế tiếp.", 3_000_000, 12),
+        ("intel", "🛰️ Tin vĩ mô trả phí", "Mở dự báo vĩ mô nâng cao của vòng kế tiếp.", 2_000_000, 8),
+        ("bollinger", "📊 Bollinger Bands", "Mở hai dải biến động trên biểu đồ 15 phiên trong trận này.", 4_000_000, 15),
+    ]
+    for col, (item, title, desc, vnd_cost, fc_cost) in zip(bm_cols, bm_items):
+        with col:
+            with st.container(border=True):
+                st.markdown(f"#### {title}")
+                st.caption(desc)
+                st.caption(f"Giá: {fmt_vnd(vnd_cost)} lãi hoặc {fc_cost} FC (có thể giảm giá theo Sàn Giao Dịch Ngầm).")
+                if st.button("Mua bằng tiền lãi", key=f"bm_{item}_profit", use_container_width=True, disabled=(st.session_state.current_capital - st.session_state.initial_capital < vnd_cost)):
+                    ok, msg = apply_black_market_purchase(item, "profit", shield_target)
+                    (st.success if ok else st.warning)(msg)
+                    if ok: st.rerun()
+                coin_cost = int(round(fc_cost * max(0.70, 1.0 - 0.10 * st.session_state.city_upgrades.get("exchange", 0))))
+                if st.button(f"Mua bằng {coin_cost} FC", key=f"bm_{item}_coin", use_container_width=True, disabled=(st.session_state.fin_coins < coin_cost)):
+                    ok, msg = apply_black_market_purchase(item, "coins", shield_target)
+                    (st.success if ok else st.warning)(msg)
+                    if ok: st.rerun()
+    if st.session_state.get("black_market_shield_key"):
+        st.success(f"Đã đặt khóa giảm giá cho {st.session_state.black_market_shield_key} ở vòng kế tiếp.")
+    if st.button("➡️ BỎ QUA & TIẾP TỤC VÒNG 4", type="primary", use_container_width=True):
+        st.session_state.stage = "playing"
+        st.rerun()
 
 # ==============================================================================
 # GIAI ĐOẠN 3A: SỰ KIỆN TÂM LÝ FOMO / CẮT LỖ KHẨN CẤP GIỮA PHIÊN
@@ -3905,8 +4548,9 @@ elif st.session_state.stage == "playing":
         )
 
     st.markdown(
-        f"<div class='news-banner'><b>{scen['headline']}</b><br>"
-        f"<span style='color:#CBD5E1;'>💡 Gợi ý vĩ mô: {scen['hint']}</span></div>",
+        f"<div class='news-banner'><b>🧭 CHU KỲ VĨ MÔ {scen.get('phase', '')}</b><br><b>{scen['headline']}</b><br>"
+        f"<span style='color:#CBD5E1;'>💡 Gợi ý: {scen['hint']}</span><br>"
+        f"<span style='color:#67E8F9;'>🔮 Dự báo mắt xích kế tiếp ({scen.get('next_phase', 'N/A')}): {scen.get('forecast', '')}</span></div>",
         unsafe_allow_html=True
     )
     st.markdown(
@@ -3918,6 +4562,10 @@ elif st.session_state.stage == "playing":
 
     if st.session_state.get("intel_tip"):
         st.markdown(f"<div class='intel-banner'>{st.session_state.intel_tip}</div>", unsafe_allow_html=True)
+    if st.session_state.get("macro_intel_next"):
+        impact = " • ".join(f"{k.upper()} {v*100:+.0f}%" for k, v in scen.get("prob_shift", {}).items())
+        st.info(f"🛰️ TIN VĨ MÔ ĐỘC QUYỀN VÒNG {st.session_state.current_round}: **{scen.get('phase', 'Giai đoạn hiện tại')}**. Tác động xác suất mô phỏng: {impact}. {scen.get('hint', '')}")
+        st.session_state.macro_intel_next = False
 
     # --- TRUNG TÂM PHÂN TÍCH CHART + KỸ THUẬT + CƠ BẢN (5 DANH MỤC) ---
     render_market_analysis_terminal(
@@ -4117,12 +4765,48 @@ elif st.session_state.stage == "playing":
                 total_pct += pct
                 allocations[k] = pct
 
+            short_key_selected = None
+            short_pct_selected = 0
+            if st.session_state.diff_key == "hard":
+                short_candidates = []
+                for a in ASSETS_CONFIG:
+                    ana = st.session_state.round_analytics[a["key"]]
+                    if ana["rsi"] > 75 or "Phân kỳ đỉnh" in ana["ma_signal"]:
+                        short_candidates.append(a["key"])
+                rumor_now = st.session_state.current_rumor
+                intel_exposed_fake = (not rumor_now["is_real"]) and bool(st.session_state.get("intel_tip")) and ("FAKE NEWS" in st.session_state.intel_tip or "BẪY ÚP BÔ" in st.session_state.intel_tip)
+                if intel_exposed_fake and rumor_now["target_key"] not in short_candidates:
+                    short_candidates.append(rumor_now["target_key"])
+                with st.container(border=True):
+                    st.markdown("#### 📉 BÁN KHỐNG • CHỈ DÀNH CHO CHẾ ĐỘ KHÓ")
+                    st.caption("Chỉ mở tối đa 1 kênh khi RSI > 75, có tín hiệu phân kỳ đỉnh hoặc Tin Tình Báo đã xác nhận tin đồn giả. Quy mô vị thế tối đa 20% vốn; lỗ bán khống bị giới hạn ở số vốn danh nghĩa.")
+                    if short_candidates:
+                        short_key_selected = st.selectbox(
+                            "Chọn một tài sản để bán khống",
+                            [None] + short_candidates,
+                            format_func=lambda k: "Không bán khống" if k is None else next(a["name"] for a in ASSETS_CONFIG if a["key"] == k),
+                            key=f"short_asset_r{st.session_state.current_round}"
+                        )
+                        if short_key_selected:
+                            short_pct_selected = st.slider("Quy mô vị thế bán khống (% vốn)", 0, 20, 10, 5, key=f"short_pct_r{st.session_state.current_round}")
+                            st.info(f"Tín hiệu đủ điều kiện: RSI {st.session_state.round_analytics[short_key_selected]['rsi']} / {st.session_state.round_analytics[short_key_selected]['ma_signal']}")
+                    else:
+                        st.info("Vòng này chưa có tín hiệu đủ điều kiện để mở vị thế bán khống.")
+            else:
+                st.caption("📉 Bán khống chỉ khả dụng ở chế độ Khó.")
+
+            hedge_preview = any(allocations.get(a, 0) >= 10 and allocations.get(b, 0) >= 10 for a, b in [("gold", "stocks"), ("bonds", "crypto")])
+            if hedge_preview:
+                st.caption("🧩 Bạn đang có cặp tài sản phòng hộ. Nếu phiên biến động mạnh và danh mục lỗ, cơ chế có thể giảm 25% phần lỗ và thưởng +3 FC.")
+
             if st.button(
                 f"🎲 CHỐT DANH MỤC VÒNG {st.session_state.current_round}",
                 type="primary",
                 use_container_width=True,
                 disabled=(total_pct != 100)
             ):
+                st.session_state.short_asset_key = short_key_selected
+                st.session_state.short_pct = short_pct_selected if short_key_selected else 0
                 cur_r = st.session_state.current_round
                 if cur_r in (2, 4) and cur_r not in st.session_state.fomo_resolved_rounds:
                     st.session_state.pending_allocations = dict(allocations)
@@ -4169,6 +4853,11 @@ elif st.session_state.stage == "playing":
                 name="Mốc thắng",
                 line=dict(color="#FBBF24", dash="dash", width=2.5)
             ))
+            ghost = get_ghost_history(st.session_state.seed_code, p_name)
+            if ghost and ghost.get("history"):
+                ghost_df = pd.DataFrame(ghost["history"])
+                if "Vòng" in ghost_df and "Tổng vốn (triệu)" in ghost_df:
+                    fig.add_trace(go.Scatter(x=ghost_df["Vòng"], y=ghost_df["Tổng vốn (triệu)"], mode="lines", name=f"👻 Ghost: {ghost['name']}", line=dict(color="rgba(203,213,225,0.55)", width=2, dash="dot")))
             fig.update_layout(
                 paper_bgcolor="rgba(0,0,0,0)",
                 plot_bgcolor="rgba(15,23,42,0.45)",
@@ -4198,6 +4887,11 @@ elif st.session_state.stage == "gameover":
     eq = st.session_state.equipped_accessories
 
     archetype = analyze_investment_archetype(st.session_state.alloc_history)
+    if st.session_state.get("historical_replay_key"):
+        replay_cfg = HISTORICAL_REPLAY_CONFIG.get(st.session_state.historical_replay_key, {})
+        st.success(f"🕰️ SỰ KIỆN LỊCH SỬ ĐƯỢC TIẾT LỘ: **{replay_cfg.get('label', 'Mô phỏng lịch sử')}**. {replay_cfg.get('reveal', '')}")
+    if st.session_state.get("is_daily_challenge"):
+        st.info(f"📅 Bạn đã hoàn thành DAILY CHALLENGE ngày {st.session_state.get('daily_date')}. Mã dùng chung: {st.session_state.seed_code}.")
     match_token = f"{st.session_state.match_counter}_{st.session_state.seed_code}"
     if st.session_state.get("reward_granted_token") != match_token:
         if is_victory and st.session_state.diff_key == "student":
@@ -4220,6 +4914,7 @@ elif st.session_state.stage == "gameover":
         st.session_state.fin_coins += earned_fc
         st.session_state.last_earned_fc = earned_fc
         st.session_state.reward_granted_token = match_token
+        save_player_profile()
         record_to_leaderboard(p_name, archetype["title"], diff_cfg["name"], final_profit, roi_pct)
         st.rerun()
 
@@ -4288,6 +4983,34 @@ elif st.session_state.stage == "gameover":
             unsafe_allow_html=True
         )
 
+        # Post-mortem từ lịch sử quyết định thực tế của trận đấu.
+        audits = st.session_state.get("round_audit", [])
+        if audits:
+            best_round = max(audits, key=lambda a: (a.get("pnl", 0) / max(1, init_cap)) + 0.08 * a.get("alignment", 0))
+            risky_lessons = [
+                a for a in audits
+                if a.get("fomo_choice") == "A"
+                or (a.get("rumor_fake") and a.get("allocations", {}).get(a.get("rumor_target"), 0) >= 20)
+                or any(
+                    a.get("allocations", {}).get(k, 0) >= 20
+                    and a.get("analytics", {}).get(k, {}).get("rsi", 50) > 75
+                    and a.get("outcomes", {}).get(k, 0) < 0
+                    for k in a.get("allocations", {})
+                )
+            ]
+            worst_round = min(risky_lessons or audits, key=lambda a: a.get("pnl", 0))
+            best_asset_key = max(best_round.get("allocations", {}), key=lambda k: best_round.get("allocations", {}).get(k, 0) * best_round.get("analytics", {}).get(k, {}).get("score", 0))
+            best_asset_name = next((a["name"] for a in ASSETS_CONFIG if a["key"] == best_asset_key), best_asset_key)
+            worst_target = worst_round.get("rumor_target")
+            worst_target_name = next((a["name"] for a in ASSETS_CONFIG if a["key"] == worst_target), worst_target)
+            st.markdown("#### 🐱 Mèo Fin • Post-Mortem Review")
+            with st.container(border=True):
+                st.markdown(f"**🏆 Nước đi xuất sắc nhất — Vòng {best_round['round']}**")
+                st.write(f"Lãi/lỗ vòng: {best_round['pnl']:+,.0f} đ. Kênh được phân bổ nổi bật: {best_asset_name}; độ khớp TA/FA danh mục: {best_round.get('alignment', 0):+.2f}.")
+                st.markdown(f"**🧠 Bài học đắt giá nhất — Vòng {worst_round['round']}**")
+                st.write(f"Lãi/lỗ vòng: {worst_round['pnl']:+,.0f} đ. Tình huống liên quan đến {('FOMO' if worst_round.get('fomo_choice') == 'A' else 'tin đồn giả / phân bổ rủi ro' if worst_round.get('rumor_fake') else 'biến động thị trường')}; kênh tin đồn: {worst_target_name}.")
+                st.caption("Đây là đánh giá mô phỏng dựa trên dữ liệu và quyết định của trận; không phải khuyến nghị đầu tư thực tế.")
+
         with st.container(border=True):
             st.subheader(f"📈 Biểu Đồ Vốn Của {p_name}")
             df_hist = pd.DataFrame(st.session_state.history)
@@ -4308,6 +5031,11 @@ elif st.session_state.stage == "gameover":
                 name="Mục tiêu yêu cầu",
                 line=dict(color="#FBBF24", dash="dash", width=2.5)
             ))
+            ghost = get_ghost_history(st.session_state.seed_code, p_name)
+            if ghost and ghost.get("history"):
+                ghost_df = pd.DataFrame(ghost["history"])
+                if "Vòng" in ghost_df and "Tổng vốn (triệu)" in ghost_df:
+                    fig.add_trace(go.Scatter(x=ghost_df["Vòng"], y=ghost_df["Tổng vốn (triệu)"], mode="lines", name=f"👻 Ghost: {ghost['name']}", line=dict(color="rgba(203,213,225,0.55)", width=2, dash="dot")))
             fig.update_layout(
                 paper_bgcolor="rgba(0,0,0,0)",
                 plot_bgcolor="rgba(15,23,42,0.45)",
@@ -4334,6 +5062,35 @@ elif st.session_state.stage == "gameover":
                     "ROI": f"{entry['roi']:+.1f}%"
                 })
             st.dataframe(pd.DataFrame(lb_rows), use_container_width=True, hide_index=True, height=345)
+            if st.session_state.get("is_daily_challenge"):
+                st.markdown("#### 📅 BXH DAILY CHALLENGE HÔM NAY")
+                daily_rows = get_daily_leaderboard(st.session_state.get("daily_date"), 10)
+                if daily_rows:
+                    st.dataframe(pd.DataFrame([{"Hạng": i + 1, "Cư dân": r["name"], "ROI": f"{float(r['roi']):+.1f}%"} for i, r in enumerate(daily_rows)]), use_container_width=True, hide_index=True, height=220)
+                else:
+                    st.caption("Chưa có kết quả Daily Challenge được lưu.")
+
+    st.markdown("#### 🔗 GỬI LINK THÁCH ĐẤU CHO BẠN BÈ")
+    challenge_payload = json.dumps({"seed": st.session_state.seed_code, "mode": st.session_state.diff_key})
+    challenge_html = f"""
+    <div style="display:flex;gap:10px;align-items:center;background:rgba(15,23,42,.82);border:1px solid rgba(56,189,248,.45);border-radius:12px;padding:10px;color:#e2e8f0;font-family:Arial,sans-serif;">
+      <span style="flex:1;font-size:12px;overflow-wrap:anywhere;">Mã trận: <b>{st.session_state.seed_code}</b> • Chế độ: <b>{st.session_state.diff_key}</b></span>
+      <button id="copyChallenge" style="background:#06b6d4;color:#03111b;border:0;border-radius:8px;padding:9px 13px;font-weight:800;cursor:pointer;">📋 Copy Link</button>
+      <span id="copyStatus" style="font-size:11px;color:#86efac;"></span>
+    </div>
+    <script>
+      const payload = {challenge_payload};
+      document.getElementById('copyChallenge').addEventListener('click', async () => {{
+        const u = new URL(window.parent.location.href);
+        u.search = '';
+        u.searchParams.set('seed', payload.seed);
+        u.searchParams.set('mode', payload.mode);
+        try {{ await navigator.clipboard.writeText(u.toString()); document.getElementById('copyStatus').textContent = 'Đã copy!'; }}
+        catch (e) {{ document.getElementById('copyStatus').textContent = u.toString(); }}
+      }});
+    </script>
+    """
+    components.html(challenge_html, height=65)
 
     b1, b2, b3 = st.columns([1.3, 1.3, 1.1])
     if b1.button("🔁 CHƠI TRẬN MỚI (MÃ MỚI)", type="primary", use_container_width=True):
