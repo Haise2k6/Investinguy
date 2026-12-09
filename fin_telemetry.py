@@ -1,5 +1,11 @@
 import streamlit as st
 from datetime import datetime
+from zoneinfo import ZoneInfo
+
+VN_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
+
+def _now_vn_str():
+    return datetime.now(VN_TZ).strftime("%H:%M:%S %d/%m/%Y")
 
 @st.cache_resource
 def get_server_telemetry():
@@ -27,7 +33,7 @@ def track_player_activity(player_name, diff_name="", fin_coins=0):
     if not name or name == "Nhà Đầu Tư Mới":
         return
     store = get_server_telemetry()
-    now_str = datetime.now().strftime("%H:%M:%S %d/%m/%Y")
+    now_str = _now_vn_str()
     key = name.lower()
 
     if key not in store["players"]:
@@ -64,7 +70,7 @@ def track_match_end(player_name, diff_name, seed_code, init_cap, final_cap, roi_
     """Ghi nhận kết quả đầy đủ ngay khi người chơi hoàn thành một trận."""
     name = (player_name or "Ẩn danh").strip()
     store = get_server_telemetry()
-    now_str = datetime.now().strftime("%H:%M:%S %d/%m/%Y")
+    now_str = _now_vn_str()
     short_diff = diff_name.split("•")[0].strip() if diff_name else "N/A"
     roi_val = round(float(roi_pct), 1)
 
