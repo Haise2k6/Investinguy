@@ -5,16 +5,29 @@ import plotly.graph_objects as go
 import random
 import base64
 import json
-import os
-import sqlite3
-import hashlib
-import html
-import hmac
-import zlib
-from datetime import datetime
-from zoneinfo import ZoneInfo
-from urllib.parse import urlencode
 from pathlib import Path
+from fin_extensions import (
+    HISTORICAL_MODES,
+    get_macro_phase_for_round,
+    ensure_extension_state,
+    apply_incoming_query_params,
+    update_share_query_params,
+    render_challenge_and_daily_bar,
+    render_city_and_passport_drawer,
+    render_short_selling_selector,
+    evaluate_hedging_combo,
+    render_black_market_panel,
+    build_ghost_rival_curve,
+    enhance_15_session_chart,
+    record_round_journal_entry,
+    render_post_mortem_review,
+)
+from fin_telemetry import (
+    track_player_activity,
+    track_round_allocation,
+    track_match_end,
+    render_server_announcement,
+)
 
 # ==============================================================================
 # CẤU HÌNH MẬT MÃ TÁC GIẢ (BẠN CÓ THỂ ĐỔI THÀNH TÊN / KÊNH CỦA RIÊNG BẠN Ở ĐÂY)
@@ -2347,9 +2360,18 @@ def get_global_leaderboard():
     return board[:12]
 
 def record_to_leaderboard(player_name, archetype_title, diff_name, profit, roi_pct):
-    if st.session_state.get("is_daily_challenge"):
-        save_match_result(archetype_title, diff_name, profit, roi_pct)
-        return
+    _dk = st.session_state.get("diff_key", "")
+    _tp = ALL_MODES.get(_dk, {}).get("target_profit", 0)
+    track_match_end(
+        player_name=player_name,
+        diff_name=diff_name,
+        seed_code=st.session_state.get("seed_code", "N/A"),
+        init_cap=st.session_state.get("initial_capital", 0),
+        final_cap=st.session_state.get("current_capital", 0),
+        roi_pct=roi_pct,
+        is_win=(profit >= _tp),
+        archetype_title=archetype_title,
+    )
     board = get_global_leaderboard()
     short_diff = diff_name.split("•")[0].strip()
     existing = next((x for x in board if x["name"].lower() == player_name.lower() and x["diff"] == short_diff), None)
@@ -2368,7 +2390,6 @@ def record_to_leaderboard(player_name, archetype_title, diff_name, profit, roi_p
         })
     board.sort(key=lambda x: x["roi"], reverse=True)
     del board[12:]
-    save_match_result(archetype_title, diff_name, profit, roi_pct)
 
 # --- HÀM PHÂN TÍCH "HỆ ĐẦU TƯ" DỰA TRÊN LỊCH SỬ PHÂN BỔ ---
 def analyze_investment_archetype(alloc_history):
@@ -4650,20 +4671,16 @@ def auto_balance_allocations():
     for k, nv in zip(keys, scaled):
         st.session_state[k] = nv
 
-def start_new_game(diff_key, custom_seed="", replay_key=None, is_daily=False):
+def start_new_game(diff_key, custom_seed=""):
+    track_player_activity(
+        st.session_state.get("player_name", ""),
+        ALL_MODES.get(diff_key, {}).get("name", ""),
+        st.session_state.get("fin_coins", 0),
+    )
     cfg = ALL_MODES[diff_key]
     p_name = st.session_state.player_name
-    if replay_key and not (custom_seed or "").strip():
-        custom_seed = f"HIST-{replay_key.upper()}"
     seed_code = normalize_seed_code(custom_seed)
-    bank_level = int(st.session_state.get("city_upgrades", {}).get("bank", 0))
-    capital = int(round(cfg["capital"] * (1 + 0.05 * bank_level)))
-    cycle_offset = HISTORICAL_REPLAY_CONFIG.get(replay_key, {}).get("cycle_offset", 0)
-    scen, out, rum, fomo, analytics = generate_round_bundle(
-        seed_code, 1,
-        quant_level=st.session_state.get("city_upgrades", {}).get("quant", 0),
-        cycle_offset=cycle_offset
-    )
+    scen, out, rum, fomo, analytics = generate_round_bundle(seed_code, 1)
 
     st.session_state.match_counter += 1
     st.session_state.seed_code = seed_code
@@ -4751,6 +4768,7 @@ def resolve_trading_order_return(ret_rate, order_type, trigger_pct=10):
 
 
 def execute_round_settlement(allocations, fomo_choice=None):
+    track_round_allocation(allocations)
     p_name = st.session_state.player_name
     cur_cap = st.session_state.current_capital
     init_cap = st.session_state.initial_capital
@@ -5127,7 +5145,7 @@ else:
         {"label": "CRYPTO", "value": "-11.5%", "trend": "down"},
     ]
 render_market_ticker(ticker_items)
-
+render_server_announcement()
 # ==============================================================================
 # THANH TIỆN ÍCH TRÊN CÙNG (ÂM THANH + CỬA HÀNG + THÀNH TỰU + BXH)
 # ==============================================================================
