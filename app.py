@@ -4675,7 +4675,8 @@ def auto_balance_allocations():
     for k, nv in zip(keys, scaled):
         st.session_state[k] = nv
 
-def start_new_game(diff_key, custom_seed=""):
+def start_new_game(diff_key, custom_seed="", replay_key=None, is_daily=False):
+    ensure_extension_state()
     track_player_activity(
         st.session_state.get("player_name", ""),
         ALL_MODES.get(diff_key, {}).get("name", ""),
@@ -4688,7 +4689,8 @@ def start_new_game(diff_key, custom_seed=""):
     bank_lv = st.session_state.city_upgrades.get("central_bank", 0)
     boosted_cap = int(cfg["capital"] * (1.0 + 0.05 * bank_lv))
     capital = boosted_cap
-    
+    cycle_offset = random.Random(f"{seed_code}_CYCLE").randint(0, 3)
+
     st.session_state.match_counter += 1
     st.session_state.seed_code = seed_code
     st.session_state.diff_key = diff_key
