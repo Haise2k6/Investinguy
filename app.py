@@ -4685,8 +4685,10 @@ def start_new_game(diff_key, custom_seed=""):
     p_name = st.session_state.player_name
     seed_code = normalize_seed_code(custom_seed)
     scen, out, rum, fomo, analytics = generate_round_bundle(seed_code, 1)
+    bank_lv = st.session_state.city_upgrades.get("central_bank", 0)
+    boosted_cap = int(cfg["capital"] * (1.0 + 0.05 * bank_lv))
     capital = boosted_cap
-
+    
     st.session_state.match_counter += 1
     st.session_state.seed_code = seed_code
     st.session_state.diff_key = diff_key
