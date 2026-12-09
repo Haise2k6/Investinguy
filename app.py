@@ -4685,6 +4685,7 @@ def start_new_game(diff_key, custom_seed=""):
     p_name = st.session_state.player_name
     seed_code = normalize_seed_code(custom_seed)
     scen, out, rum, fomo, analytics = generate_round_bundle(seed_code, 1)
+    capital = boosted_cap
 
     st.session_state.match_counter += 1
     st.session_state.seed_code = seed_code
