@@ -33,6 +33,12 @@ from fin_telemetry import (
     render_server_announcement,
 )
 from fin_chatbot import render_ai_chatbot
+from fin_ui_kit import (
+    inject_cyber_design_system,
+    render_animated_capital_hud,
+    render_asset_header,
+    render_tactical_card_visual,
+)
 # ==============================================================================
 # CẤU HÌNH MẬT MÃ TÁC GIẢ (BẠN CÓ THỂ ĐỔI THÀNH TÊN / KÊNH CỦA RIÊNG BẠN Ở ĐÂY)
 # ==============================================================================
@@ -5154,6 +5160,7 @@ else:
         {"label": "CRYPTO", "value": "-11.5%", "trend": "down"},
     ]
 render_market_ticker(ticker_items)
+inject_cyber_design_system()
 render_server_announcement()
 render_ai_chatbot()
 # ==============================================================================
@@ -6192,7 +6199,15 @@ elif st.session_state.stage == "playing":
                     st.session_state.active_card = "leverage"
                     trigger_sfx("card")
                     st.rerun()
-
+inject_cyber_design_system()
+render_animated_capital_hud(
+    st.session_state.get("current_capital", 100_000_000),
+    st.session_state.get("prev_capital", 100_000_000),
+    st.session_state.get("initial_capital", 100_000_000),
+    st.session_state.get("target_profit", 40_000_000),
+    st.session_state.get("current_round", 1),
+    st.session_state.get("max_rounds", 6),
+)
     col_left, col_right = st.columns([1.45, 1])
 
     with col_left:
@@ -6296,14 +6311,10 @@ elif st.session_state.stage == "playing":
                 col_hex = asset["color"]
                 ana = st.session_state.round_analytics[k]
                 with st.container(key=f"chan_box_{k}"):
-                    st.markdown(
-                        f"<div style='display:flex; justify-content:space-between; align-items:center;'>"
-                        f"<span style='font-weight:800; color:{col_hex};'>{asset['name']}</span>"
-                        f"<span style='font-size:11.5px; color:#94A3B8;'>{asset['risk_tag']} • TA/FA: <b style='color:#FBBF24;'>{ana['score']}đ</b></span>"
-                        f"</div>",
-                        unsafe_allow_html=True
-                    )
-                    st.caption(asset["desc"])
+                   with st.container(key=f"chan_box_{k}"):
+                render_asset_header(k, st.session_state.get(f"alloc_{k}", 0))
+                st.caption(f"TA/FA: {ana['score']}đ • {asset['desc']}")
+                pct = st.slider(
                     pct = st.slider(
                         f"Tỷ trọng {asset['name']} (%)",
                         min_value=0,
