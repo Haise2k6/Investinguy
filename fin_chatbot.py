@@ -27,6 +27,11 @@ def get_ai_client():
     return genai.Client(api_key=api_key)
 
 
+def _clean_html(raw_html):
+    """Xóa thụt lề đầu dòng và dòng trống để Streamlit không hiểu nhầm HTML thành Code Block."""
+    return "\n".join(line.strip() for line in raw_html.strip().splitlines() if line.strip())
+
+
 # ==============================================================================
 # 1. TOÀN BỘ KIẾN THỨC & LUẬT CHƠI CỦA WEB GAME FIN-CITY 2077
 # ==============================================================================
@@ -201,108 +206,100 @@ def _format_bubble_html(raw_text):
 def _inject_floating_widget_css(is_open):
     """CSS định vị và tạo hiệu ứng Cyberpunk Neon cho khung chat góc dưới phải."""
     if not is_open:
-        st.markdown(
-            """
-            <style>
-            @keyframes finNeonPulse {
-                0%   { box-shadow: 0 8px 24px rgba(56, 189, 248, 0.38), 0 0 0 0 rgba(56, 189, 248, 0.45); }
-                70%  { box-shadow: 0 10px 30px rgba(56, 189, 248, 0.55), 0 0 0 10px rgba(56, 189, 248, 0); }
-                100% { box-shadow: 0 8px 24px rgba(56, 189, 248, 0.38), 0 0 0 0 rgba(56, 189, 248, 0); }
-            }
-            .st-key-fin_ai_floating_box {
-                position: fixed !important;
-                bottom: 46px !important;
-                right: 22px !important;
-                width: auto !important;
-                max-width: 330px !important;
-                z-index: 999999 !important;
-            }
-            .st-key-fin_ai_floating_box button {
-                background: linear-gradient(135deg, #090D16 0%, #0F2942 55%, #164E63 100%) !important;
-                border: 1.5px solid #38BDF8 !important;
-                border-radius: 999px !important;
-                padding: 10px 20px !important;
-                animation: finNeonPulse 2.6s infinite !important;
-                text-align: left !important;
-                transition: transform 0.2s ease, border-color 0.2s ease !important;
-            }
-            .st-key-fin_ai_floating_box button:hover {
-                transform: translateY(-3px) scale(1.02) !important;
-                border-color: #FBBF24 !important;
-                background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%) !important;
-            }
-            .st-key-fin_ai_floating_box button p {
-                white-space: pre-line !important;
-                line-height: 1.35 !important;
-                font-size: 12.5px !important;
-                font-weight: 700 !important;
-                color: #F8FAFC !important;
-                margin: 0 !important;
-            }
-            </style>
-            """,
-            unsafe_allow_html=True,
-        )
+        css = """
+        <style>
+        @keyframes finNeonPulse {
+            0%   { box-shadow: 0 8px 24px rgba(56, 189, 248, 0.38), 0 0 0 0 rgba(56, 189, 248, 0.45); }
+            70%  { box-shadow: 0 10px 30px rgba(56, 189, 248, 0.55), 0 0 0 10px rgba(56, 189, 248, 0); }
+            100% { box-shadow: 0 8px 24px rgba(56, 189, 248, 0.38), 0 0 0 0 rgba(56, 189, 248, 0); }
+        }
+        .st-key-fin_ai_floating_box {
+            position: fixed !important;
+            bottom: 46px !important;
+            right: 22px !important;
+            width: auto !important;
+            max-width: 330px !important;
+            z-index: 999999 !important;
+        }
+        .st-key-fin_ai_floating_box button {
+            background: linear-gradient(135deg, #090D16 0%, #0F2942 55%, #164E63 100%) !important;
+            border: 1.5px solid #38BDF8 !important;
+            border-radius: 999px !important;
+            padding: 10px 20px !important;
+            animation: finNeonPulse 2.6s infinite !important;
+            text-align: left !important;
+            transition: transform 0.2s ease, border-color 0.2s ease !important;
+        }
+        .st-key-fin_ai_floating_box button:hover {
+            transform: translateY(-3px) scale(1.02) !important;
+            border-color: #FBBF24 !important;
+            background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%) !important;
+        }
+        .st-key-fin_ai_floating_box button p {
+            white-space: pre-line !important;
+            line-height: 1.35 !important;
+            font-size: 12.5px !important;
+            font-weight: 700 !important;
+            color: #F8FAFC !important;
+            margin: 0 !important;
+        }
+        </style>
+        """
     else:
-        st.markdown(
-            """
-            <style>
-            .st-key-fin_ai_floating_box {
-                position: fixed !important;
-                bottom: 46px !important;
-                right: 22px !important;
-                width: 405px !important;
-                max-width: calc(100vw - 24px) !important;
-                background: linear-gradient(180deg, rgba(8, 13, 26, 0.98) 0%, rgba(12, 20, 38, 0.98) 100%) !important;
-                backdrop-filter: blur(18px) !important;
-                border: 1.5px solid #38BDF8 !important;
-                border-radius: 20px !important;
-                padding: 12px 14px 12px 14px !important;
-                box-shadow: 0 20px 55px rgba(0, 0, 0, 0.88), 0 0 24px rgba(56, 189, 248, 0.22) !important;
-                z-index: 999999 !important;
-            }
-            /* Tùy chỉnh thanh cuộn khung chat mảnh gọn chuẩn Cyberpunk */
-            .st-key-fin_ai_floating_box [data-testid="stVerticalBlockBorderWrapper"]::-webkit-scrollbar {
-                width: 5px !important;
-            }
-            .st-key-fin_ai_floating_box [data-testid="stVerticalBlockBorderWrapper"]::-webkit-scrollbar-thumb {
-                background: rgba(56, 189, 248, 0.45) !important;
-                border-radius: 99px !important;
-            }
-            /* Nút gợi ý nhanh dạng chip bo tròn gọn gàng */
-            .st-key-fin_ai_floating_box button[kind="secondary"] {
-                background: rgba(15, 23, 42, 0.9) !important;
-                border: 1px solid rgba(56, 189, 248, 0.38) !important;
-                border-radius: 10px !important;
-                padding: 4px 8px !important;
-                min-height: 32px !important;
-                transition: all 0.16s ease !important;
-            }
-            .st-key-fin_ai_floating_box button[kind="secondary"]:hover {
-                border-color: #38BDF8 !important;
-                background: rgba(14, 116, 144, 0.35) !important;
-            }
-            .st-key-fin_ai_floating_box button[kind="secondary"] p {
-                font-size: 11.5px !important;
-                font-weight: 600 !important;
-                color: #E2E8F0 !important;
-            }
-            /* Ô nhập câu hỏi */
-            .st-key-fin_ai_floating_box input[type="text"] {
-                background: rgba(15, 23, 42, 0.95) !important;
-                border: 1px solid rgba(56, 189, 248, 0.45) !important;
-                border-radius: 12px !important;
-                color: #F8FAFC !important;
-                font-size: 13px !important;
-            }
-            .st-key-fin_ai_floating_box input[type="text"]:focus {
-                border-color: #38BDF8 !important;
-                box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25) !important;
-            }
-            </style>
-            """,
-            unsafe_allow_html=True,
-        )
+        css = """
+        <style>
+        .st-key-fin_ai_floating_box {
+            position: fixed !important;
+            bottom: 46px !important;
+            right: 22px !important;
+            width: 405px !important;
+            max-width: calc(100vw - 24px) !important;
+            background: linear-gradient(180deg, rgba(8, 13, 26, 0.98) 0%, rgba(12, 20, 38, 0.98) 100%) !important;
+            backdrop-filter: blur(18px) !important;
+            border: 1.5px solid #38BDF8 !important;
+            border-radius: 20px !important;
+            padding: 12px 14px 12px 14px !important;
+            box-shadow: 0 20px 55px rgba(0, 0, 0, 0.88), 0 0 24px rgba(56, 189, 248, 0.22) !important;
+            z-index: 999999 !important;
+        }
+        .st-key-fin_ai_floating_box [data-testid="stVerticalBlockBorderWrapper"]::-webkit-scrollbar {
+            width: 5px !important;
+        }
+        .st-key-fin_ai_floating_box [data-testid="stVerticalBlockBorderWrapper"]::-webkit-scrollbar-thumb {
+            background: rgba(56, 189, 248, 0.45) !important;
+            border-radius: 99px !important;
+        }
+        .st-key-fin_ai_floating_box button[kind="secondary"] {
+            background: rgba(15, 23, 42, 0.9) !important;
+            border: 1px solid rgba(56, 189, 248, 0.38) !important;
+            border-radius: 10px !important;
+            padding: 4px 8px !important;
+            min-height: 32px !important;
+            transition: all 0.16s ease !important;
+        }
+        .st-key-fin_ai_floating_box button[kind="secondary"]:hover {
+            border-color: #38BDF8 !important;
+            background: rgba(14, 116, 144, 0.35) !important;
+        }
+        .st-key-fin_ai_floating_box button[kind="secondary"] p {
+            font-size: 11.5px !important;
+            font-weight: 600 !important;
+            color: #E2E8F0 !important;
+        }
+        .st-key-fin_ai_floating_box input[type="text"] {
+            background: rgba(15, 23, 42, 0.95) !important;
+            border: 1px solid rgba(56, 189, 248, 0.45) !important;
+            border-radius: 12px !important;
+            color: #F8FAFC !important;
+            font-size: 13px !important;
+        }
+        .st-key-fin_ai_floating_box input[type="text"]:focus {
+            border-color: #38BDF8 !important;
+            box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25) !important;
+        }
+        </style>
+        """
+    st.markdown(_clean_html(css), unsafe_allow_html=True)
 
 
 def render_ai_chatbot():
@@ -332,25 +329,16 @@ def render_ai_chatbot():
         # 2. HEADER SANG TRỌNG + NÚT XÓA / THU NHỎ
         h_info, h_clear, h_close = st.columns([3.4, 0.8, 0.8])
         with h_info:
-            st.markdown(
-                """
-                <div style="display:flex; align-items:center; gap:9px; padding-top:2px;">
-                    <div style="width:32px; height:32px; border-radius:10px;
-                                background:linear-gradient(135deg,#0284C7,#38BDF8);
-                                display:flex; align-items:center; justify-content:center;
-                                font-size:17px; box-shadow:0 0 12px rgba(56,189,248,0.5);">🤖</div>
-                    <div>
-                        <div style="font-size:13.5px; font-weight:800; color:#F8FAFC; line-height:1.15;">
-                            FIN-AI 2077
-                        </div>
-                        <div style="font-size:10.5px; color:#34D399; font-weight:600;">
-                            ● Trực tuyến • Cố vấn Tài chính
-                        </div>
-                    </div>
+            header_html = """
+            <div style="display:flex; align-items:center; gap:9px; padding-top:2px;">
+                <div style="width:32px; height:32px; border-radius:10px; background:linear-gradient(135deg,#0284C7,#38BDF8); display:flex; align-items:center; justify-content:center; font-size:17px; box-shadow:0 0 12px rgba(56,189,248,0.5);">🤖</div>
+                <div>
+                    <div style="font-size:13.5px; font-weight:800; color:#F8FAFC; line-height:1.15;">FIN-AI 2077</div>
+                    <div style="font-size:10.5px; color:#34D399; font-weight:600;">● Trực tuyến • Cố vấn Tài chính</div>
                 </div>
-                """,
-                unsafe_allow_html=True,
-            )
+            </div>
+            """
+            st.markdown(_clean_html(header_html), unsafe_allow_html=True)
         with h_clear:
             if st.button("🗑️", help="Làm mới hội thoại", use_container_width=True, key="btn_clear_fin_ai"):
                 st.session_state.fin_chat_history = st.session_state.fin_chat_history[:1]
@@ -365,19 +353,15 @@ def render_ai_chatbot():
         max_rnd = st.session_state.get("max_rounds", 6)
         cur_cap = st.session_state.get("current_capital", 100_000_000) / 1_000_000
         stage_label = "Đang trong trận" if st.session_state.get("stage") == "playing" else "Sảnh FIN-CITY"
-        st.markdown(
-            f"""
-            <div style="background:rgba(14,116,144,0.22); border:1px solid rgba(56,189,248,0.3);
-                        border-radius:8px; padding:5px 10px; margin:6px 0 8px 0;
-                        display:flex; justify-content:space-between; font-size:11px; color:#BAE6FD;">
-                <span>📡 <b>{stage_label}</b></span>
-                <span>Vòng <b>{rnd}/{max_rnd}</b> • Vốn <b>{cur_cap:,.1f}M đ</b></span>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+        hud_html = f"""
+        <div style="background:rgba(14,116,144,0.22); border:1px solid rgba(56,189,248,0.3); border-radius:8px; padding:5px 10px; margin:6px 0 8px 0; display:flex; justify-content:space-between; font-size:11px; color:#BAE6FD;">
+            <span>📡 <b>{stage_label}</b></span>
+            <span>Vòng <b>{rnd}/{max_rnd}</b> • Vốn <b>{cur_cap:,.1f}M đ</b></span>
+        </div>
+        """
+        st.markdown(_clean_html(hud_html), unsafe_allow_html=True)
 
-        # 4. LƯỚI 4 NÚT HỎI NHANH (2x2 - KHÔNG BỊ CẮT CHỮ)
+        # 4. LƯỚI 4 NÚT HỎI NHANH (2x2)
         quick_prompt = None
         r1_c1, r1_c2 = st.columns(2)
         with r1_c1:
@@ -398,43 +382,21 @@ def render_ai_chatbot():
         # 5. KHUNG BONG BÓNG HỘI THOẠI TRÁI - PHẢI
         chat_box = st.container(height=235)
         with chat_box:
-            bubbles_html = ['<div style="display:flex; flex-direction:column; gap:10px; padding:4px 2px;">']
+            bubbles = ['<div style="display:flex; flex-direction:column; gap:10px; padding:4px 2px;">']
             for msg in st.session_state.fin_chat_history:
                 formatted_txt = _format_bubble_html(msg["content"])
                 if msg["role"] == "user":
-                    bubbles_html.append(
-                        f"""
-                        <div style="align-self:flex-end; max-width:84%;
-                                    background:linear-gradient(135deg, #0284C7 0%, #2563EB 100%);
-                                    color:#FFFFFF; padding:9px 13px;
-                                    border-radius:16px 16px 4px 16px;
-                                    font-size:12.8px; line-height:1.45;
-                                    box-shadow:0 4px 14px rgba(2,132,199,0.35);">
-                            {formatted_txt}
-                        </div>
-                        """
+                    bubbles.append(
+                        f'<div style="align-self:flex-end; max-width:84%; background:linear-gradient(135deg, #0284C7 0%, #2563EB 100%); color:#FFFFFF; padding:9px 13px; border-radius:16px 16px 4px 16px; font-size:12.8px; line-height:1.45; box-shadow:0 4px 14px rgba(2,132,199,0.35);">{formatted_txt}</div>'
                     )
                 else:
-                    bubbles_html.append(
-                        f"""
-                        <div style="align-self:flex-start; max-width:88%;
-                                    background:rgba(15, 23, 42, 0.95);
-                                    border:1px solid rgba(56, 189, 248, 0.35);
-                                    border-left:3px solid #38BDF8;
-                                    color:#E2E8F0; padding:9px 13px;
-                                    border-radius:16px 16px 16px 4px;
-                                    font-size:12.8px; line-height:1.48;
-                                    box-shadow:0 4px 14px rgba(0,0,0,0.4);">
-                            <div style="font-size:10px; font-weight:800; color:#38BDF8;
-                                        letter-spacing:0.4px; margin-bottom:3px;">
-                                🤖 FIN-AI 2077
-                            </div>
-                            {formatted_txt}
-                        </div>
-                        """
+                    bubbles.append(
+                        f'<div style="align-self:flex-start; max-width:88%; background:rgba(15, 23, 42, 0.95); border:1px solid rgba(56, 189, 248, 0.35); border-left:3px solid #38BDF8; color:#E2E8F0; padding:9px 13px; border-radius:16px 16px 16px 4px; font-size:12.8px; line-height:1.48; box-shadow:0 4px 14px rgba(0,0,0,0.4);">'
+                        f'<div style="font-size:10px; font-weight:800; color:#38BDF8; letter-spacing:0.4px; margin-bottom:3px;">🤖 FIN-AI 2077</div>'
+                        f'{formatted_txt}</div>'
                     )
-            bubbles_html.append("</div>")
-            st.markdown("".join(bubbles_html), unsafe_allow_html=True)
+            bubbles.append("</div>")
+            st.markdown("".join(bubbles), unsafe_allow_html=True)
 
         # 6. THANH NHẬP CÂU HỎI
         with st.form("fin_ai_chat_form", clear_on_submit=True):
