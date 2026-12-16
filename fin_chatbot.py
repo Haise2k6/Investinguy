@@ -1,4 +1,6 @@
 import os
+import re
+import html
 import streamlit as st
 from google import genai
 from google.genai import types
@@ -119,23 +121,23 @@ def _build_live_game_context():
 
 
 # ==============================================================================
-# 3. GỌI GEMINI API VỚI LUẬT CHẶN CÂU HỎI NGOÀI PHẠM VI GAME
+# 3. GỌI GEMINI API VỚI MODEL DỰ PHÒNG & LUẬT CHẶN NGOÀI LỀ
 # ==============================================================================
 def _ask_gemini(user_prompt):
     """Gửi câu hỏi kèm từ điển game và trạng thái hiện tại tới Gemini."""
     client = get_ai_client()
     if client is None:
-        return "⚠️ Chưa cấu hình `GOOGLE_API_KEY` trong Streamlit Secrets nên Trợ lý AI chưa thể kết nối."
+        return "⚠️ Chưa cấu hình **GOOGLE_API_KEY** trong Streamlit Secrets nên Trợ lý AI chưa thể kết nối."
 
     system_prompt = f"""Bạn là **Trợ lý AI chính thức của web game FIN-CITY 2077**.
 
 NHIỆM VỤ CỦA BẠN:
 1. Trả lời chính xác, dễ hiểu mọi câu hỏi liên quan đến web game **FIN-CITY 2077**: luật chơi, cách thắng, 5 kênh đầu tư (Trái phiếu, Vàng SJC, Cổ phiếu VN30, Tech/AI, Crypto), chế độ chơi, Mã Trận Đấu (Seed Code), thẻ chiến thuật, bán khống, combo phòng hộ, Chợ Đen, nâng cấp Đô Thị, FinCoin, Mã Hộ Chiếu (FINPASS-), Bảng Xếp Hạng, hoặc phân tích tình hình ván đấu hiện tại của người chơi.
-2. Trả lời bằng tiếng Việt ngắn gọn, rõ ý (khoảng 3–5 câu), thân thiện và đúng chất cố vấn tài chính cyberpunk. Không tiết lộ trước kết quả ngẫu nhiên chưa mở của vòng chơi.
+2. Trả lời bằng tiếng Việt ngắn gọn, rõ ý (khoảng 3–5 câu), thân thiện và đúng chất cố vấn tài chính cyberpunk. Dùng **in đậm** cho từ khóa quan trọng. Không tiết lộ trước kết quả ngẫu nhiên chưa mở của vòng chơi.
 
 QUY TẮC BẮT BUỘC KHI CÂU HỎI NẰM NGOÀI PHẠM VI GAME:
-- Nếu người chơi hỏi về các chủ đề KHÔNG liên quan đến web game FIN-CITY 2077 (ví dụ: hỏi thời tiết, toán học, lập trình, giải trí, đời tư, tin tức ngoài đời không thuộc game...) HOẶC hỏi về tính năng chưa được xây dựng trong game (ví dụ: nạp tiền thật, rút tiền mặt, giao dịch bất động sản, đấu PvP trực tiếp...):
-- KHÔNG tự bịa tính năng và KHÔNG trả lời lan man sang chủ đề ngoài game. Hãy trả lời lịch sự đúng tinh thần sau:
+- Nếu người chơi hỏi về các chủ đề KHÔNG liên quan đến web game FIN-CITY 2077 hoặc hỏi về tính năng chưa được xây dựng trong game:
+- KHÔNG tự bịa tính năng và KHÔNG trả lời lan man. Hãy trả lời lịch sự:
   "🚧 Nội dung hoặc tính năng này hiện **chưa được cập nhật** trong hệ thống **FIN-CITY 2077**! Bạn có thể hỏi mình về luật chơi, cách chia vốn 5 kênh đầu tư, thẻ chiến thuật, Chợ Đen, nâng cấp Đô Thị hoặc tình hình ván đấu hiện tại nhé."
 
 === KIẾN THỨC HỆ THỐNG FIN-CITY 2077 ===
@@ -156,51 +158,78 @@ QUY TẮC BẮT BUỘC KHI CÂU HỎI NẰM NGOÀI PHẠM VI GAME:
             )
         )
 
-    try:
-        response = client.models.generate_content(
-            model=GEMINI_MODEL,
-            contents=contents,
-            config=types.GenerateContentConfig(
-                system_instruction=system_prompt,
-                temperature=0.35,
-                max_output_tokens=550,
-            ),
-        )
-        return (response.text or "").strip() or "Tín hiệu mạng FIN-CITY đang nhiễu, bạn gửi lại câu hỏi nhé!"
-    except Exception as e:
-        return f"⚠️ Lỗi kết nối Gemini ({type(e).__name__}). Hãy kiểm tra lại API Key hoặc model `{GEMINI_MODEL}`."
+    candidate_models = [GEMINI_MODEL, "gemini-2.5-flash", "gemini-2.5-flash-lite"]
+    last_error = ""
+
+    for model_name in candidate_models:
+        try:
+            response = client.models.generate_content(
+                model=model_name,
+                contents=contents,
+                config=types.GenerateContentConfig(
+                    system_instruction=system_prompt,
+                    temperature=0.35,
+                    max_output_tokens=550,
+                ),
+            )
+            return (response.text or "").strip() or "Tín hiệu mạng FIN-CITY đang nhiễu, bạn gửi lại câu hỏi nhé!"
+        except Exception as e:
+            err_msg = str(e)
+            last_error = err_msg
+            if "404" in err_msg or "NOT_FOUND" in err_msg or "not found" in err_msg.lower():
+                continue
+            if "API_KEY_INVALID" in err_msg or "400" in err_msg:
+                return "⚠️ **GOOGLE_API_KEY** chưa hợp lệ hoặc dự án đang bị hạn chế (Restricted). Hãy kiểm tra lại Key trong Secrets."
+            if "429" in err_msg or "RESOURCE_EXHAUSTED" in err_msg:
+                return "⏳ API Key đang chạm giới hạn lượt gọi miễn phí mỗi phút. Bạn đợi khoảng 20 giây rồi gửi lại nhé!"
+            break
+
+    return f"⚠️ Không thể kết nối Gemini: {last_error[:150]}"
 
 
 # ==============================================================================
-# 4. GIAO DIỆN BONG BÓNG NỔI GÓC DƯỚI BÊN PHẢI MÀN HÌNH
+# 4. GIAO DIỆN CYBERPUNK HUD FLOATING WIDGET
 # ==============================================================================
+def _format_bubble_html(raw_text):
+    """Chuyển đổi văn bản an toàn sang HTML có hỗ trợ in đậm và xuống dòng."""
+    safe = html.escape(str(raw_text))
+    safe = re.sub(r"\*\*(.+?)\*\*", r"<strong style='color:#7DD3FC;'>\1</strong>", safe)
+    safe = safe.replace("\n", "<br>")
+    return safe
+
+
 def _inject_floating_widget_css(is_open):
-    """Định vị khung Chatbot cố định ở góc dưới bên phải màn hình."""
+    """CSS định vị và tạo hiệu ứng Cyberpunk Neon cho khung chat góc dưới phải."""
     if not is_open:
         st.markdown(
             """
             <style>
+            @keyframes finNeonPulse {
+                0%   { box-shadow: 0 8px 24px rgba(56, 189, 248, 0.38), 0 0 0 0 rgba(56, 189, 248, 0.45); }
+                70%  { box-shadow: 0 10px 30px rgba(56, 189, 248, 0.55), 0 0 0 10px rgba(56, 189, 248, 0); }
+                100% { box-shadow: 0 8px 24px rgba(56, 189, 248, 0.38), 0 0 0 0 rgba(56, 189, 248, 0); }
+            }
             .st-key-fin_ai_floating_box {
                 position: fixed !important;
                 bottom: 46px !important;
                 right: 22px !important;
                 width: auto !important;
-                max-width: 315px !important;
+                max-width: 330px !important;
                 z-index: 999999 !important;
             }
             .st-key-fin_ai_floating_box button {
-                background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%) !important;
+                background: linear-gradient(135deg, #090D16 0%, #0F2942 55%, #164E63 100%) !important;
                 border: 1.5px solid #38BDF8 !important;
                 border-radius: 999px !important;
-                padding: 10px 18px !important;
-                box-shadow: 0 10px 28px rgba(2, 132, 199, 0.45) !important;
+                padding: 10px 20px !important;
+                animation: finNeonPulse 2.6s infinite !important;
                 text-align: left !important;
-                transition: transform 0.18s ease, box-shadow 0.18s ease !important;
+                transition: transform 0.2s ease, border-color 0.2s ease !important;
             }
             .st-key-fin_ai_floating_box button:hover {
-                transform: translateY(-2px) !important;
+                transform: translateY(-3px) scale(1.02) !important;
                 border-color: #FBBF24 !important;
-                box-shadow: 0 14px 32px rgba(251, 191, 36, 0.35) !important;
+                background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%) !important;
             }
             .st-key-fin_ai_floating_box button p {
                 white-space: pre-line !important;
@@ -222,15 +251,53 @@ def _inject_floating_widget_css(is_open):
                 position: fixed !important;
                 bottom: 46px !important;
                 right: 22px !important;
-                width: 385px !important;
-                max-width: calc(100vw - 28px) !important;
-                background: rgba(9, 14, 28, 0.97) !important;
-                backdrop-filter: blur(14px) !important;
+                width: 405px !important;
+                max-width: calc(100vw - 24px) !important;
+                background: linear-gradient(180deg, rgba(8, 13, 26, 0.98) 0%, rgba(12, 20, 38, 0.98) 100%) !important;
+                backdrop-filter: blur(18px) !important;
                 border: 1.5px solid #38BDF8 !important;
-                border-radius: 18px !important;
-                padding: 12px 14px 10px 14px !important;
-                box-shadow: 0 16px 44px rgba(0, 0, 0, 0.82) !important;
+                border-radius: 20px !important;
+                padding: 12px 14px 12px 14px !important;
+                box-shadow: 0 20px 55px rgba(0, 0, 0, 0.88), 0 0 24px rgba(56, 189, 248, 0.22) !important;
                 z-index: 999999 !important;
+            }
+            /* Tùy chỉnh thanh cuộn khung chat mảnh gọn chuẩn Cyberpunk */
+            .st-key-fin_ai_floating_box [data-testid="stVerticalBlockBorderWrapper"]::-webkit-scrollbar {
+                width: 5px !important;
+            }
+            .st-key-fin_ai_floating_box [data-testid="stVerticalBlockBorderWrapper"]::-webkit-scrollbar-thumb {
+                background: rgba(56, 189, 248, 0.45) !important;
+                border-radius: 99px !important;
+            }
+            /* Nút gợi ý nhanh dạng chip bo tròn gọn gàng */
+            .st-key-fin_ai_floating_box button[kind="secondary"] {
+                background: rgba(15, 23, 42, 0.9) !important;
+                border: 1px solid rgba(56, 189, 248, 0.38) !important;
+                border-radius: 10px !important;
+                padding: 4px 8px !important;
+                min-height: 32px !important;
+                transition: all 0.16s ease !important;
+            }
+            .st-key-fin_ai_floating_box button[kind="secondary"]:hover {
+                border-color: #38BDF8 !important;
+                background: rgba(14, 116, 144, 0.35) !important;
+            }
+            .st-key-fin_ai_floating_box button[kind="secondary"] p {
+                font-size: 11.5px !important;
+                font-weight: 600 !important;
+                color: #E2E8F0 !important;
+            }
+            /* Ô nhập câu hỏi */
+            .st-key-fin_ai_floating_box input[type="text"] {
+                background: rgba(15, 23, 42, 0.95) !important;
+                border: 1px solid rgba(56, 189, 248, 0.45) !important;
+                border-radius: 12px !important;
+                color: #F8FAFC !important;
+                font-size: 13px !important;
+            }
+            .st-key-fin_ai_floating_box input[type="text"]:focus {
+                border-color: #38BDF8 !important;
+                box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25) !important;
             }
             </style>
             """,
@@ -239,12 +306,12 @@ def _inject_floating_widget_css(is_open):
 
 
 def render_ai_chatbot():
-    """Hiển thị bong bóng chat nổi ở góc dưới bên phải trang."""
+    """Hiển thị bong bóng chat nổi Cyberpunk HUD ở góc dưới bên phải trang."""
     if "fin_chat_history" not in st.session_state:
         st.session_state.fin_chat_history = [
             {
                 "role": "assistant",
-                "content": "Chào bạn! Tôi là **Trợ lý AI FIN-CITY**. Bạn cần giải đáp luật chơi, tính năng trong game hay phân tích cách chia vốn vòng này?",
+                "content": "Chào cư dân FIN-CITY! Tôi là **FIN-AI 2077**. Bạn cần giải đáp luật chơi, tính năng trong game hay phân tích cách chia vốn vòng này?",
             }
         ]
     if "fin_chat_open" not in st.session_state:
@@ -254,22 +321,38 @@ def render_ai_chatbot():
     _inject_floating_widget_css(is_open)
 
     with st.container(key="fin_ai_floating_box"):
+        # 1. TRẠNG THÁI THU GỌN: Viên thuốc phát sáng góc dưới phải
         if not is_open:
-            pill_label = "🤖 Trợ lý AI FIN-CITY\nEm sẵn sàng hỗ trợ Nhà Đầu Tư ✨"
+            pill_label = "🤖 Trợ lý AI FIN-CITY  🟢\nEm sẵn sàng hỗ trợ Nhà Đầu Tư ✨"
             if st.button(pill_label, key="btn_open_fin_ai"):
                 st.session_state.fin_chat_open = True
                 st.rerun()
             return
 
-        h_left, h_clear, h_close = st.columns([3.2, 0.9, 0.9])
-        with h_left:
+        # 2. HEADER SANG TRỌNG + NÚT XÓA / THU NHỎ
+        h_info, h_clear, h_close = st.columns([3.4, 0.8, 0.8])
+        with h_info:
             st.markdown(
-                "<div style='font-size:14px; font-weight:800; color:#38BDF8; padding-top:4px;'>"
-                "🤖 Trợ lý AI FIN-CITY</div>",
+                """
+                <div style="display:flex; align-items:center; gap:9px; padding-top:2px;">
+                    <div style="width:32px; height:32px; border-radius:10px;
+                                background:linear-gradient(135deg,#0284C7,#38BDF8);
+                                display:flex; align-items:center; justify-content:center;
+                                font-size:17px; box-shadow:0 0 12px rgba(56,189,248,0.5);">🤖</div>
+                    <div>
+                        <div style="font-size:13.5px; font-weight:800; color:#F8FAFC; line-height:1.15;">
+                            FIN-AI 2077
+                        </div>
+                        <div style="font-size:10.5px; color:#34D399; font-weight:600;">
+                            ● Trực tuyến • Cố vấn Tài chính
+                        </div>
+                    </div>
+                </div>
+                """,
                 unsafe_allow_html=True,
             )
         with h_clear:
-            if st.button("🗑️", help="Xóa lịch sử chat", use_container_width=True, key="btn_clear_fin_ai"):
+            if st.button("🗑️", help="Làm mới hội thoại", use_container_width=True, key="btn_clear_fin_ai"):
                 st.session_state.fin_chat_history = st.session_state.fin_chat_history[:1]
                 st.rerun()
         with h_close:
@@ -277,40 +360,98 @@ def render_ai_chatbot():
                 st.session_state.fin_chat_open = False
                 st.rerun()
 
-        q1, q2, q3 = st.columns(3)
+        # 3. THANH HUD TRẠNG THÁI VÁN ĐẤU TRỰC TIẾP
+        rnd = st.session_state.get("current_round", 1)
+        max_rnd = st.session_state.get("max_rounds", 6)
+        cur_cap = st.session_state.get("current_capital", 100_000_000) / 1_000_000
+        stage_label = "Đang trong trận" if st.session_state.get("stage") == "playing" else "Sảnh FIN-CITY"
+        st.markdown(
+            f"""
+            <div style="background:rgba(14,116,144,0.22); border:1px solid rgba(56,189,248,0.3);
+                        border-radius:8px; padding:5px 10px; margin:6px 0 8px 0;
+                        display:flex; justify-content:space-between; font-size:11px; color:#BAE6FD;">
+                <span>📡 <b>{stage_label}</b></span>
+                <span>Vòng <b>{rnd}/{max_rnd}</b> • Vốn <b>{cur_cap:,.1f}M đ</b></span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        # 4. LƯỚI 4 NÚT HỎI NHANH (2x2 - KHÔNG BỊ CẮT CHỮ)
         quick_prompt = None
-        with q1:
-            if st.button("📊 Vòng này", use_container_width=True, key="ai_q_round"):
+        r1_c1, r1_c2 = st.columns(2)
+        with r1_c1:
+            if st.button("📊 Phân tích vòng này", use_container_width=True, key="ai_q_round"):
                 quick_prompt = "Phân tích tình hình vòng hiện tại của tôi và gợi ý cách chia vốn."
-        with q2:
-            if st.button("📘 Luật & Tính năng", use_container_width=True, key="ai_q_rules"):
+        with r1_c2:
+            if st.button("📘 Luật & Cách thắng", use_container_width=True, key="ai_q_rules"):
                 quick_prompt = "Giải thích ngắn gọn các tính năng chính và cách thắng trong FIN-CITY 2077."
-        with q3:
+
+        r2_c1, r2_c2 = st.columns(2)
+        with r2_c1:
             if st.button("🃏 Thẻ & Chợ Đen", use_container_width=True, key="ai_q_cards"):
                 quick_prompt = "Thẻ chiến thuật, bán khống và Chợ Đen hoạt động như thế nào?"
+        with r2_c2:
+            if st.button("🏙️ Đô Thị & FinCoin", use_container_width=True, key="ai_q_meta"):
+                quick_prompt = "FinCoin, Nâng cấp Đô Thị và Mã Hộ Chiếu FINPASS dùng để làm gì?"
 
-        chat_box = st.container(height=245)
+        # 5. KHUNG BONG BÓNG HỘI THOẠI TRÁI - PHẢI
+        chat_box = st.container(height=235)
         with chat_box:
+            bubbles_html = ['<div style="display:flex; flex-direction:column; gap:10px; padding:4px 2px;">']
             for msg in st.session_state.fin_chat_history:
-                avatar = "🤖" if msg["role"] == "assistant" else "🧑‍💼"
-                with st.chat_message(msg["role"], avatar=avatar):
-                    st.markdown(msg["content"])
+                formatted_txt = _format_bubble_html(msg["content"])
+                if msg["role"] == "user":
+                    bubbles_html.append(
+                        f"""
+                        <div style="align-self:flex-end; max-width:84%;
+                                    background:linear-gradient(135deg, #0284C7 0%, #2563EB 100%);
+                                    color:#FFFFFF; padding:9px 13px;
+                                    border-radius:16px 16px 4px 16px;
+                                    font-size:12.8px; line-height:1.45;
+                                    box-shadow:0 4px 14px rgba(2,132,199,0.35);">
+                            {formatted_txt}
+                        </div>
+                        """
+                    )
+                else:
+                    bubbles_html.append(
+                        f"""
+                        <div style="align-self:flex-start; max-width:88%;
+                                    background:rgba(15, 23, 42, 0.95);
+                                    border:1px solid rgba(56, 189, 248, 0.35);
+                                    border-left:3px solid #38BDF8;
+                                    color:#E2E8F0; padding:9px 13px;
+                                    border-radius:16px 16px 16px 4px;
+                                    font-size:12.8px; line-height:1.48;
+                                    box-shadow:0 4px 14px rgba(0,0,0,0.4);">
+                            <div style="font-size:10px; font-weight:800; color:#38BDF8;
+                                        letter-spacing:0.4px; margin-bottom:3px;">
+                                🤖 FIN-AI 2077
+                            </div>
+                            {formatted_txt}
+                        </div>
+                        """
+                    )
+            bubbles_html.append("</div>")
+            st.markdown("".join(bubbles_html), unsafe_allow_html=True)
 
+        # 6. THANH NHẬP CÂU HỎI
         with st.form("fin_ai_chat_form", clear_on_submit=True):
             c_in, c_send = st.columns([3.6, 1.1])
             with c_in:
                 typed_msg = st.text_input(
                     "Hỏi AI:",
-                    placeholder="Hỏi mọi thứ về FIN-CITY 2077...",
+                    placeholder="Nhập câu hỏi về FIN-CITY 2077...",
                     label_visibility="collapsed",
                 )
             with c_send:
-                submitted = st.form_submit_button("Gửi", type="primary", use_container_width=True)
+                submitted = st.form_submit_button("Gửi ➤", type="primary", use_container_width=True)
 
         final_question = quick_prompt or (typed_msg.strip() if submitted and typed_msg.strip() else None)
         if final_question:
             st.session_state.fin_chat_history.append({"role": "user", "content": final_question})
-            with st.spinner("Đang tra cứu dữ liệu FIN-CITY..."):
+            with st.spinner("⚡ Đang phân tích dữ liệu FIN-CITY..."):
                 reply = _ask_gemini(final_question)
             st.session_state.fin_chat_history.append({"role": "assistant", "content": reply})
             st.rerun()
