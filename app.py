@@ -6200,14 +6200,14 @@ elif st.session_state.stage == "playing":
                     trigger_sfx("card")
                     st.rerun()
 inject_cyber_design_system()
-render_animated_capital_hud(
-    st.session_state.get("current_capital", 100_000_000),
-    st.session_state.get("prev_capital", 100_000_000),
-    st.session_state.get("initial_capital", 100_000_000),
-    st.session_state.get("target_profit", 40_000_000),
-    st.session_state.get("current_round", 1),
-    st.session_state.get("max_rounds", 6),
-)
+    render_animated_capital_hud(
+        st.session_state.get("current_capital", 100_000_000),
+        st.session_state.get("prev_capital", 100_000_000),
+        st.session_state.get("initial_capital", 100_000_000),
+        st.session_state.get("target_profit", 40_000_000),
+        st.session_state.get("current_round", 1),
+        st.session_state.get("max_rounds", 6),
+    )
     col_left, col_right = st.columns([1.45, 1])
 
     with col_left:
