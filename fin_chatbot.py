@@ -219,7 +219,7 @@ def _inject_floating_widget_css(is_open):
             right: 22px !important;
             width: auto !important;
             max-width: 330px !important;
-            z-index: 999999 !important;
+            z-index: 9999 !important;
         }
         .st-key-fin_ai_floating_box button {
             background: linear-gradient(135deg, #090D16 0%, #0F2942 55%, #164E63 100%) !important;
@@ -254,13 +254,17 @@ def _inject_floating_widget_css(is_open):
             right: 22px !important;
             width: 405px !important;
             max-width: calc(100vw - 24px) !important;
-            background: linear-gradient(180deg, rgba(8, 13, 26, 0.98) 0%, rgba(12, 20, 38, 0.98) 100%) !important;
-            backdrop-filter: blur(18px) !important;
+            background: linear-gradient(180deg, #070B16 0%, #0C1426 100%) !important;
             border: 1.5px solid #38BDF8 !important;
             border-radius: 20px !important;
             padding: 12px 14px 12px 14px !important;
-            box-shadow: 0 20px 55px rgba(0, 0, 0, 0.88), 0 0 24px rgba(56, 189, 248, 0.22) !important;
-            z-index: 999999 !important;
+            box-shadow: 0 20px 55px rgba(0, 0, 0, 0.88), 0 0 24px rgba(56, 189, 248, 0.25) !important;
+            z-index: 9999 !important;
+        }
+        .st-key-fin_ai_floating_box [data-testid="stForm"] {
+            border: none !important;
+            padding: 0 !important;
+            background: transparent !important;
         }
         .st-key-fin_ai_floating_box [data-testid="stVerticalBlockBorderWrapper"]::-webkit-scrollbar {
             width: 5px !important;
@@ -270,7 +274,7 @@ def _inject_floating_widget_css(is_open):
             border-radius: 99px !important;
         }
         .st-key-fin_ai_floating_box button[kind="secondary"] {
-            background: rgba(15, 23, 42, 0.9) !important;
+            background: #0F172A !important;
             border: 1px solid rgba(56, 189, 248, 0.38) !important;
             border-radius: 10px !important;
             padding: 4px 8px !important;
@@ -279,7 +283,7 @@ def _inject_floating_widget_css(is_open):
         }
         .st-key-fin_ai_floating_box button[kind="secondary"]:hover {
             border-color: #38BDF8 !important;
-            background: rgba(14, 116, 144, 0.35) !important;
+            background: #164E63 !important;
         }
         .st-key-fin_ai_floating_box button[kind="secondary"] p {
             font-size: 11.5px !important;
@@ -287,7 +291,7 @@ def _inject_floating_widget_css(is_open):
             color: #E2E8F0 !important;
         }
         .st-key-fin_ai_floating_box input[type="text"] {
-            background: rgba(15, 23, 42, 0.95) !important;
+            background: #0F172A !important;
             border: 1px solid rgba(56, 189, 248, 0.45) !important;
             border-radius: 12px !important;
             color: #F8FAFC !important;
@@ -300,7 +304,6 @@ def _inject_floating_widget_css(is_open):
         </style>
         """
     st.markdown(_clean_html(css), unsafe_allow_html=True)
-
 
 def render_ai_chatbot():
     """Hiển thị bong bóng chat nổi Cyberpunk HUD ở góc dưới bên phải trang."""
