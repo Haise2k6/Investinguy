@@ -32,7 +32,7 @@ from fin_telemetry import (
     track_match_end,
     render_server_announcement,
 )
-
+from fin_chatbot import render_ai_chatbot
 # ==============================================================================
 # CẤU HÌNH MẬT MÃ TÁC GIẢ (BẠN CÓ THỂ ĐỔI THÀNH TÊN / KÊNH CỦA RIÊNG BẠN Ở ĐÂY)
 # ==============================================================================
@@ -5155,6 +5155,7 @@ else:
     ]
 render_market_ticker(ticker_items)
 render_server_announcement()
+render_ai_chatbot()
 # ==============================================================================
 # THANH TIỆN ÍCH TRÊN CÙNG (ÂM THANH + CỬA HÀNG + THÀNH TỰU + BXH)
 # ==============================================================================
