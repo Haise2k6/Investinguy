@@ -4439,7 +4439,7 @@ def render_market_analysis_terminal(analytics_dict, round_num):
 # --- FULLSCREEN CINEMATIC INTRO: MÀN HÌNH MỞ ĐẦU TRƯỚC KHI NHẬP TÊN ---
 def render_fin_city_intro_clip():
     """Hiển thị intro toàn màn hình; tự đóng sau 11.5 giây hoặc khi người chơi bỏ qua."""
-    play_anime_intro(duration_ms=6500)
+    play_anime_intro(duration_ms=15000)
     return  # <--- Thêm 2 dòng này, toàn bộ intro_html cũ phía dưới sẽ tự được bỏ qua
     intro_html = r"""<!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
