@@ -6199,7 +6199,7 @@ elif st.session_state.stage == "playing":
                     st.session_state.active_card = "leverage"
                     trigger_sfx("card")
                     st.rerun()
-inject_cyber_design_system()
+    inject_cyber_design_system()
     render_animated_capital_hud(
         st.session_state.get("current_capital", 100_000_000),
         st.session_state.get("prev_capital", 100_000_000),
