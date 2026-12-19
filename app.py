@@ -2493,6 +2493,7 @@ def load_all_npc_sprites():
 
 # --- COMPONENT 1: NỀN ĐÔ THỊ CYBERPUNK 3D BIẾN HÌNH THEO KHẨU VỊ RỦI RO ---
 def render_fullscreen_cyberpunk_city(mood_state="neutral", growth_ratio=1.0, risk_appetite="balanced"):
+    inject_cosmic_bg()
     return  # Tắt nền Cyberpunk 3D cũ để hiện nền hành tinh fin_bg.py
     payload = json.dumps({
         "mood": mood_state,
