@@ -58,18 +58,18 @@ footer,
 .block-container,
 section.main .block-container {
     position: relative !important;
-    z-index: 1 !important;
-    max-width: 1220px !important;
+    z-index: 2 !important;
+    max-width: 1240px !important;
     min-height: 100vh !important;
     margin: 0 auto !important;
-    padding: 0.9rem 1.4rem 1.1rem 1.4rem !important;
+    padding: 0.7rem 1.4rem 3.1rem 1.4rem !important;
     display: flex !important;
     flex-direction: column !important;
     justify-content: center !important;
 }
 
 [data-testid="stVerticalBlock"] {
-    gap: 0.55rem !important;
+    gap: 0.45rem !important;
 }
 
 div[data-testid="stElementContainer"]:has(.fin-scene),
@@ -86,6 +86,20 @@ div.element-container:has(.fin-scene) {
     overflow: visible !important;
 }
 
+div[data-testid="stElementContainer"]:has(.fin-auth-ticker),
+div.element-container:has(.fin-auth-ticker) {
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: 0 !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    z-index: 25 !important;
+    overflow: visible !important;
+}
+
 .fin-scene {
     position: fixed;
     inset: 0;
@@ -95,31 +109,40 @@ div.element-container:has(.fin-scene) {
     pointer-events: none;
     overflow: hidden;
     background:
-        radial-gradient(ellipse at 50% 60%, rgba(126, 34, 206, 0.34) 0%, rgba(28, 6, 70, 0.25) 40%, rgba(5, 0, 20, 0.96) 78%),
-        linear-gradient(180deg, #040012 0%, #0d0229 48%, #1d0442 62%, #070019 100%);
+        radial-gradient(ellipse at 50% 64%, rgba(192, 38, 211, 0.36) 0%, rgba(56, 12, 118, 0.28) 38%, rgba(5, 0, 20, 0.98) 78%),
+        linear-gradient(180deg, #040012 0%, #0d0229 48%, #21054a 65%, #070019 100%);
 }
 
 .fin-orb {
     position: absolute;
     border-radius: 50%;
     filter: blur(72px);
-    opacity: 0.42;
+    opacity: 0.45;
 }
 .fin-orb-pink {
     width: 44vw;
     height: 44vw;
     left: -10vw;
-    top: 8vh;
+    top: 10vh;
     background: radial-gradient(circle, #ff2bd6 0%, transparent 68%);
     animation: finOrbA 11s ease-in-out infinite;
 }
 .fin-orb-cyan {
-    width: 40vw;
-    height: 40vw;
+    width: 42vw;
+    height: 42vw;
     right: -10vw;
-    top: 14vh;
+    top: 16vh;
     background: radial-gradient(circle, #00e5ff 0%, transparent 68%);
     animation: finOrbB 13s ease-in-out infinite;
+}
+.fin-orb-floor {
+    width: 68vw;
+    height: 28vh;
+    left: 16vw;
+    bottom: -6vh;
+    background: radial-gradient(ellipse, rgba(0, 229, 255, 0.34) 0%, rgba(255, 43, 214, 0.24) 45%, transparent 72%);
+    filter: blur(48px);
+    opacity: 0.85;
 }
 @keyframes finOrbA {
     0%, 100% { transform: translate(0, 0) scale(1); }
@@ -135,24 +158,75 @@ div.element-container:has(.fin-scene) {
     left: 50%;
     bottom: 35vh;
     transform: translateX(-50%);
-    width: 310px;
-    height: 155px;
+    width: 320px;
+    height: 160px;
     overflow: hidden;
-    opacity: 0.62;
+    opacity: 0.78;
+    z-index: 1;
 }
 .fin-sun {
-    width: 310px;
-    height: 310px;
+    width: 320px;
+    height: 320px;
     border-radius: 50%;
     background:
         repeating-linear-gradient(180deg, transparent 0px, transparent 15px, #12032f 15px, #12032f 21px),
-        linear-gradient(180deg, #ffdd57 0%, #ff2bd6 48%, #7c3aed 100%);
-    box-shadow: 0 0 85px rgba(255, 43, 214, 0.62), 0 0 130px rgba(0, 229, 255, 0.25);
-    animation: finSunPulse 6s ease-in-out infinite;
+        linear-gradient(180deg, #ffe066 0%, #ff6b6b 34%, #ff2bd6 62%, #7c3aed 100%);
+    box-shadow: 0 0 95px rgba(255, 43, 214, 0.78), 0 0 150px rgba(0, 229, 255, 0.35);
+    animation: finSunPulse 5.5s ease-in-out infinite;
 }
 @keyframes finSunPulse {
     0%, 100% { filter: brightness(1); }
-    50% { filter: brightness(1.18); }
+    50% { filter: brightness(1.22); }
+}
+
+.fin-horizon-flare {
+    position: absolute;
+    left: 50%;
+    bottom: 31vh;
+    transform: translateX(-50%);
+    width: 90vw;
+    height: 18vh;
+    background: radial-gradient(ellipse at 50% 60%, rgba(255, 43, 214, 0.52) 0%, rgba(0, 229, 255, 0.25) 38%, transparent 72%);
+    filter: blur(26px);
+    z-index: 1;
+}
+
+.fin-shooting-star {
+    position: absolute;
+    height: 2px;
+    border-radius: 999px;
+    opacity: 0;
+    z-index: 2;
+}
+.fin-shooting-star.s1 {
+    top: 22vh;
+    left: -180px;
+    width: 170px;
+    background: linear-gradient(90deg, transparent 0%, #00e5ff 78%, #ffffff 100%);
+    box-shadow: 0 0 12px #00e5ff;
+    animation: finMeteor 7.5s linear infinite;
+}
+.fin-shooting-star.s2 {
+    bottom: 38vh;
+    right: -200px;
+    width: 190px;
+    background: linear-gradient(270deg, transparent 0%, #ff2bd6 78%, #ffffff 100%);
+    box-shadow: 0 0 12px #ff2bd6;
+    animation: finMeteorRev 9.5s linear infinite 2.5s;
+}
+@keyframes finMeteor {
+    0% { transform: translateX(0); opacity: 0; }
+    6% { opacity: 0.95; }
+    24% { opacity: 0.9; }
+    30% { transform: translateX(130vw); opacity: 0; }
+    100% { transform: translateX(130vw); opacity: 0; }
+}
+@keyframes finMeteorRev {
+    0% { transform: translateX(0); opacity: 0; }
+    6% { opacity: 0.85; }
+    26% { opacity: 0.85; }
+    34% { transform: translateX(-130vw); opacity: 0; }
+    100% { transform: translateX(-130vw); opacity: 0; }
 }
 
 .fin-skyline {
@@ -161,18 +235,20 @@ div.element-container:has(.fin-scene) {
     right: 0;
     bottom: 35vh;
     width: 100%;
-    height: 210px;
-    opacity: 0.88;
+    height: 205px;
+    opacity: 0.92;
+    z-index: 2;
 }
 
-.fin-horizon-glow {
+.fin-mountains {
     position: absolute;
     left: 0;
     right: 0;
     bottom: 35vh;
-    height: 3px;
-    background: linear-gradient(90deg, transparent 0%, #ff2bd6 22%, #00e5ff 50%, #ff2bd6 78%, transparent 100%);
-    box-shadow: 0 0 18px #00e5ff, 0 0 42px #ff2bd6, 0 0 75px rgba(0, 229, 255, 0.45);
+    width: 100%;
+    height: 118px;
+    opacity: 0.9;
+    z-index: 3;
 }
 
 .fin-grid-wrap {
@@ -180,36 +256,121 @@ div.element-container:has(.fin-scene) {
     left: 0;
     right: 0;
     bottom: 0;
-    height: 35.5vh;
-    perspective: 390px;
+    height: 35vh;
+    perspective: 260px;
+    perspective-origin: 50% 0%;
     overflow: hidden;
-    background: linear-gradient(180deg, rgba(22, 4, 58, 0.92) 0%, rgba(7, 0, 24, 0.98) 100%);
+    z-index: 2;
+    background: linear-gradient(180deg, #270658 0%, #110232 42%, #050015 100%);
 }
+
 .fin-grid-plane {
     position: absolute;
-    left: -50%;
-    right: -50%;
-    top: -15%;
-    height: 240%;
-    transform-origin: center top;
-    transform: rotateX(76deg);
+    left: -200%;
+    right: -200%;
+    bottom: 0;
+    height: 320%;
+    transform-origin: 50% 100%;
+    transform: rotateX(68deg);
     background-image:
-        linear-gradient(to right, rgba(0, 229, 255, 0.42) 1.5px, transparent 1.5px),
-        linear-gradient(to bottom, rgba(255, 43, 214, 0.5) 1.5px, transparent 1.5px);
-    background-size: 64px 52px;
-    animation: finGridMove 2.8s linear infinite;
-    -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.65) 55%, transparent 100%);
-    mask-image: linear-gradient(to bottom, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.65) 55%, transparent 100%);
+        linear-gradient(to right, rgba(0, 229, 255, 0.82) 3px, transparent 3px),
+        linear-gradient(to bottom, rgba(255, 43, 214, 0.92) 3px, transparent 3px);
+    background-size: 92px 68px;
+    animation: finGridDrive 1.9s linear infinite;
+    filter: drop-shadow(0 0 6px rgba(0, 229, 255, 0.55));
+    z-index: 1;
 }
-@keyframes finGridMove {
+@keyframes finGridDrive {
     0% { background-position: 0px 0px; }
-    100% { background-position: 0px 52px; }
+    100% { background-position: 0px 68px; }
+}
+
+.fin-sun-reflect {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    transform: translateX(-50%);
+    width: 440px;
+    height: 100%;
+    z-index: 2;
+    background:
+        repeating-linear-gradient(180deg, rgba(255, 224, 102, 0.24) 0px, rgba(255, 43, 214, 0.34) 6px, transparent 6px, transparent 14px),
+        radial-gradient(ellipse at 50% 0%, rgba(255, 43, 214, 0.55) 0%, rgba(0, 229, 255, 0.2) 48%, transparent 78%);
+    -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.5) 55%, transparent 100%);
+    mask-image: linear-gradient(180deg, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.5) 55%, transparent 100%);
+    filter: blur(4px);
+    animation: finReflectShimmer 3.2s ease-in-out infinite;
+}
+@keyframes finReflectShimmer {
+    0%, 100% { opacity: 0.72; transform: translateX(-50%) scaleX(1); }
+    50% { opacity: 1; transform: translateX(-50%) scaleX(1.1); }
+}
+
+.fin-highway-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 3;
+    opacity: 0.92;
+}
+.fin-rail-pulse {
+    stroke-dasharray: 46 95;
+    animation: finRailFlow 1.7s linear infinite;
+}
+@keyframes finRailFlow {
+    0% { stroke-dashoffset: 141; }
+    100% { stroke-dashoffset: 0; }
+}
+
+.fin-grid-vignette {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    background:
+        linear-gradient(90deg, rgba(4, 0, 18, 0.74) 0%, transparent 18%, transparent 82%, rgba(4, 0, 18, 0.74) 100%),
+        linear-gradient(180deg, rgba(255, 43, 214, 0.22) 0%, transparent 18%, transparent 80%, rgba(4, 0, 16, 0.56) 100%);
+}
+
+.fin-horizon-glow {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(35vh - 2px);
+    height: 4px;
+    z-index: 5;
+    background: linear-gradient(90deg, transparent 0%, #ff2bd6 18%, #ffffff 50%, #00e5ff 82%, transparent 100%);
+    box-shadow: 0 0 12px #ffffff, 0 0 28px #00e5ff, 0 0 58px #ff2bd6, 0 0 92px rgba(255, 43, 214, 0.6);
+    animation: finHorizonPulse 4s ease-in-out infinite;
+}
+@keyframes finHorizonPulse {
+    0%, 100% { opacity: 0.88; }
+    50% { opacity: 1; filter: brightness(1.25); }
+}
+
+.fin-radar-wave {
+    position: absolute;
+    left: 50%;
+    bottom: 35vh;
+    width: 12px;
+    height: 4px;
+    border-radius: 50%;
+    border: 2px solid #00e5ff;
+    box-shadow: 0 0 16px #00e5ff;
+    transform: translateX(-50%);
+    z-index: 4;
+    animation: finRadarExpand 4.6s ease-out infinite;
+}
+@keyframes finRadarExpand {
+    0% { width: 80px; height: 2px; opacity: 0.9; }
+    100% { width: 96vw; height: 6px; opacity: 0; }
 }
 
 .fin-dot-trails {
     position: absolute;
     inset: 0;
     overflow: hidden;
+    z-index: 6;
 }
 .fin-trail {
     position: absolute;
@@ -248,6 +409,7 @@ div.element-container:has(.fin-scene) {
     box-shadow: 0 0 10px #00e5ff;
     animation: finParticleRise linear infinite;
     opacity: 0;
+    z-index: 6;
 }
 .fin-particle.p-pink {
     background: #ff2bd6;
@@ -255,20 +417,36 @@ div.element-container:has(.fin-scene) {
 }
 @keyframes finParticleRise {
     0% { transform: translateY(0) scale(0.7); opacity: 0; }
-    20% { opacity: 0.85; }
-    80% { opacity: 0.65; }
-    100% { transform: translateY(-88vh) scale(1.2); opacity: 0; }
+    20% { opacity: 0.9; }
+    80% { opacity: 0.7; }
+    100% { transform: translateY(-90vh) scale(1.25); opacity: 0; }
 }
+
+.fin-hud-corner {
+    position: absolute;
+    width: 26px;
+    height: 26px;
+    border-color: rgba(0, 229, 255, 0.55);
+    border-style: solid;
+    z-index: 7;
+    pointer-events: none;
+}
+.fin-hud-corner.tl { top: 12px; left: 12px; border-width: 2px 0 0 2px; }
+.fin-hud-corner.tr { top: 12px; right: 12px; border-width: 2px 2px 0 0; border-color: rgba(255, 43, 214, 0.55); }
+.fin-hud-corner.bl { bottom: 44px; left: 12px; border-width: 0 0 2px 2px; border-color: rgba(255, 43, 214, 0.55); }
+.fin-hud-corner.br { bottom: 44px; right: 12px; border-width: 0 2px 2px 0; }
 
 .fin-scanlines {
     position: absolute;
     inset: 0;
-    background: repeating-linear-gradient(180deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 4px);
+    z-index: 7;
+    background: repeating-linear-gradient(180deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 1px, transparent 1px, transparent 4px);
     opacity: 0.45;
 }
 
 .stApp [data-testid="stHorizontalBlock"],
-.fin-auth-nav {
+.fin-auth-nav,
+.fin-hud-dock {
     position: relative !important;
     z-index: 5 !important;
 }
@@ -279,14 +457,14 @@ div.element-container:has(.fin-scene) {
     align-items: center !important;
     justify-content: space-between !important;
     gap: 16px !important;
-    padding: 10px 22px !important;
-    margin: 0 0 14px 0 !important;
-    border: 1px solid rgba(192, 132, 252, 0.35) !important;
-    border-bottom: 1.5px solid rgba(0, 229, 255, 0.52) !important;
-    background: linear-gradient(90deg, rgba(16, 4, 46, 0.84) 0%, rgba(44, 8, 92, 0.72) 50%, rgba(10, 16, 48, 0.84) 100%) !important;
+    padding: 9px 22px !important;
+    margin: 0 0 10px 0 !important;
+    border: 1px solid rgba(192, 132, 252, 0.38) !important;
+    border-bottom: 1.5px solid rgba(0, 229, 255, 0.58) !important;
+    background: linear-gradient(90deg, rgba(16, 4, 46, 0.86) 0%, rgba(44, 8, 92, 0.74) 50%, rgba(10, 16, 48, 0.86) 100%) !important;
     backdrop-filter: blur(12px) !important;
     border-radius: 14px !important;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.48), 0 0 18px rgba(0, 229, 255, 0.14) !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.48), 0 0 20px rgba(0, 229, 255, 0.16) !important;
     font-family: 'Chakra Petch', sans-serif !important;
 }
 .fin-nav-links {
@@ -305,7 +483,7 @@ div.element-container:has(.fin-scene) {
     color: #f5d0fe !important;
     font-size: 14.5px !important;
     letter-spacing: 1.8px !important;
-    text-shadow: 0 0 12px rgba(255, 43, 214, 0.65) !important;
+    text-shadow: 0 0 12px rgba(255, 43, 214, 0.7) !important;
 }
 .fin-nav-pill {
     display: inline-flex !important;
@@ -313,12 +491,12 @@ div.element-container:has(.fin-scene) {
     gap: 7px !important;
     background: #ffffff !important;
     color: #2e1065 !important;
-    padding: 5px 15px !important;
+    padding: 4px 14px !important;
     border-radius: 999px !important;
     font-family: 'JetBrains Mono', monospace !important;
     font-size: 11px !important;
     font-weight: 700 !important;
-    box-shadow: 0 0 16px rgba(0, 229, 255, 0.45) !important;
+    box-shadow: 0 0 16px rgba(0, 229, 255, 0.48) !important;
     white-space: nowrap !important;
     flex-shrink: 0 !important;
 }
@@ -342,30 +520,30 @@ div.element-container:has(.fin-scene) {
     flex-direction: column !important;
     align-items: center !important;
     justify-content: center !important;
-    padding-top: 8px !important;
+    padding-top: 2px !important;
 }
 .fin-console-3d-wrap {
     position: relative !important;
     width: 100% !important;
-    max-width: 540px !important;
+    max-width: 485px !important;
     perspective: 1100px !important;
 }
 .fin-console-float {
     width: 100% !important;
     transform-style: preserve-3d !important;
     animation: finConsole3D 6.2s ease-in-out infinite !important;
-    filter: drop-shadow(0 22px 26px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 24px rgba(192, 38, 211, 0.42)) !important;
+    filter: drop-shadow(0 20px 24px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 26px rgba(192, 38, 211, 0.48)) !important;
 }
 @keyframes finConsole3D {
     0%, 100% { transform: translateY(0px) rotateY(10deg) rotateX(6deg) rotateZ(-4deg); }
-    50% { transform: translateY(-13px) rotateY(-6deg) rotateX(2deg) rotateZ(-1deg); }
+    50% { transform: translateY(-11px) rotateY(-6deg) rotateX(2deg) rotateZ(-1deg); }
 }
 .fin-holo-badge {
     position: absolute !important;
-    padding: 5px 11px !important;
+    padding: 4px 11px !important;
     border-radius: 999px !important;
     font-family: 'JetBrains Mono', monospace !important;
-    font-size: 10.5px !important;
+    font-size: 10px !important;
     font-weight: 700 !important;
     letter-spacing: 0.5px !important;
     backdrop-filter: blur(8px) !important;
@@ -373,30 +551,30 @@ div.element-container:has(.fin-scene) {
     white-space: nowrap !important;
 }
 .fin-holo-badge.b1 {
-    top: 10px;
+    top: 8px;
     left: 2px;
-    background: rgba(8, 16, 44, 0.78);
+    background: rgba(8, 16, 44, 0.82);
     border: 1.5px solid #00e5ff;
     color: #67e8f9;
-    box-shadow: 0 0 14px rgba(0, 229, 255, 0.42);
+    box-shadow: 0 0 14px rgba(0, 229, 255, 0.45);
     animation: finBadgeFloat 4.2s ease-in-out infinite;
 }
 .fin-holo-badge.b2 {
-    top: 28px;
-    right: -2px;
-    background: rgba(16, 36, 32, 0.78);
+    top: 24px;
+    right: -4px;
+    background: rgba(16, 36, 32, 0.82);
     border: 1.5px solid #10b981;
     color: #6ee7b7;
-    box-shadow: 0 0 14px rgba(16, 185, 129, 0.42);
+    box-shadow: 0 0 14px rgba(16, 185, 129, 0.45);
     animation: finBadgeFloat 5s ease-in-out infinite reverse;
 }
 .fin-holo-badge.b3 {
-    bottom: 24px;
-    right: 12px;
-    background: rgba(46, 8, 68, 0.78);
+    bottom: 20px;
+    right: 8px;
+    background: rgba(46, 8, 68, 0.82);
     border: 1.5px solid #ff2bd6;
     color: #f5d0fe;
-    box-shadow: 0 0 14px rgba(255, 43, 214, 0.42);
+    box-shadow: 0 0 14px rgba(255, 43, 214, 0.45);
     animation: finBadgeFloat 4.6s ease-in-out infinite;
 }
 @keyframes finBadgeFloat {
@@ -428,9 +606,9 @@ div.element-container:has(.fin-scene) {
 .fin-pedestal {
     position: relative !important;
     width: 100% !important;
-    max-width: 470px !important;
-    height: 46px !important;
-    margin-top: -6px !important;
+    max-width: 430px !important;
+    height: 36px !important;
+    margin-top: -8px !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -442,22 +620,22 @@ div.element-container:has(.fin-scene) {
     transform: rotateX(74deg) !important;
 }
 .fin-ring.r1 {
-    width: 420px;
-    height: 120px;
+    width: 390px;
+    height: 112px;
     border: 2.5px solid #00e5ff;
-    box-shadow: 0 0 22px rgba(0, 229, 255, 0.75), inset 0 0 22px rgba(255, 43, 214, 0.45);
+    box-shadow: 0 0 22px rgba(0, 229, 255, 0.85), inset 0 0 24px rgba(255, 43, 214, 0.5);
     animation: finRingPulse 3.6s ease-in-out infinite;
 }
 .fin-ring.r2 {
-    width: 310px;
-    height: 86px;
+    width: 280px;
+    height: 78px;
     border: 2px dashed #ff2bd6;
-    box-shadow: 0 0 18px rgba(255, 43, 214, 0.65);
+    box-shadow: 0 0 18px rgba(255, 43, 214, 0.72);
     animation: finRingSpin 10s linear infinite;
 }
 @keyframes finRingPulse {
-    0%, 100% { opacity: 0.78; transform: rotateX(74deg) scale(1); }
-    50% { opacity: 1; transform: rotateX(74deg) scale(1.04); }
+    0%, 100% { opacity: 0.82; transform: rotateX(74deg) scale(1); }
+    50% { opacity: 1; transform: rotateX(74deg) scale(1.05); }
 }
 @keyframes finRingSpin {
     0% { transform: rotateX(74deg) rotateZ(0deg); }
@@ -465,62 +643,71 @@ div.element-container:has(.fin-scene) {
 }
 
 .fin-hero-tagline {
-    max-width: 490px !important;
-    margin-top: 10px !important;
+    max-width: 500px !important;
+    margin-top: 8px !important;
+    padding: 6px 16px !important;
+    background: rgba(12, 3, 36, 0.58) !important;
+    border: 1px solid rgba(192, 132, 252, 0.28) !important;
+    border-radius: 999px !important;
+    backdrop-filter: blur(8px) !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35) !important;
     text-align: center !important;
     font-family: 'Nunito', sans-serif !important;
-    font-size: 13px !important;
-    line-height: 1.5 !important;
+    font-size: 12.5px !important;
+    line-height: 1.45 !important;
     font-weight: 700 !important;
     color: #f3e8ff !important;
-    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9), 0 0 12px rgba(192, 132, 252, 0.4) !important;
+    text-shadow: 0 0 12px rgba(192, 132, 252, 0.45) !important;
 }
 
 .stApp div[data-testid="stForm"] {
     border: 2.5px solid transparent !important;
-    border-radius: 24px !important;
-    padding: 26px 26px 22px 26px !important;
+    border-radius: 22px !important;
+    padding: 22px 24px 18px 24px !important;
     background-image:
-        linear-gradient(160deg, rgba(102, 12, 152, 0.84) 0%, rgba(48, 8, 98, 0.88) 54%, rgba(20, 6, 62, 0.92) 100%),
+        linear-gradient(160deg, rgba(102, 12, 152, 0.86) 0%, rgba(48, 8, 98, 0.90) 54%, rgba(20, 6, 62, 0.94) 100%),
         linear-gradient(130deg, #ff2bd6 0%, #8b5cf6 48%, #00e5ff 100%) !important;
     background-origin: border-box !important;
     background-clip: padding-box, border-box !important;
     backdrop-filter: blur(18px) !important;
     box-shadow:
         -12px 0 36px rgba(255, 43, 214, 0.28),
-        12px 0 36px rgba(0, 229, 255, 0.26),
+        12px 0 36px rgba(0, 229, 255, 0.28),
         0 24px 60px rgba(0, 0, 0, 0.62) !important;
 }
 
 .fin-card-title {
     text-align: center !important;
+    background: transparent !important;
     font-family: 'Chakra Petch', sans-serif !important;
-    font-size: 28px !important;
+    font-size: 27px !important;
     font-weight: 700 !important;
     letter-spacing: 3px !important;
     color: #ffffff !important;
-    margin: 0 0 4px 0 !important;
+    margin: 0 0 3px 0 !important;
     text-shadow: 0 0 18px rgba(0, 229, 255, 0.55), 0 0 8px rgba(255, 43, 214, 0.45) !important;
 }
 .fin-card-sub {
     text-align: center !important;
+    background: transparent !important;
     font-family: 'Nunito', sans-serif !important;
-    font-size: 12.5px !important;
+    font-size: 12px !important;
     font-weight: 600 !important;
     color: #e9d5ff !important;
     opacity: 0.9 !important;
-    margin: 0 0 14px 0 !important;
+    margin: 0 0 10px 0 !important;
 }
 
 .stApp div[data-testid="stForm"] [data-testid="stTextInput"] label,
 .stApp div[data-testid="stForm"] [data-testid="stTextInput"] label p {
     color: #f3e8ff !important;
+    background: transparent !important;
     font-family: 'Nunito', sans-serif !important;
     font-size: 12.5px !important;
     font-weight: 700 !important;
     text-align: left !important;
     font-style: normal !important;
-    margin-bottom: 3px !important;
+    margin-bottom: 2px !important;
 }
 
 .stApp div[data-testid="stForm"] [data-testid="stTextInputRootElement"],
@@ -529,8 +716,8 @@ div.element-container:has(.fin-scene) {
     background-color: #ffffff !important;
     border: 2px solid rgba(255, 255, 255, 0.96) !important;
     border-radius: 999px !important;
-    min-height: 44px !important;
-    height: 44px !important;
+    min-height: 42px !important;
+    height: 42px !important;
     overflow: hidden !important;
     padding: 0 6px 0 8px !important;
     box-shadow: 0 5px 18px rgba(5, 0, 22, 0.45), 0 0 12px rgba(0, 229, 255, 0.25) !important;
@@ -554,10 +741,6 @@ div.element-container:has(.fin-scene) {
     background: transparent !important;
     background-color: transparent !important;
     border: none !important;
-    border-left: none !important;
-    border-right: none !important;
-    border-top: none !important;
-    border-bottom: none !important;
     border-radius: 0 !important;
     outline: none !important;
     box-shadow: none !important;
@@ -569,7 +752,7 @@ div.element-container:has(.fin-scene) {
     font-style: normal !important;
     text-align: left !important;
     padding: 0 10px 0 12px !important;
-    height: 40px !important;
+    height: 38px !important;
 }
 .stApp div[data-testid="stForm"] input::placeholder {
     color: #7c6aa6 !important;
@@ -589,9 +772,9 @@ div.element-container:has(.fin-scene) {
     box-shadow: none !important;
     border-radius: 50% !important;
     color: #6d28d9 !important;
-    min-height: 32px !important;
-    height: 32px !important;
-    width: 34px !important;
+    min-height: 30px !important;
+    height: 30px !important;
+    width: 32px !important;
     padding: 0 !important;
     margin: 0 4px 0 0 !important;
 }
@@ -604,11 +787,11 @@ div.element-container:has(.fin-scene) {
     display: flex !important;
     justify-content: center !important;
     width: 100% !important;
-    margin-top: 12px !important;
+    margin-top: 10px !important;
 }
 .stApp div[data-testid="stFormSubmitButton"] > button {
     width: 82% !important;
-    min-height: 46px !important;
+    min-height: 44px !important;
     margin: 0 auto !important;
     border-radius: 999px !important;
     border: 2px solid #00e5ff !important;
@@ -619,13 +802,13 @@ div.element-container:has(.fin-scene) {
     font-size: 14.5px !important;
     letter-spacing: 2px !important;
     text-transform: uppercase !important;
-    box-shadow: 0 0 24px rgba(0, 229, 255, 0.52), 0 0 16px rgba(255, 43, 214, 0.45) !important;
+    box-shadow: 0 0 24px rgba(0, 229, 255, 0.56), 0 0 16px rgba(255, 43, 214, 0.45) !important;
     transition: transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s ease !important;
 }
 .stApp div[data-testid="stFormSubmitButton"] > button:hover {
     transform: translateY(-2px) !important;
     border-color: #ffffff !important;
-    box-shadow: 0 0 32px rgba(0, 229, 255, 0.8), 0 0 22px rgba(255, 43, 214, 0.72) !important;
+    box-shadow: 0 0 32px rgba(0, 229, 255, 0.85), 0 0 22px rgba(255, 43, 214, 0.72) !important;
 }
 .stApp div[data-testid="stFormSubmitButton"] > button p {
     color: #ffffff !important;
@@ -637,11 +820,12 @@ div.element-container:has(.fin-scene) {
 
 .fin-card-footer {
     text-align: center !important;
+    background: transparent !important;
     font-family: 'Nunito', sans-serif !important;
     font-size: 11px !important;
     color: #ddd6fe !important;
     opacity: 0.82 !important;
-    margin: 10px 0 0 0 !important;
+    margin: 8px 0 0 0 !important;
 }
 
 .stApp div[data-testid="stButton"] {
@@ -651,16 +835,16 @@ div.element-container:has(.fin-scene) {
 }
 .stApp div[data-testid="stButton"] > button {
     width: auto !important;
-    background: rgba(14, 4, 38, 0.65) !important;
-    border: 1.5px solid rgba(0, 229, 255, 0.55) !important;
+    background: rgba(14, 4, 38, 0.72) !important;
+    border: 1.5px solid rgba(0, 229, 255, 0.58) !important;
     border-radius: 999px !important;
     color: #67e8f9 !important;
     font-family: 'Nunito', sans-serif !important;
     font-size: 12.5px !important;
     font-weight: 700 !important;
-    padding: 6px 20px !important;
-    margin-top: 6px !important;
-    box-shadow: 0 0 12px rgba(0, 229, 255, 0.18) !important;
+    padding: 5px 18px !important;
+    margin-top: 4px !important;
+    box-shadow: 0 0 12px rgba(0, 229, 255, 0.2) !important;
     transition: all 0.18s ease !important;
 }
 .stApp div[data-testid="stButton"] > button p {
@@ -683,19 +867,155 @@ div.element-container:has(.fin-scene) {
     justify-content: flex-end !important;
     align-items: center !important;
     gap: 8px !important;
-    margin-top: 12px !important;
+    margin-top: 6px !important;
+    background: transparent !important;
     font-family: 'Chakra Petch', sans-serif !important;
-    font-size: 13px !important;
+    font-size: 12.5px !important;
     font-weight: 700 !important;
     letter-spacing: 1.6px !important;
     color: #e2e8f0 !important;
-    text-shadow: 0 0 10px rgba(0, 229, 255, 0.4) !important;
+    text-shadow: 0 0 10px rgba(0, 229, 255, 0.45) !important;
 }
 .fin-brand-plus {
     color: #00e5ff !important;
-    font-size: 20px !important;
+    font-size: 18px !important;
     line-height: 1 !important;
     text-shadow: 0 0 12px #00e5ff !important;
+}
+
+.fin-hud-dock {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 14px !important;
+    margin-top: 12px !important;
+}
+.fin-hud-card {
+    position: relative !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    padding: 10px 15px !important;
+    border-radius: 14px !important;
+    background: linear-gradient(135deg, rgba(16, 4, 48, 0.72) 0%, rgba(36, 8, 76, 0.56) 100%) !important;
+    border: 1px solid rgba(0, 229, 255, 0.42) !important;
+    backdrop-filter: blur(12px) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48), inset 0 0 18px rgba(0, 229, 255, 0.08) !important;
+    overflow: hidden !important;
+}
+.fin-hud-card.c-pink {
+    border-color: rgba(255, 43, 214, 0.48) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48), inset 0 0 18px rgba(255, 43, 214, 0.09) !important;
+}
+.fin-hud-card.c-emerald {
+    border-color: rgba(16, 185, 129, 0.48) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48), inset 0 0 18px rgba(16, 185, 129, 0.09) !important;
+}
+.fin-hud-num {
+    flex-shrink: 0 !important;
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 10px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    color: #00e5ff !important;
+    background: rgba(0, 229, 255, 0.14) !important;
+    border: 1px solid rgba(0, 229, 255, 0.55) !important;
+    text-shadow: 0 0 10px #00e5ff !important;
+}
+.fin-hud-card.c-pink .fin-hud-num {
+    color: #f5d0fe !important;
+    background: rgba(255, 43, 214, 0.16) !important;
+    border-color: rgba(255, 43, 214, 0.6) !important;
+    text-shadow: 0 0 10px #ff2bd6 !important;
+}
+.fin-hud-card.c-emerald .fin-hud-num {
+    color: #6ee7b7 !important;
+    background: rgba(16, 185, 129, 0.16) !important;
+    border-color: rgba(16, 185, 129, 0.6) !important;
+    text-shadow: 0 0 10px #10b981 !important;
+}
+.fin-hud-title {
+    font-family: 'Chakra Petch', sans-serif !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.9px !important;
+    color: #f8fafc !important;
+    line-height: 1.2 !important;
+}
+.fin-hud-desc {
+    font-family: 'Nunito', sans-serif !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    color: #cbd5e1 !important;
+    margin-top: 2px !important;
+    line-height: 1.25 !important;
+}
+
+.fin-auth-ticker {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100vw !important;
+    height: 32px !important;
+    z-index: 25 !important;
+    display: flex !important;
+    align-items: center !important;
+    background: rgba(7, 1, 24, 0.90) !important;
+    border-top: 1.5px solid rgba(0, 229, 255, 0.55) !important;
+    box-shadow: 0 -4px 24px rgba(0, 229, 255, 0.22), 0 -2px 12px rgba(255, 43, 214, 0.22) !important;
+    backdrop-filter: blur(10px) !important;
+    overflow: hidden !important;
+    pointer-events: none !important;
+}
+.fin-ticker-badge {
+    flex-shrink: 0 !important;
+    height: 100% !important;
+    padding: 0 14px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 7px !important;
+    background: linear-gradient(90deg, #b815b8 0%, #5b21b6 100%) !important;
+    color: #ffffff !important;
+    font-family: 'Chakra Petch', sans-serif !important;
+    font-size: 10.5px !important;
+    font-weight: 700 !important;
+    letter-spacing: 1.3px !important;
+    border-right: 1px solid #00e5ff !important;
+    z-index: 2 !important;
+}
+.fin-ticker-viewport {
+    flex: 1 1 auto !important;
+    overflow: hidden !important;
+    white-space: nowrap !important;
+}
+.fin-ticker-track {
+    display: inline-flex !important;
+    align-items: center !important;
+    width: max-content !important;
+    animation: finTickerScroll 28s linear infinite !important;
+}
+.fin-ticker-item {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    padding: 0 22px !important;
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    color: #e2e8f0 !important;
+    border-right: 1px solid rgba(192, 132, 252, 0.22) !important;
+}
+.fin-tk-up { color: #34d399 !important; text-shadow: 0 0 8px rgba(52, 211, 153, 0.55) !important; }
+.fin-tk-pink { color: #f472b6 !important; text-shadow: 0 0 8px rgba(244, 114, 182, 0.55) !important; }
+.fin-tk-cyan { color: #22d3ee !important; text-shadow: 0 0 8px rgba(34, 211, 238, 0.55) !important; }
+@keyframes finTickerScroll {
+    0% { transform: translateX(0%); }
+    100% { transform: translateX(-50%); }
 }
 
 div[data-testid="stAlert"] {
@@ -708,6 +1028,7 @@ div[data-testid="stAlert"] {
     .fin-nav-links { justify-content: center !important; gap: 12px !important; font-size: 10.5px !important; }
     .fin-brand-mark { justify-content: center !important; }
     .fin-holo-badge { font-size: 9px !important; padding: 3px 8px !important; }
+    .fin-hud-dock { grid-template-columns: 1fr !important; }
 }
 """
 
@@ -715,31 +1036,73 @@ AUTH_SCENE_HTML = """
 <div class="fin-scene">
     <div class="fin-orb fin-orb-pink"></div>
     <div class="fin-orb fin-orb-cyan"></div>
+    <div class="fin-orb fin-orb-floor"></div>
     <div class="fin-sun-wrap"><div class="fin-sun"></div></div>
-    <svg class="fin-skyline" viewBox="0 0 1440 210" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
-        <g fill="#0c0224" stroke="#7e22ce" stroke-opacity="0.4" stroke-width="1">
-            <rect x="0" y="95" width="58" height="115"/><rect x="52" y="52" width="44" height="158"/><rect x="92" y="112" width="52" height="98"/>
-            <rect x="138" y="34" width="60" height="176"/><polygon points="168,6 172,34 164,34" fill="#ff2bd6" stroke="none"/>
-            <rect x="194" y="88" width="48" height="122"/><rect x="238" y="122" width="68" height="88"/><rect x="302" y="76" width="50" height="134"/>
-            <rect x="348" y="140" width="90" height="70"/><rect x="434" y="118" width="56" height="92"/><rect x="486" y="148" width="84" height="62"/>
-            <rect x="880" y="142" width="76" height="68"/><rect x="952" y="108" width="54" height="102"/><rect x="1002" y="132" width="66" height="78"/>
-            <rect x="1064" y="74" width="52" height="136"/><rect x="1112" y="115" width="58" height="95"/>
-            <rect x="1166" y="30" width="64" height="180"/><polygon points="1198,2 1202,30 1194,30" fill="#00e5ff" stroke="none"/>
-            <rect x="1226" y="90" width="56" height="120"/><rect x="1278" y="58" width="46" height="152"/><rect x="1320" y="110" width="58" height="100"/><rect x="1374" y="72" width="66" height="138"/>
+    <div class="fin-horizon-flare"></div>
+    <div class="fin-shooting-star s1"></div>
+    <div class="fin-shooting-star s2"></div>
+    <svg class="fin-skyline" viewBox="0 0 1440 205" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
+        <g fill="#0c0224" stroke="#a855f7" stroke-opacity="0.45" stroke-width="1.2">
+            <rect x="0" y="92" width="58" height="113"/><rect x="52" y="50" width="44" height="155"/><rect x="92" y="110" width="52" height="95"/>
+            <rect x="138" y="32" width="60" height="173"/><polygon points="168,4 172,32 164,32" fill="#ff2bd6" stroke="none"/>
+            <rect x="194" y="86" width="48" height="119"/><rect x="238" y="120" width="68" height="85"/><rect x="302" y="74" width="50" height="131"/>
+            <rect x="348" y="136" width="90" height="69"/><rect x="434" y="114" width="56" height="91"/><rect x="486" y="146" width="84" height="59"/>
+            <rect x="880" y="140" width="76" height="65"/><rect x="952" y="106" width="54" height="99"/><rect x="1002" y="130" width="66" height="75"/>
+            <rect x="1064" y="72" width="52" height="133"/><rect x="1112" y="112" width="58" height="93"/>
+            <rect x="1166" y="28" width="64" height="177"/><polygon points="1198,2 1202,28 1194,28" fill="#00e5ff" stroke="none"/>
+            <rect x="1226" y="88" width="56" height="117"/><rect x="1278" y="56" width="46" height="149"/><rect x="1320" y="108" width="58" height="97"/><rect x="1374" y="70" width="66" height="135"/>
         </g>
-        <g fill="#00e5ff" opacity="0.6">
-            <rect x="64" y="66" width="4" height="8"/><rect x="76" y="66" width="4" height="8"/><rect x="64" y="84" width="4" height="8"/><rect x="76" y="102" width="4" height="8"/>
-            <rect x="150" y="50" width="5" height="6"/><rect x="166" y="50" width="5" height="6"/><rect x="180" y="66" width="5" height="6"/><rect x="150" y="84" width="5" height="6"/><rect x="166" y="102" width="5" height="6"/>
-            <rect x="1078" y="90" width="4" height="8"/><rect x="1092" y="90" width="4" height="8"/><rect x="1078" y="112" width="4" height="8"/>
-            <rect x="1182" y="48" width="5" height="7"/><rect x="1198" y="48" width="5" height="7"/><rect x="1212" y="68" width="5" height="7"/><rect x="1182" y="88" width="5" height="7"/><rect x="1290" y="76" width="4" height="8"/><rect x="1302" y="96" width="4" height="8"/>
+        <g fill="#00e5ff" opacity="0.68">
+            <rect x="64" y="64" width="4" height="8"/><rect x="76" y="64" width="4" height="8"/><rect x="64" y="82" width="4" height="8"/><rect x="76" y="100" width="4" height="8"/>
+            <rect x="150" y="48" width="5" height="6"/><rect x="166" y="48" width="5" height="6"/><rect x="180" y="64" width="5" height="6"/><rect x="150" y="82" width="5" height="6"/><rect x="166" y="100" width="5" height="6"/>
+            <rect x="1078" y="88" width="4" height="8"/><rect x="1092" y="88" width="4" height="8"/><rect x="1078" y="110" width="4" height="8"/>
+            <rect x="1182" y="46" width="5" height="7"/><rect x="1198" y="46" width="5" height="7"/><rect x="1212" y="66" width="5" height="7"/><rect x="1182" y="86" width="5" height="7"/><rect x="1290" y="74" width="4" height="8"/><rect x="1302" y="94" width="4" height="8"/>
         </g>
-        <g fill="#ff2bd6" opacity="0.65">
-            <rect x="16" y="112" width="5" height="6"/><rect x="32" y="128" width="5" height="6"/><rect x="104" y="128" width="4" height="7"/><rect x="180" y="122" width="5" height="6"/><rect x="206" y="104" width="4" height="7"/><rect x="316" y="94" width="4" height="7"/>
-            <rect x="966" y="126" width="4" height="6"/><rect x="1126" y="130" width="4" height="7"/><rect x="1198" y="112" width="5" height="7"/><rect x="1240" y="108" width="5" height="6"/><rect x="1336" y="128" width="5" height="6"/><rect x="1394" y="92" width="5" height="7"/>
+        <g fill="#ff2bd6" opacity="0.7">
+            <rect x="16" y="110" width="5" height="6"/><rect x="32" y="126" width="5" height="6"/><rect x="104" y="126" width="4" height="7"/><rect x="180" y="120" width="5" height="6"/><rect x="206" y="102" width="4" height="7"/><rect x="316" y="92" width="4" height="7"/>
+            <rect x="966" y="124" width="4" height="6"/><rect x="1126" y="128" width="4" height="7"/><rect x="1198" y="110" width="5" height="7"/><rect x="1240" y="106" width="5" height="6"/><rect x="1336" y="126" width="5" height="6"/><rect x="1394" y="90" width="5" height="7"/>
         </g>
     </svg>
+    <svg class="fin-mountains" viewBox="0 0 1440 118" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+            <linearGradient id="finMtnFill" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#2e0766" stop-opacity="0.92"/>
+                <stop offset="100%" stop-color="#09011f" stop-opacity="0.98"/>
+            </linearGradient>
+        </defs>
+        <polygon points="0,118 0,74 72,38 148,80 236,16 328,72 414,48 520,104 610,118" fill="url(#finMtnFill)" stroke="#00e5ff" stroke-width="1.6" stroke-opacity="0.72"/>
+        <polyline points="72,38 96,118 236,16 254,118 328,72 414,48 428,118" fill="none" stroke="#ff2bd6" stroke-width="1" stroke-opacity="0.45"/>
+        <polygon points="830,118 924,98 1018,46 1110,76 1208,14 1296,68 1372,34 1440,68 1440,118" fill="url(#finMtnFill)" stroke="#ff2bd6" stroke-width="1.6" stroke-opacity="0.72"/>
+        <polyline points="1018,46 1044,118 1208,14 1188,118 1296,68 1372,34 1358,118" fill="none" stroke="#00e5ff" stroke-width="1" stroke-opacity="0.45"/>
+    </svg>
+    <div class="fin-grid-wrap">
+        <div class="fin-grid-plane"></div>
+        <div class="fin-sun-reflect"></div>
+        <svg class="fin-highway-svg" viewBox="0 0 1440 260" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <linearGradient id="finLaneGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#ff2bd6" stop-opacity="0.05"/>
+                    <stop offset="40%" stop-color="#ff2bd6" stop-opacity="0.55"/>
+                    <stop offset="100%" stop-color="#00e5ff" stop-opacity="0.95"/>
+                </linearGradient>
+                <linearGradient id="finCenterRoad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#ff2bd6" stop-opacity="0.24"/>
+                    <stop offset="100%" stop-color="#090124" stop-opacity="0.0"/>
+                </linearGradient>
+            </defs>
+            <polygon points="690,0 750,0 1120,260 320,260" fill="url(#finCenterRoad)"/>
+            <line x1="690" y1="0" x2="310" y2="260" stroke="url(#finLaneGrad)" stroke-width="3.2"/>
+            <line x1="750" y1="0" x2="1130" y2="260" stroke="url(#finLaneGrad)" stroke-width="3.2"/>
+            <line x1="710" y1="0" x2="540" y2="260" stroke="#00e5ff" stroke-width="1.6" stroke-opacity="0.65" class="fin-rail-pulse"/>
+            <line x1="730" y1="0" x2="900" y2="260" stroke="#ff2bd6" stroke-width="1.6" stroke-opacity="0.65" class="fin-rail-pulse"/>
+            <line x1="720" y1="0" x2="720" y2="260" stroke="#ffe066" stroke-width="2" stroke-opacity="0.5" class="fin-rail-pulse"/>
+            <line x1="660" y1="0" x2="20" y2="260" stroke="#00e5ff" stroke-width="1.2" stroke-opacity="0.38"/>
+            <line x1="780" y1="0" x2="1420" y2="260" stroke="#00e5ff" stroke-width="1.2" stroke-opacity="0.38"/>
+        </svg>
+        <div class="fin-grid-vignette"></div>
+    </div>
     <div class="fin-horizon-glow"></div>
-    <div class="fin-grid-wrap"><div class="fin-grid-plane"></div></div>
+    <div class="fin-radar-wave"></div>
     <div class="fin-dot-trails">
         <div class="fin-trail cyan" style="left:4%; animation-duration:5.8s; animation-delay:0s;"></div>
         <div class="fin-trail pink" style="left:11%; animation-duration:7.2s; animation-delay:1.8s;"></div>
@@ -751,13 +1114,45 @@ AUTH_SCENE_HTML = """
         <div class="fin-trail pink" style="left:91%; animation-duration:5.5s; animation-delay:2.9s;"></div>
         <div class="fin-trail cyan" style="left:96%; animation-duration:7.4s; animation-delay:0.4s;"></div>
     </div>
-    <div class="fin-particle" style="left:8%; animation-duration:8s; animation-delay:0s;"></div>
-    <div class="fin-particle p-pink" style="left:24%; animation-duration:10s; animation-delay:2s;"></div>
-    <div class="fin-particle" style="left:43%; animation-duration:9s; animation-delay:4s;"></div>
-    <div class="fin-particle p-pink" style="left:62%; animation-duration:11s; animation-delay:1s;"></div>
-    <div class="fin-particle" style="left:79%; animation-duration:8.5s; animation-delay:3s;"></div>
-    <div class="fin-particle p-pink" style="left:93%; animation-duration:9.5s; animation-delay:5s;"></div>
+    <div class="fin-particle" style="left:8%; animation-duration:7.5s; animation-delay:0s;"></div>
+    <div class="fin-particle p-pink" style="left:19%; animation-duration:9.5s; animation-delay:1.6s;"></div>
+    <div class="fin-particle" style="left:32%; animation-duration:8.2s; animation-delay:3.1s;"></div>
+    <div class="fin-particle p-pink" style="left:47%; animation-duration:10.5s; animation-delay:0.8s;"></div>
+    <div class="fin-particle" style="left:61%; animation-duration:8.8s; animation-delay:2.7s;"></div>
+    <div class="fin-particle p-pink" style="left:74%; animation-duration:9.2s; animation-delay:4.2s;"></div>
+    <div class="fin-particle" style="left:86%; animation-duration:7.8s; animation-delay:1.9s;"></div>
+    <div class="fin-particle p-pink" style="left:94%; animation-duration:9.6s; animation-delay:3.8s;"></div>
+    <div class="fin-hud-corner tl"></div>
+    <div class="fin-hud-corner tr"></div>
+    <div class="fin-hud-corner bl"></div>
+    <div class="fin-hud-corner br"></div>
     <div class="fin-scanlines"></div>
+</div>
+"""
+
+AUTH_TICKER_HTML = """
+<div class="fin-auth-ticker">
+    <div class="fin-ticker-badge"><span class="fin-live-dot"></span>FIN-WIRE</div>
+    <div class="fin-ticker-viewport">
+        <div class="fin-ticker-track">
+            <span class="fin-ticker-item">BTC/2077 <span class="fin-tk-up">▲ +4.82%</span></span>
+            <span class="fin-ticker-item">ETH/NET <span class="fin-tk-up">▲ +2.15%</span></span>
+            <span class="fin-ticker-item">VN-INDEX <span class="fin-tk-cyan">1,348.2 ▲</span></span>
+            <span class="fin-ticker-item">GOLD 2077 <span class="fin-tk-up">▲ +1.40%</span></span>
+            <span class="fin-ticker-item">BĐS KHU TÂY <span class="fin-tk-pink">▲ +6.20%</span></span>
+            <span class="fin-ticker-item">FIN-COIN <span class="fin-tk-cyan">▲ +12.4%</span></span>
+            <span class="fin-ticker-item">TIẾT KIỆM <span class="fin-tk-up">7.5%/NĂM</span></span>
+            <span class="fin-ticker-item">SERVER <span class="fin-tk-cyan">CYBER-SG ONLINE</span></span>
+            <span class="fin-ticker-item">BTC/2077 <span class="fin-tk-up">▲ +4.82%</span></span>
+            <span class="fin-ticker-item">ETH/NET <span class="fin-tk-up">▲ +2.15%</span></span>
+            <span class="fin-ticker-item">VN-INDEX <span class="fin-tk-cyan">1,348.2 ▲</span></span>
+            <span class="fin-ticker-item">GOLD 2077 <span class="fin-tk-up">▲ +1.40%</span></span>
+            <span class="fin-ticker-item">BĐS KHU TÂY <span class="fin-tk-pink">▲ +6.20%</span></span>
+            <span class="fin-ticker-item">FIN-COIN <span class="fin-tk-cyan">▲ +12.4%</span></span>
+            <span class="fin-ticker-item">TIẾT KIỆM <span class="fin-tk-up">7.5%/NĂM</span></span>
+            <span class="fin-ticker-item">SERVER <span class="fin-tk-cyan">CYBER-SG ONLINE</span></span>
+        </div>
+    </div>
 </div>
 """
 
@@ -791,6 +1186,37 @@ def _render_auth_nav():
     </div>
     """
     st.markdown(_compact(nav_html), unsafe_allow_html=True)
+
+
+def _render_bottom_hud_and_ticker():
+    """Vẽ 3 thẻ kính mờ Cyber-HUD tầng dưới và dải ticker chạy ngang sát đáy."""
+    dock_html = """
+    <div class="fin-hud-dock">
+        <div class="fin-hud-card">
+            <div class="fin-hud-num">01</div>
+            <div>
+                <div class="fin-hud-title">5 KÊNH ĐẦU TƯ</div>
+                <div class="fin-hud-desc">Crypto • Chứng khoán • BĐS • Vàng • Tiết kiệm</div>
+            </div>
+        </div>
+        <div class="fin-hud-card c-pink">
+            <div class="fin-hud-num">02</div>
+            <div>
+                <div class="fin-hud-title">BIẾN ĐỘNG THỊ TRƯỜNG</div>
+                <div class="fin-hud-desc">Tin tức bất ngờ & phân bổ vốn theo từng vòng</div>
+            </div>
+        </div>
+        <div class="fin-hud-card c-emerald">
+            <div class="fin-hud-num">03</div>
+            <div>
+                <div class="fin-hud-title">ĐỒNG BỘ SUPABASE</div>
+                <div class="fin-hud-desc">Lưu hồ sơ cá nhân, đổi tên & bảo mật tài khoản</div>
+            </div>
+        </div>
+    </div>
+    """
+    st.markdown(_compact(dock_html), unsafe_allow_html=True)
+    st.markdown(_compact(AUTH_TICKER_HTML), unsafe_allow_html=True)
 
 
 def _render_console_artwork():
@@ -892,7 +1318,7 @@ def _render_console_artwork():
             <div class="fin-ring r2"></div>
         </div>
         <div class="fin-hero-tagline">
-            Đấu trường tài chính tương lai — nơi bản lĩnh phân bổ vốn được thử thách và bứt phá qua từng vòng thị trường.
+            Đấu trường tài chính tương lai — nơi bản lĩnh phân bổ vốn bứt phá qua từng vòng thị trường.
         </div>
     </div>
     """
@@ -1173,6 +1599,7 @@ def render_auth_gate():
             unsafe_allow_html=True,
         )
 
+    _render_bottom_hud_and_ticker()
     return False
 
 
