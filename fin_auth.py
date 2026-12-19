@@ -3,12 +3,9 @@ import re
 import html
 import streamlit as st
 from supabase import create_client
-
 INTERNAL_EMAIL_DOMAIN = "fincity2077.app"
-
 AUTH_PAGE_CSS = """
 @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@600;700&family=Nunito:wght@600;700;800&display=swap');
-
 html, body {
     margin: 0 !important;
     padding: 0 !important;
@@ -24,7 +21,6 @@ html, body {
     overflow-x: hidden !important;
     overscroll-behavior: none !important;
 }
-
 [data-testid="stAppViewContainer"],
 [data-testid="stMain"],
 section[data-testid="stMain"],
@@ -37,7 +33,6 @@ section[data-testid="stMain"],
     background: transparent !important;
     background-image: none !important;
 }
-
 header[data-testid="stHeader"],
 header,
 #MainMenu,
@@ -52,7 +47,6 @@ footer,
     padding: 0 !important;
     visibility: hidden !important;
 }
-
 [data-testid="stMainBlockContainer"],
 .block-container,
 section.main .block-container {
@@ -66,11 +60,9 @@ section.main .block-container {
     flex-direction: column !important;
     justify-content: center !important;
 }
-
 [data-testid="stVerticalBlock"] {
     gap: 0.45rem !important;
 }
-
 div[data-testid="stElementContainer"]:has(.fin-scene),
 div.element-container:has(.fin-scene) {
     position: fixed !important;
@@ -84,7 +76,6 @@ div.element-container:has(.fin-scene) {
     z-index: 0 !important;
     overflow: visible !important;
 }
-
 div[data-testid="stElementContainer"]:has(.fin-auth-ticker),
 div.element-container:has(.fin-auth-ticker) {
     position: fixed !important;
@@ -98,7 +89,6 @@ div.element-container:has(.fin-auth-ticker) {
     z-index: 25 !important;
     overflow: visible !important;
 }
-
 .fin-scene {
     position: fixed;
     inset: 0;
@@ -425,14 +415,12 @@ div.element-container:has(.fin-auth-ticker) {
         animation: none !important;
     }
 }
-
 .stApp [data-testid="stHorizontalBlock"],
 .fin-auth-nav,
 .fin-hud-dock {
     position: relative !important;
     z-index: 5 !important;
 }
-
 .fin-auth-nav {
     display: flex !important;
     flex-direction: row !important;
@@ -495,7 +483,6 @@ div.element-container:has(.fin-auth-ticker) {
     0%, 100% { opacity: 1; transform: scale(1); }
     50% { opacity: 0.45; transform: scale(0.8); }
 }
-
 .fin-console-stage {
     position: relative !important;
     display: flex !important;
@@ -563,7 +550,6 @@ div.element-container:has(.fin-auth-ticker) {
     0%, 100% { transform: translateY(0px); }
     50% { transform: translateY(-7px); }
 }
-
 .fin-chart-line {
     stroke-dasharray: 420;
     stroke-dashoffset: 0;
@@ -584,7 +570,6 @@ div.element-container:has(.fin-auth-ticker) {
     80% { opacity: 0.12; }
     100% { transform: translateX(300px); opacity: 0; }
 }
-
 .fin-pedestal {
     position: relative !important;
     width: 100% !important;
@@ -623,7 +608,6 @@ div.element-container:has(.fin-auth-ticker) {
     0% { transform: rotateX(74deg) rotateZ(0deg); }
     100% { transform: rotateX(74deg) rotateZ(360deg); }
 }
-
 .fin-hero-tagline {
     max-width: 500px !important;
     margin-top: 8px !important;
@@ -641,7 +625,6 @@ div.element-container:has(.fin-auth-ticker) {
     color: #f3e8ff !important;
     text-shadow: 0 0 12px rgba(192, 132, 252, 0.45) !important;
 }
-
 .stApp div[data-testid="stForm"] {
     border: 2.5px solid transparent !important;
     border-radius: 22px !important;
@@ -657,7 +640,6 @@ div.element-container:has(.fin-auth-ticker) {
         12px 0 36px rgba(0, 229, 255, 0.28),
         0 24px 60px rgba(0, 0, 0, 0.62) !important;
 }
-
 .fin-card-title {
     text-align: center !important;
     background: transparent !important;
@@ -679,7 +661,6 @@ div.element-container:has(.fin-auth-ticker) {
     opacity: 0.9 !important;
     margin: 0 0 10px 0 !important;
 }
-
 .stApp div[data-testid="stForm"] [data-testid="stTextInput"] label,
 .stApp div[data-testid="stForm"] [data-testid="stTextInput"] label p {
     color: #f3e8ff !important;
@@ -691,7 +672,6 @@ div.element-container:has(.fin-auth-ticker) {
     font-style: normal !important;
     margin-bottom: 2px !important;
 }
-
 .stApp div[data-testid="stForm"] [data-testid="stTextInputRootElement"],
 .stApp div[data-testid="stForm"] [data-baseweb="input"] {
     background: #ffffff !important;
@@ -711,7 +691,6 @@ div.element-container:has(.fin-auth-ticker) {
     border-color: #00e5ff !important;
     box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.36), 0 0 22px rgba(255, 43, 214, 0.44) !important;
 }
-
 .stApp div[data-testid="stForm"] [data-baseweb="base-input"] {
     background: transparent !important;
     border: none !important;
@@ -747,7 +726,6 @@ div.element-container:has(.fin-auth-ticker) {
     -webkit-text-fill-color: #190b3a !important;
     -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
 }
-
 .stApp div[data-testid="stForm"] [data-baseweb="input"] button {
     background: transparent !important;
     border: none !important;
@@ -764,7 +742,6 @@ div.element-container:has(.fin-auth-ticker) {
     fill: #6d28d9 !important;
     color: #6d28d9 !important;
 }
-
 .stApp div[data-testid="stFormSubmitButton"] {
     display: flex !important;
     justify-content: center !important;
@@ -799,7 +776,6 @@ div.element-container:has(.fin-auth-ticker) {
     font-size: 14.5px !important;
     letter-spacing: 2px !important;
 }
-
 .fin-card-footer {
     text-align: center !important;
     background: transparent !important;
@@ -809,7 +785,6 @@ div.element-container:has(.fin-auth-ticker) {
     opacity: 0.82 !important;
     margin: 8px 0 0 0 !important;
 }
-
 .stApp div[data-testid="stButton"] {
     display: flex !important;
     justify-content: center !important;
@@ -843,7 +818,6 @@ div.element-container:has(.fin-auth-ticker) {
 .stApp div[data-testid="stButton"] > button:hover p {
     color: #ffffff !important;
 }
-
 .fin-brand-mark {
     display: flex !important;
     justify-content: flex-end !important;
@@ -864,7 +838,6 @@ div.element-container:has(.fin-auth-ticker) {
     line-height: 1 !important;
     text-shadow: 0 0 12px #00e5ff !important;
 }
-
 .fin-hud-dock {
     display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
@@ -936,7 +909,6 @@ div.element-container:has(.fin-auth-ticker) {
     margin-top: 2px !important;
     line-height: 1.25 !important;
 }
-
 .fin-auth-ticker {
     position: fixed !important;
     left: 0 !important;
@@ -999,12 +971,10 @@ div.element-container:has(.fin-auth-ticker) {
     0% { transform: translateX(0%); }
     100% { transform: translateX(-50%); }
 }
-
 div[data-testid="stAlert"] {
     border-radius: 14px !important;
     margin-top: 8px !important;
 }
-
 @media (max-width: 900px) {
     .fin-auth-nav { flex-wrap: wrap !important; justify-content: center !important; }
     .fin-nav-links { justify-content: center !important; gap: 12px !important; font-size: 10.5px !important; }
@@ -1013,7 +983,6 @@ div[data-testid="stAlert"] {
     .fin-hud-dock { grid-template-columns: 1fr !important; }
 }
 """
-
 AUTH_SCENE_HTML = """
 <div class="fin-scene" aria-hidden="true">
     <div class="fp-sky"></div>
@@ -1274,7 +1243,6 @@ AUTH_SCENE_HTML = """
     <div class="fp-vignette"></div>
 </div>
 """
-
 AUTH_TICKER_HTML = """
 <div class="fin-auth-ticker">
     <div class="fin-ticker-badge"><span class="fin-live-dot"></span>FIN-WIRE</div>
@@ -1300,21 +1268,15 @@ AUTH_TICKER_HTML = """
     </div>
 </div>
 """
-
-
 def _compact(raw_text):
     """Thu gọn HTML/CSS thành 1 dòng liền mạch để tránh lỗi parse của Streamlit Markdown."""
     return re.sub(r"\s+", " ", raw_text).strip()
-
-
 def _inject_css_and_scene():
-    """Nạp CSS trang đăng nhập (đã nén sạch) và nền 3D Cyberpunk cố định toàn màn hình."""
+    """Nạp CSS trang đăng nhập (đã nén sạch) và nền 3D toàn màn hình."""
     css = re.sub(r"/\*.*?\*/", "", AUTH_PAGE_CSS, flags=re.S)
     css = _compact(css)
     scene = _compact(AUTH_SCENE_HTML)
     st.markdown(f"<style>{css}</style>{scene}", unsafe_allow_html=True)
-
-
 def _render_auth_nav():
     """Thanh điều hướng chủ đề FIN-CITY 2077 phía trên."""
     nav_html = """
@@ -1331,8 +1293,6 @@ def _render_auth_nav():
     </div>
     """
     st.markdown(_compact(nav_html), unsafe_allow_html=True)
-
-
 def _render_bottom_hud_and_ticker():
     """Vẽ 3 thẻ kính mờ Cyber-HUD tầng dưới và dải ticker chạy ngang sát đáy."""
     dock_html = """
@@ -1362,8 +1322,6 @@ def _render_bottom_hud_and_ticker():
     """
     st.markdown(_compact(dock_html), unsafe_allow_html=True)
     st.markdown(_compact(AUTH_TICKER_HTML), unsafe_allow_html=True)
-
-
 def _render_console_artwork():
     """Vẽ máy game cầm tay 3D lơ lửng, thẻ hologram, vòng năng lượng 3D và slogan."""
     artwork_html = """
@@ -1468,16 +1426,12 @@ def _render_console_artwork():
     </div>
     """
     st.markdown(_compact(artwork_html), unsafe_allow_html=True)
-
-
 def get_secret(name):
     """Lấy biến cấu hình từ Streamlit Secrets hoặc biến môi trường."""
     try:
         return st.secrets[name]
     except Exception:
         return os.getenv(name, "")
-
-
 def _get_supabase_client():
     """Khởi tạo kết nối Supabase cho từng lượt xử lý."""
     url = str(get_secret("SUPABASE_URL")).strip().rstrip("/")
@@ -1485,8 +1439,6 @@ def _get_supabase_client():
     if not url or not key:
         return None
     return create_client(url, key)
-
-
 def _get_authed_client():
     """Khởi tạo client đã gắn phiên đăng nhập hiện tại của người chơi."""
     client = _get_supabase_client()
@@ -1502,23 +1454,15 @@ def _get_authed_client():
         return client
     except Exception:
         return None
-
-
 def _normalize_username(raw_username):
     """Chuẩn hóa tên đăng nhập về chữ thường, bỏ khoảng trắng thừa."""
     return raw_username.strip().lower()
-
-
 def _is_valid_username(username):
     """Chỉ cho phép chữ không dấu, số, dấu chấm, gạch dưới/ngang (3-24 ký tự)."""
     return bool(re.fullmatch(r"[a-z0-9._-]{3,24}", username))
-
-
 def _username_to_email(username):
     """Ánh xạ tên đăng nhập sang email nội bộ để Supabase Auth quản lý mật khẩu an toàn."""
     return f"{username}@{INTERNAL_EMAIL_DOMAIN}"
-
-
 def _translate_auth_error(err_text):
     """Chuyển thông báo lỗi Supabase sang tiếng Việt dễ hiểu."""
     low = err_text.lower()
@@ -1537,8 +1481,6 @@ def _translate_auth_error(err_text):
     if "rate limit" in low or "too many" in low:
         return "Bạn thao tác hơi nhanh, đợi khoảng 30 giây rồi thử lại nhé."
     return f"Lỗi hệ thống xác thực: {err_text[:140]}"
-
-
 def _save_session_and_profile(client, user, session, username="", fallback_name=""):
     """Lưu phiên đăng nhập và đồng bộ tên hiển thị từ bảng profiles."""
     resolved_username = (
@@ -1551,14 +1493,12 @@ def _save_session_and_profile(client, user, session, username="", fallback_name=
         or (user.user_metadata or {}).get("player_name", "")
         or resolved_username
     )
-
     st.session_state.sb_user = {
         "id": user.id,
         "username": resolved_username,
     }
     st.session_state.sb_access_token = session.access_token
     st.session_state.sb_refresh_token = session.refresh_token
-
     try:
         res = (
             client.table("profiles")
@@ -1582,10 +1522,7 @@ def _save_session_and_profile(client, user, session, username="", fallback_name=
             ).execute()
     except Exception:
         pass
-
     st.session_state.player_name = player_name
-
-
 def logout_user():
     """Đăng xuất khỏi Supabase và xóa trạng thái tài khoản trong session."""
     client = _get_authed_client()
@@ -1596,8 +1533,6 @@ def logout_user():
             pass
     for key in ["sb_user", "sb_access_token", "sb_refresh_token"]:
         st.session_state.pop(key, None)
-
-
 def update_player_name_in_db(new_name):
     """Cập nhật tên hiển thị người chơi trực tiếp lên bảng profiles của Supabase."""
     clean_name = new_name.strip()
@@ -1613,32 +1548,23 @@ def update_player_name_in_db(new_name):
         return True, "Đã cập nhật tên người chơi lên Supabase!"
     except Exception as e:
         return False, f"Không thể cập nhật: {str(e)[:120]}"
-
-
 def render_auth_gate():
-    """Cổng đăng nhập/đăng ký 3D Cyberpunk bằng Tên đăng nhập + Mật khẩu."""
+    """Cổng đăng nhập/đăng ký 3D bằng Tên đăng nhập + Mật khẩu."""
     if st.session_state.get("sb_user") and st.session_state.get("sb_access_token"):
         return True
-
     _inject_css_and_scene()
     _render_auth_nav()
-
     client = _get_supabase_client()
     if client is None:
         st.error("Chưa cấu hình `SUPABASE_URL` và `SUPABASE_KEY` trong Streamlit Secrets.")
         return False
-
     if "fin_auth_mode" not in st.session_state:
         st.session_state.fin_auth_mode = "login"
-
     left_col, right_col = st.columns([1.3, 0.96], gap="large")
-
     with left_col:
         _render_console_artwork()
-
     with right_col:
         mode = st.session_state.fin_auth_mode
-
         if mode == "login":
             with st.form("fin_login_form"):
                 st.markdown(
@@ -1653,11 +1579,9 @@ def render_auth_gate():
                     '<div class="fin-card-footer">Không cần Gmail • Dữ liệu mã hóa qua Supabase Auth</div>',
                     unsafe_allow_html=True,
                 )
-
             if st.button("Chưa có tài khoản? Đăng ký ngay", key="btn_go_register"):
                 st.session_state.fin_auth_mode = "register"
                 st.rerun()
-
             if submitted_login:
                 username = _normalize_username(login_user)
                 if not username or not login_pass:
@@ -1692,11 +1616,9 @@ def render_auth_gate():
                     '<div class="fin-card-footer">Sẵn sàng khởi động tại FIN-CITY 2077</div>',
                     unsafe_allow_html=True,
                 )
-
             if st.button("Đã có tài khoản? Quay lại Đăng nhập", key="btn_go_login"):
                 st.session_state.fin_auth_mode = "login"
                 st.rerun()
-
             if submitted_reg:
                 username = _normalize_username(reg_user)
                 display_name = reg_display.strip() or username
@@ -1738,25 +1660,19 @@ def render_auth_gate():
                             st.error("Không thể tạo tài khoản, vui lòng thử lại.")
                     except Exception as e:
                         st.error(_translate_auth_error(str(e)))
-
         st.markdown(
             '<div class="fin-brand-mark"><span class="fin-brand-plus">✚</span><span>FIN-CITY 2077</span></div>',
             unsafe_allow_html=True,
         )
-
     _render_bottom_hud_and_ticker()
     return False
-
-
 def render_user_bar():
     """Thanh tài khoản gọn gàng hiển thị tên người chơi, @username, đổi tên và nút Đăng xuất."""
     user = st.session_state.get("sb_user")
     if not user:
         return
-
     safe_name = html.escape(str(st.session_state.get("player_name", "Nhà Đầu Tư")))
     safe_username = html.escape(str(user.get("username", "")))
-
     c_info, c_edit, c_out = st.columns([3.5, 1.4, 0.9])
     with c_info:
         bar_html = f"""
