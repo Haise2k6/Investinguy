@@ -6311,10 +6311,10 @@ elif st.session_state.stage == "playing":
                 col_hex = asset["color"]
                 ana = st.session_state.round_analytics[k]
                 with st.container(key=f"chan_box_{k}"):
-                   with st.container(key=f"chan_box_{k}"):
-                render_asset_header(k, st.session_state.get(f"alloc_{k}", 0))
-                st.caption(f"TA/FA: {ana['score']}đ • {asset['desc']}")
-                pct = st.slider(
+                with st.container(key=f"chan_box_{k}"):
+                    render_asset_header(k, st.session_state.get(f"alloc_{k}", 0))
+                    st.caption(f"TA/FA: {ana['score']}đ • {asset['desc']}")
+                    pct = st.slider(
                     pct = st.slider(
                         f"Tỷ trọng {asset['name']} (%)",
                         min_value=0,
