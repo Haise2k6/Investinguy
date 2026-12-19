@@ -10,6 +10,8 @@ import json
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
+from fin_chatbot import render_ai_chatbot
+from fin_auth import render_auth_gate, render_user_bar
 from fin_extensions import (
     HISTORICAL_MODES,
     get_macro_phase_for_round,
@@ -32,7 +34,6 @@ from fin_telemetry import (
     track_match_end,
     render_server_announcement,
 )
-from fin_chatbot import render_ai_chatbot
 from fin_ui_kit import (
     inject_cyber_design_system,
     render_animated_capital_hud,
@@ -55,7 +56,9 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="collapsed"
 )
-
+if not render_auth_gate():
+    st.stop()
+render_user_bar()
 # --- CSS ẨN THANH CÔNG CỤ STREAMLIT, GLASSMORPHISM & CYBER-HUD ---
 st.markdown("""
 <style>
