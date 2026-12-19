@@ -62,9 +62,6 @@ st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@600;800&family=Nunito:wght@600;700;800;900&display=swap');
 
-if not render_auth_gate():
-    st.stop()
-render_user_bar()
 /* ẨN TOÀN BỘ THANH CÔNG CỤ MẶC ĐỊNH CỦA STREAMLIT */
 #MainMenu { visibility: hidden !important; }
 header[data-testid="stHeader"] { display: none !important; }
@@ -591,7 +588,9 @@ div[data-testid="stTextInput"] input {
 }
 </style>
 """, unsafe_allow_html=True)
-
+if not render_auth_gate():
+    st.stop()
+render_user_bar()
 # --- HÀM FORMAT TIỀN TỆ ---
 def fmt_vnd(val):
     return f"{val:,.0f} đ"
