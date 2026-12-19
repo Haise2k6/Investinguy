@@ -6314,7 +6314,6 @@ elif st.session_state.stage == "playing":
                     render_asset_header(k, st.session_state.get(f"alloc_{k}", 0))
                     st.caption(f"TA/FA: {ana['score']}đ • {asset['desc']}")
                     pct = st.slider(
-                    pct = st.slider(
                         f"Tỷ trọng {asset['name']} (%)",
                         min_value=0,
                         max_value=100,
