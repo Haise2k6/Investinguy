@@ -1,51 +1,29 @@
-import re
-import streamlit as st
+import streamlit.components.v1 as components
 
-COSMIC_BG_CSS = """
+FULL_COSMIC_HTML = """
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+*, *::before, *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
 html, body {
-    background-color: #090c26 !important;
-    overflow-x: hidden !important;
-}
-.stApp {
-    background-color: #090c26 !important;
-    background-image: none !important;
-    isolation: isolate !important;
-    overflow-x: hidden !important;
-}
-[data-testid="stAppViewContainer"],
-[data-testid="stMain"],
-section[data-testid="stMain"],
-.main,
-[data-testid="stMainBlockContainer"],
-.block-container,
-[data-testid="stVerticalBlock"],
-[data-testid="stHorizontalBlock"],
-[data-testid="stColumn"] {
-    background: transparent !important;
-    background-image: none !important;
-}
-div[data-testid="stElementContainer"]:has(.fcb-cosmic-scene),
-div.element-container:has(.fcb-cosmic-scene) {
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    width: 0 !important;
-    height: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    border: none !important;
-    z-index: -1 !important;
-    overflow: visible !important;
-    pointer-events: none !important;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #090c26;
 }
 .fcb-cosmic-scene {
     position: fixed;
     inset: 0;
     width: 100vw;
     height: 100vh;
-    z-index: -1;
-    pointer-events: none;
     overflow: hidden;
+    pointer-events: none;
     background-color: #090c26;
 }
 .fcb-sky {
@@ -384,9 +362,9 @@ div.element-container:has(.fcb-cosmic-scene) {
         animation: none !important;
     }
 }
-"""
-
-COSMIC_BG_HTML = """
+</style>
+</head>
+<body>
 <div class="fcb-cosmic-scene" aria-hidden="true">
     <div class="fcb-sky"></div>
     <svg class="fcb-nebula" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
@@ -602,16 +580,19 @@ COSMIC_BG_HTML = """
     </div>
     <div class="fcb-vignette"></div>
 </div>
+<script>
+    try {
+        if (window.frameElement) {
+            window.frameElement.style.cssText =
+                "position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; border: none;";
+        }
+    } catch (e) {}
+</script>
+</body>
+</html>
 """
 
 
-def _compact(raw_text):
-    return re.sub(r"\s+", " ", raw_text).strip()
-
-
 def inject_cosmic_bg():
-    """Chèn nền hành tinh vũ trụ động (khớp tông xanh cyan–tím–hồng cam của FIN-CITY 2077)."""
-    css = re.sub(r"/\*.*?\*/", "", COSMIC_BG_CSS, flags=re.S)
-    css = _compact(css)
-    scene = _compact(COSMIC_BG_HTML)
-    st.markdown(f"<style>{css}</style>{scene}", unsafe_allow_html=True)
+    """Chèn nền hành tinh vũ trụ qua iframe cố định (giống cơ chế nền 3D cũ)."""
+    components.html(FULL_COSMIC_HTML, height=0)
