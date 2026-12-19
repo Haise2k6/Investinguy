@@ -7,6 +7,7 @@ import plotly.graph_objects as go
 import random
 import base64
 import json
+import zlib
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
