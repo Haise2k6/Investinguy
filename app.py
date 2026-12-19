@@ -7,7 +7,7 @@ import plotly.graph_objects as go
 import random
 import base64
 import json
-import zlib
+import zlib from fin_bg import inject_cosmic_bg
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -77,7 +77,6 @@ div[class*="viewerBadge"] { display: none !important; }
 
 html, body, [class*="css"] {
     font-family: 'Nunito', sans-serif;
-    background-color: #050811;
     color: #F8FAFC;
 }
 
@@ -592,6 +591,7 @@ div[data-testid="stTextInput"] input {
 if not render_auth_gate():
     st.stop()
 render_user_bar()
+inject_cosmic_bg()
 # --- HÀM FORMAT TIỀN TỆ ---
 def fmt_vnd(val):
     return f"{val:,.0f} đ"
