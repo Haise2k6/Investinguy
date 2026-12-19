@@ -476,18 +476,68 @@ html, body {
     const skipBtn = document.getElementById("skip-btn");
     const sfxBtn = document.getElementById("sfx-btn");
 
-    // --- WEB AUDIO SYNTH (không cần file mp3) ---
+// --- ANIME OPENING AUDIO ENGINE (132 BPM synth + riser + drop) ---
     let audioCtx = null;
-    let sfxOn = false;
+    let sfxOn = true; // Mặc định bật; tự phát ngay khi chạm màn hình hoặc nếu trình duyệt cho phép
+    let introBeatTimer = null;
+    let introStep = 0;
+    let introAudioStopped = false;
+    const INTRO_NOTES = [220, 261.63, 329.63, 440, 392, 329.63, 293.66, 329.63];
+
     function ensureAudio() {
         if (!audioCtx) {
             const AC = window.AudioContext || window.webkitAudioContext;
             if (AC) audioCtx = new AC();
         }
-        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+        if (audioCtx && audioCtx.state === "suspended") {
+            audioCtx.resume().catch(() => {});
+        }
+    }
+    function startIntroBeat() {
+        if (introBeatTimer || introAudioStopped || !sfxOn) return;
+        ensureAudio();
+        if (!audioCtx) return;
+        const stepMs = 60000 / 132 / 2; // 8th notes dồn dập
+        introBeatTimer = setInterval(() => {
+            if (introAudioStopped || !sfxOn || !audioCtx || audioCtx.state !== "running") return;
+            const now = audioCtx.currentTime;
+            // Bass kick dồn nhịp
+            if (introStep % 2 === 0) {
+                const k = audioCtx.createOscillator();
+                const kg = audioCtx.createGain();
+                k.type = "sine";
+                k.frequency.setValueAtTime(160, now);
+                k.frequency.exponentialRampToValueAtTime(38, now + 0.12);
+                kg.gain.setValueAtTime(0.20, now);
+                kg.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+                k.connect(kg); kg.connect(audioCtx.destination);
+                k.start(now); k.stop(now + 0.15);
+            }
+            // Lead synth anime
+            const f = INTRO_NOTES[introStep % INTRO_NOTES.length];
+            const osc = audioCtx.createOscillator();
+            const flt = audioCtx.createBiquadFilter();
+            const g = audioCtx.createGain();
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(f * (introStep >= 16 ? 2 : 1), now);
+            flt.type = "lowpass";
+            flt.frequency.value = 1800;
+            g.gain.setValueAtTime(0.055, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + stepMs / 1000 * 1.4);
+            osc.connect(flt); flt.connect(g); g.connect(audioCtx.destination);
+            osc.start(now); osc.stop(now + stepMs / 1000 * 1.5);
+            introStep++;
+        }, stepMs);
+    }
+    function stopIntroAudio() {
+        introAudioStopped = true;
+        if (introBeatTimer) {
+            clearInterval(introBeatTimer);
+            introBeatTimer = null;
+        }
     }
     function playWhoosh(freqStart, freqEnd, dur) {
-        if (!sfxOn || !audioCtx) return;
+        if (!sfxOn || !audioCtx || audioCtx.state !== "running") return;
         try {
             const osc = audioCtx.createOscillator();
             const gain = audioCtx.createGain();
@@ -501,21 +551,25 @@ html, body {
         } catch (e) {}
     }
     function playBoom() {
-        if (!sfxOn || !audioCtx) return;
+        if (!sfxOn || !audioCtx || audioCtx.state !== "running") return;
         try {
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.type = "triangle";
-            osc.frequency.setValueAtTime(160, audioCtx.currentTime);
-            osc.frequency.exponentialRampToValueAtTime(28, audioCtx.currentTime + 0.45);
-            gain.gain.setValueAtTime(0.28, audioCtx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.48);
-            osc.connect(gain); gain.connect(audioCtx.destination);
-            osc.start(); osc.stop(audioCtx.currentTime + 0.5);
+            const now = audioCtx.currentTime;
+            // Sub drop + hợp âm bùng nổ kiểu anime title slam
+            [180, 220, 329.63, 440].forEach((hz, i) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = i === 0 ? "triangle" : "sawtooth";
+                osc.frequency.setValueAtTime(hz, now);
+                osc.frequency.exponentialRampToValueAtTime(i === 0 ? 28 : hz * 0.98, now + (i === 0 ? 0.55 : 0.65));
+                gain.gain.setValueAtTime(i === 0 ? 0.30 : 0.045, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.70);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(now); osc.stop(now + 0.72);
+            });
         } catch (e) {}
     }
     function playPing(freq) {
-        if (!sfxOn || !audioCtx) return;
+        if (!sfxOn || !audioCtx || audioCtx.state !== "running") return;
         try {
             const osc = audioCtx.createOscillator();
             const gain = audioCtx.createGain();
@@ -528,14 +582,29 @@ html, body {
             osc.start(); osc.stop(audioCtx.currentTime + 0.18);
         } catch (e) {}
     }
+    sfxBtn.textContent = "🔊 SFX";
+    sfxBtn.classList.add("on");
     sfxBtn.addEventListener("click", (ev) => {
         ev.stopPropagation();
-        ensureAudio();
         sfxOn = !sfxOn;
         sfxBtn.textContent = sfxOn ? "🔊 SFX" : "🔇 SFX";
         sfxBtn.classList.toggle("on", sfxOn);
-        if (sfxOn) playPing(660);
+        if (sfxOn) {
+            ensureAudio();
+            startIntroBeat();
+            playPing(660);
+        } else if (introBeatTimer) {
+            clearInterval(introBeatTimer);
+            introBeatTimer = null;
+        }
     });
+    // Tự bật nhạc ngay cú chạm đầu tiên ở bất kỳ đâu trên màn hình intro
+    root.addEventListener("pointerdown", () => {
+        if (sfxOn) { ensureAudio(); startIntroBeat(); }
+    }, { once: true });
+    // Thử chạy luôn nếu trình duyệt cho phép
+    ensureAudio();
+    startIntroBeat();
 
     // --- KÍCH THƯỚC CANVAS ---
     let W = window.innerWidth;
@@ -1099,6 +1168,7 @@ html, body {
     let glitchTimer = 0;
 
     function hideIframe() {
+        stopIntroAudio();
         if (closed) return;
         closed = true;
         if (rafId) cancelAnimationFrame(rafId);
@@ -1112,6 +1182,7 @@ html, body {
     }
 
     function closeIntro() {
+        stopIntroAudio();
         if (closing || closed) return;
         closing = true;
         playWhoosh(420, 1400, 0.32);
