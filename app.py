@@ -8,6 +8,7 @@ import random
 import base64
 import json
 import zlib 
+from fin_audio import sync_game_audio, queue_sfx
 from fin_bg import inject_cosmic_bg
 from fin_intro import play_anime_intro
 from pathlib import Path
@@ -2495,6 +2496,8 @@ def load_all_npc_sprites():
 # --- COMPONENT 1: NỀN ĐÔ THỊ CYBERPUNK 3D BIẾN HÌNH THEO KHẨU VỊ RỦI RO ---
 def render_fullscreen_cyberpunk_city(mood_state="neutral", growth_ratio=1.0, risk_appetite="balanced"):
     inject_cosmic_bg()
+    sound_enabled = st.session_state.get("sound_on", True)  # đổi "sound_on" đúng tên biến của nút Tiếng: Bật
+    sync_game_audio(enabled=sound_enabled, mood=st.session_state.get("world_mood", "neutral"), volume=0.40)
     return  # Tắt nền Cyberpunk 3D cũ để hiện nền hành tinh fin_bg.py
     payload = json.dumps({
         "mood": mood_state,
@@ -5079,6 +5082,7 @@ def execute_round_settlement(allocations, fomo_choice=None):
 
         if shield_saved > 0:
             trigger_sfx("win")
+            queue_sfx("win")
             st.session_state.world_mood = "neutral"
             st.session_state.npc_mood = "npc_cheer"
             st.session_state.npc_msg = (
@@ -5087,6 +5091,7 @@ def execute_round_settlement(allocations, fomo_choice=None):
             )
         elif round_pnl >= 0:
             trigger_sfx("win")
+            queue_sfx("win")
             st.session_state.world_mood = "bull"
             if new_profit >= target_profit:
                 st.session_state.npc_mood = "npc_rich"
@@ -5102,6 +5107,7 @@ def execute_round_settlement(allocations, fomo_choice=None):
                 )
         else:
             trigger_sfx("lose")
+            queue_sfx("lose")
             st.session_state.world_mood = "bear"
             st.session_state.npc_mood = "npc_sad"
             st.session_state.npc_msg = (
