@@ -5073,6 +5073,7 @@ def execute_round_settlement(allocations, fomo_choice=None):
             st.session_state.npc_mood = "npc_cheer"
             st.session_state.npc_msg = (
             f"Hú hồn chưa <span class='hl-orange'>{p_name}</span>! ..."
+            )
         elif round_pnl >= 0:
             trigger_sfx("win")
             st.session_state.world_mood = "bull"
