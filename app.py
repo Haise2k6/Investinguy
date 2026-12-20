@@ -5079,15 +5079,15 @@ def execute_round_settlement(allocations, fomo_choice=None):
             st.session_state.world_mood = "bull"
             if new_profit >= target_profit:
                 queue_fx("jackpot", label=f"+{fmt_vnd(round_pnl)}", sublabel="VƯỢT CHỈ TIÊU LÃI!")
-            st.session_state.npc_mood = "npc_rich"
-            st.session_state.npc_msg = (
-                f"Đỉnh quá <span class='hl-orange'>{p_name}</span> ơi! ..."
+                st.session_state.npc_mood = "npc_rich"
+                st.session_state.npc_msg = (
+                    f"Đỉnh quá <span class='hl-orange'>{p_name}</span> ơi! ..."
             )
             else:
                 queue_fx("win", label=f"+{fmt_vnd(round_pnl)}", sublabel="LÃI VÒNG VỪA RỒI")
                 st.session_state.npc_mood = "npc_cheer"
                 st.session_state.npc_msg = (
-                f"Cố lên <span class='hl-orange'>{p_name}</span>! ..."
+                    f"Cố lên <span class='hl-orange'>{p_name}</span>! ..."
             )
     else:
         trigger_sfx("lose")
