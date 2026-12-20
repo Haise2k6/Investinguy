@@ -5089,14 +5089,14 @@ def execute_round_settlement(allocations, fomo_choice=None):
                 st.session_state.npc_msg = (
                     f"Cố lên <span class='hl-orange'>{p_name}</span>! ..."
             )
-    else:
-        trigger_sfx("lose")
-        queue_fx("lose", label=f"{fmt_vnd(round_pnl)}", sublabel="THỊ TRƯỜNG QUAY XE")
-        st.session_state.world_mood = "bear"
-        st.session_state.npc_mood = "npc_sad"
-        st.session_state.npc_msg = (
-            f"Huhu <span class='hl-orange'>{p_name}</span> ơi... ..."
-        )
+        else:
+            trigger_sfx("lose")
+            queue_fx("lose", label=f"{fmt_vnd(round_pnl)}", sublabel="THỊ TRƯỜNG QUAY XE")
+            st.session_state.world_mood = "bear"
+            st.session_state.npc_mood = "npc_sad"
+            st.session_state.npc_msg = (
+                f"Huhu <span class='hl-orange'>{p_name}</span> ơi... ..."
+            )
         st.rerun()
     else:
         st.session_state.current_round += 1
