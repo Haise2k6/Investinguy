@@ -2768,6 +2768,7 @@ def render_interactive_meo_fin(
         "npc_rich": f"Đỉnh nóc kịch trần luôn <span class='hl-orange'>{safe_name}</span>! Phong thái của một bậc thầy đầu tư đích thực!"
     }
 
+    base_dir = Path(__file__).resolve().parent
     lottie_map = {}
     if isinstance(lottie_sources, dict):
         for k, src in lottie_sources.items():
@@ -2778,11 +2779,18 @@ def render_interactive_meo_fin(
                 lottie_map[k] = {"url": s}
             else:
                 p = Path(s)
+                if not p.is_absolute():
+                    p = base_dir / p
                 if p.is_file():
                     try:
-                        lottie_map[k] = {"data": json.loads(p.read_text(encoding="utf-8"))}
-                    except Exception:
-                        pass
+                        lottie_map[k] = {"data": json.loads(p.read_text(encoding="utf-8-sig"))}
+                    except Exception as e:
+                        st.warning(f"Lỗi đọc Lottie ({p}): {e}")
+                else:
+                    st.warning(f"Không tìm thấy file Lottie: {p}")
+
+    # Tạm để soi lỗi (chạy xong nhớ xóa dòng này)
+    st.caption(f"DEBUG Lottie | sources={lottie_sources} | loaded={list(lottie_map.keys())}")
 
     rive_payload = None
     if rive_src:
