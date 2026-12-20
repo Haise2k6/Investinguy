@@ -2767,7 +2767,10 @@ def render_interactive_meo_fin(
         "npc_sad": f"Huhu đừng buồn nha <span class='hl-orange'>{safe_name}</span>... Thị trường có lúc thăng trầm, vòng sau tụi mình làm lại!",
         "npc_rich": f"Đỉnh nóc kịch trần luôn <span class='hl-orange'>{safe_name}</span>! Phong thái của một bậc thầy đầu tư đích thực!"
     }
-
+    if lottie_sources is None:
+        lottie_sources = {
+            "npc_hi": "assets/cat_hi.json",
+        }
     base_dir = Path(__file__).resolve().parent
     lottie_map = {}
     if isinstance(lottie_sources, dict):
