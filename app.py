@@ -3345,23 +3345,171 @@ def render_interactive_meo_fin(
                 img.src = dataUrl;
             }
 
-            let currentMood = DATA.mood;
-            function setCatSprite(moodKey) {
-                currentMood = moodKey;
-                moodBtns.forEach(b => b.classList.toggle("active", b.dataset.mood === moodKey));
+           const MOOD_TO_INDEX = { npc_hi: 0, npc_cheer: 1, npc_sad: 2, npc_rich: 3 };
+            const EMOJI_MAP = { npc_hi: "🐱", npc_cheer: "🦁", npc_sad: "😿", npc_rich: "😎" };
+            const LOTTIE_CDN = "https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js";
+            const RIVE_CDN = "https://unpkg.com/@rive-app/canvas@2";
 
+            const scriptPromises = {};
+            function loadScriptOnce(url) {
+                if (scriptPromises[url]) return scriptPromises[url];
+                scriptPromises[url] = new Promise((resolve, reject) => {
+                    const s = document.createElement("script");
+                    s.src = url;
+                    s.async = true;
+                    s.onload = () => resolve();
+                    s.onerror = () => reject(new Error("Load failed: " + url));
+                    document.head.appendChild(s);
+                });
+                return scriptPromises[url];
+            }
+
+            let activeLottie = null;
+            let activeRive = null;
+            let riveMoodInputObj = null;
+            let riveReady = false;
+            let riveFailed = false;
+            let spriteReqId = 0;
+
+            function destroyLottie() {
+                if (activeLottie) {
+                    try { activeLottie.destroy(); } catch (e) {}
+                    activeLottie = null;
+                }
+            }
+
+            function renderPngFallback(moodKey, reqId) {
+                destroyLottie();
                 const rawSrc = DATA.sprites[moodKey] || DATA.sprites["npc_hi"] || "";
-                const emojiMap = { npc_hi: "🐱", npc_cheer: "🦁", npc_sad: "😿", npc_rich: "😎" };
-
                 if (!rawSrc) {
-                    spriteBox.innerHTML = `<div class="cat-fallback">${emojiMap[moodKey] || "🐱"}</div>`;
+                    spriteBox.innerHTML = `<div class="cat-fallback">${EMOJI_MAP[moodKey] || "🐱"}</div>`;
                     syncFrameHeight();
                     return;
                 }
                 removeOuterWhiteBg(rawSrc, (cleanSrc) => {
+                    if (reqId !== spriteReqId) return;
                     spriteBox.innerHTML = `<img src="${cleanSrc}" class="cat-img" draggable="false" alt="Mèo Fin"/>`;
                     syncFrameHeight();
                 });
+            }
+
+            function applyRiveMood(moodKey) {
+                if (!riveReady || !riveMoodInputObj) return;
+                try {
+                    const isTrigger =
+                        window.rive &&
+                        window.rive.StateMachineInputType &&
+                        riveMoodInputObj.type === window.rive.StateMachineInputType.Trigger;
+                    if (isTrigger && typeof riveMoodInputObj.fire === "function") {
+                        riveMoodInputObj.fire();
+                    } else {
+                        riveMoodInputObj.value = MOOD_TO_INDEX[moodKey] ?? 0;
+                    }
+                } catch (e) {}
+            }
+
+            function mountRive(moodKey, reqId) {
+                const cfg = DATA.rive;
+                if (!cfg || riveFailed) return false;
+
+                if (activeRive && riveReady) {
+                    applyRiveMood(moodKey);
+                    return true;
+                }
+
+                destroyLottie();
+                spriteBox.innerHTML = `<canvas class="cat-rive-canvas" id="cat-rive-canvas" width="288" height="288"></canvas>`;
+                const canvas = document.getElementById("cat-rive-canvas");
+                syncFrameHeight();
+
+                loadScriptOnce(RIVE_CDN).then(() => {
+                    if (reqId !== spriteReqId || !window.rive) return;
+                    const smName = cfg.sm || "CatState";
+                    const opts = {
+                        canvas,
+                        stateMachines: smName,
+                        autoplay: true,
+                        onLoad: () => {
+                            try {
+                                if (!activeRive) return;
+                                activeRive.resizeDrawingSurfaceToCanvas();
+                                const inputs = activeRive.stateMachineInputs(smName) || [];
+                                riveMoodInputObj = inputs.find(i => i.name === (cfg.input || "mood")) || null;
+                                riveReady = true;
+                                applyRiveMood(currentMood);
+                            } catch (e) {
+                                riveFailed = true;
+                                renderPngFallback(currentMood, spriteReqId);
+                            }
+                        },
+                        onLoadError: () => {
+                            riveFailed = true;
+                            activeRive = null;
+                            renderPngFallback(currentMood, spriteReqId);
+                        }
+                    };
+                    if (window.rive.Fit) opts.fit = window.rive.Fit.Contain;
+                    if (window.rive.Alignment) opts.alignment = window.rive.Alignment.Center;
+
+                    if (cfg.b64) {
+                        const bin = atob(cfg.b64);
+                        const bytes = new Uint8Array(bin.length);
+                        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                        opts.buffer = bytes.buffer;
+                    } else if (cfg.url) {
+                        opts.src = cfg.url;
+                    } else {
+                        throw new Error("Missing Rive source");
+                    }
+                    activeRive = new window.rive.Rive(opts);
+                }).catch(() => {
+                    riveFailed = true;
+                    activeRive = null;
+                    if (reqId === spriteReqId) renderPngFallback(moodKey, reqId);
+                });
+                return true;
+            }
+
+            function mountLottie(moodKey, reqId) {
+                const lMap = DATA.lottie || {};
+                const cfg = lMap[moodKey] || lMap["npc_hi"];
+                if (!cfg) return false;
+
+                loadScriptOnce(LOTTIE_CDN).then(() => {
+                    if (reqId !== spriteReqId || !window.lottie) return;
+                    destroyLottie();
+                    spriteBox.innerHTML = `<div class="cat-lottie-box" id="cat-lottie-el"></div>`;
+                    const box = document.getElementById("cat-lottie-el");
+                    const opts = {
+                        container: box,
+                        renderer: "svg",
+                        loop: true,
+                        autoplay: true
+                    };
+                    if (cfg.data) opts.animationData = cfg.data;
+                    else if (cfg.url) opts.path = cfg.url;
+                    else throw new Error("Missing Lottie source");
+
+                    activeLottie = window.lottie.loadAnimation(opts);
+                    activeLottie.addEventListener("data_failed", () => {
+                        if (reqId === spriteReqId) renderPngFallback(moodKey, reqId);
+                    });
+                    syncFrameHeight();
+                }).catch(() => {
+                    if (reqId === spriteReqId) renderPngFallback(moodKey, reqId);
+                });
+                return true;
+            }
+
+            let currentMood = DATA.mood;
+            function setCatSprite(moodKey) {
+                currentMood = moodKey;
+                const reqId = ++spriteReqId;
+                moodBtns.forEach(b => b.classList.toggle("active", b.dataset.mood === moodKey));
+
+                if (DATA.rive && !riveFailed && mountRive(moodKey, reqId)) return;
+                if (DATA.lottie && mountLottie(moodKey, reqId)) return;
+                renderPngFallback(moodKey, reqId);
             }
 
             setCatSprite(currentMood);
