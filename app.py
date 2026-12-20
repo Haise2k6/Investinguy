@@ -16,6 +16,8 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from fin_chatbot import render_ai_chatbot
 from fin_auth import render_auth_gate, render_user_bar
+from fin_fx import queue_fx, render_fx_layer
+from fin_cat_anim import render_fin_cat
 from fin_extensions import (
     HISTORICAL_MODES,
     get_macro_phase_for_round,
@@ -5064,6 +5066,36 @@ def execute_round_settlement(allocations, fomo_choice=None):
             st.session_state.juice_effect = "confetti"
         trigger_sfx("victory" if is_win_end else "gameover")
         st.session_state.stage = "gameover"
+        if shield_saved > 0:
+            trigger_sfx("win")
+            queue_fx("shield", label=f"+{fmt_vnd(shield_saved)}", sublabel="KHIÊN VỐN KÍCH HOẠT")
+            st.session_state.world_mood = "neutral"
+            st.session_state.npc_mood = "npc_cheer"
+            st.session_state.npc_msg = (
+            f"Hú hồn chưa <span class='hl-orange'>{p_name}</span>! ..."
+        elif round_pnl >= 0:
+            trigger_sfx("win")
+            st.session_state.world_mood = "bull"
+            if new_profit >= target_profit:
+                queue_fx("jackpot", label=f"+{fmt_vnd(round_pnl)}", sublabel="VƯỢT CHỈ TIÊU LÃI!")
+            st.session_state.npc_mood = "npc_rich"
+            st.session_state.npc_msg = (
+                f"Đỉnh quá <span class='hl-orange'>{p_name}</span> ơi! ..."
+            )
+            else:
+                queue_fx("win", label=f"+{fmt_vnd(round_pnl)}", sublabel="LÃI VÒNG VỪA RỒI")
+                st.session_state.npc_mood = "npc_cheer"
+                st.session_state.npc_msg = (
+                f"Cố lên <span class='hl-orange'>{p_name}</span>! ..."
+            )
+    else:
+        trigger_sfx("lose")
+        queue_fx("lose", label=f"{fmt_vnd(round_pnl)}", sublabel="THỊ TRƯỜNG QUAY XE")
+        st.session_state.world_mood = "bear"
+        st.session_state.npc_mood = "npc_sad"
+        st.session_state.npc_msg = (
+            f"Huhu <span class='hl-orange'>{p_name}</span> ơi... ..."
+        )
         st.rerun()
     else:
         st.session_state.current_round += 1
@@ -6013,8 +6045,9 @@ elif st.session_state.stage == "playing":
         equipped_items=st.session_state.equipped_accessories,
         sound_enabled=st.session_state.sound_enabled,
         dialogue_id=f"round_{st.session_state.current_round}"
-    )
-
+     )
+   
+    
     cur_cap = st.session_state.current_capital
     prev_cap = st.session_state.prev_capital
     init_cap = st.session_state.initial_capital
@@ -6745,3 +6778,5 @@ elif st.session_state.stage == "gameover":
     if b3.button("🎯 ĐỔI CHẾ ĐỘ / NHẬP MÃ", use_container_width=True):
         st.session_state.stage = "select_difficulty"
         st.rerun()
+        
+render_fx_layer()
