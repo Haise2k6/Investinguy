@@ -2,6 +2,7 @@ import os
 import re
 import html
 import streamlit as st
+import streamlit.components.v1 as components
 from supabase import create_client
 INTERNAL_EMAIL_DOMAIN = "fincity2077.app"
 AUTH_PAGE_CSS = """
@@ -1789,6 +1790,341 @@ def update_player_name_in_db(new_name):
         return True, "Đã cập nhật tên người chơi lên Supabase!"
     except Exception as e:
         return False, f"Không thể cập nhật: {str(e)[:120]}"
+AUTH_GSAP_HTML = r"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"></head>
+<body style="margin:0;padding:0;background:transparent;">
+<script>
+(function () {
+    const MODE = "__MODE__";
+    const REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    try {
+        if (window.frameElement) {
+            window.frameElement.style.cssText =
+                "display:none;width:0;height:0;border:none;pointer-events:none;position:fixed;";
+        }
+    } catch (e) {}
+
+    if (REDUCED) return;
+
+    let parentWin = window;
+    let parentDoc = document;
+    try {
+        if (window.parent && window.parent.document) {
+            parentWin = window.parent;
+            parentDoc = window.parent.document;
+        } else {
+            return;
+        }
+    } catch (e) {
+        return;
+    }
+
+    if (typeof parentWin.__FIN_AUTH_GSAP_CLEANUP__ === "function") {
+        try { parentWin.__FIN_AUTH_GSAP_CLEANUP__(); } catch (e) {}
+    }
+
+    function loadGsap(cb) {
+        if (parentWin.gsap) { cb(parentWin.gsap); return; }
+        parentWin.__FIN_GSAP_WAITERS__ = parentWin.__FIN_GSAP_WAITERS__ || [];
+        parentWin.__FIN_GSAP_WAITERS__.push(cb);
+        if (parentDoc.getElementById("fin-gsap-cdn")) return;
+
+        const sc = parentDoc.createElement("script");
+        sc.id = "fin-gsap-cdn";
+        sc.src = "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js";
+        sc.async = true;
+        sc.onload = function () {
+            const g = parentWin.gsap;
+            const list = parentWin.__FIN_GSAP_WAITERS__ || [];
+            parentWin.__FIN_GSAP_WAITERS__ = [];
+            if (g) list.forEach((fn) => { try { fn(g); } catch (e) {} });
+        };
+        sc.onerror = function () {
+            parentWin.__FIN_GSAP_WAITERS__ = [];
+        };
+        parentDoc.head.appendChild(sc);
+    }
+
+    function start(gsap) {
+        const cleanups = [];
+        const activeTweens = [];
+        const lockedEls = new Set();
+
+        function track(tw) {
+            activeTweens.push(tw);
+            return tw;
+        }
+
+        function slideIn(target, opts) {
+            const els = typeof target === "string"
+                ? Array.from(parentDoc.querySelectorAll(target))
+                : (target ? [target] : []);
+            if (!els.length) return;
+
+            const dx = opts.x || 0;
+            const dy = opts.y || 0;
+            const fromOp = typeof opts.opacity === "number" ? opts.opacity : 0;
+            const dur = opts.duration || 0.62;
+            const ease = opts.ease || "power3.out";
+            const delay = opts.delay || 0;
+            const stagger = opts.stagger || 0;
+
+            els.forEach((el, i) => {
+                el.dataset.finGsapLock = "1";
+                lockedEls.add(el);
+                const st = { x: dx, y: dy, o: fromOp };
+                el.style.translate = `${dx}px ${dy}px`;
+                el.style.opacity = String(fromOp);
+                track(gsap.to(st, {
+                    x: 0,
+                    y: 0,
+                    o: 1,
+                    duration: dur,
+                    delay: delay + i * stagger,
+                    ease: ease,
+                    onUpdate: () => {
+                        if (!el.isConnected) return;
+                        el.style.translate = `${st.x.toFixed(1)}px ${st.y.toFixed(1)}px`;
+                        el.style.opacity = st.o.toFixed(3);
+                    },
+                    onComplete: () => {
+                        if (!el.isConnected) return;
+                        el.style.translate = "";
+                        el.style.opacity = "";
+                        delete el.dataset.finGsapLock;
+                        lockedEls.delete(el);
+                    }
+                }));
+            });
+        }
+
+        function shakeEl(el, dist) {
+            if (!el) return;
+            const st = { x: -dist };
+            track(gsap.to(st, {
+                x: 0,
+                duration: 0.46,
+                ease: "elastic.out(1.5, 0.24)",
+                onUpdate: () => {
+                    if (!el.isConnected) return;
+                    el.style.translate = `${st.x.toFixed(1)}px 0px`;
+                },
+                onComplete: () => {
+                    if (!el.isConnected) return;
+                    el.style.translate = "";
+                }
+            }));
+        }
+
+        const formEl = parentDoc.querySelector('[data-testid="stForm"]');
+        const alreadyPlayed = !!parentWin.__FIN_AUTH_GSAP_PLAYED__;
+
+        // 1. Hoạt cảnh mở màn (chỉ chạy đúng 1 lần khi mở trang đăng nhập)
+        if (!alreadyPlayed) {
+            parentWin.__FIN_AUTH_GSAP_PLAYED__ = true;
+            slideIn(".fin-auth-nav", { y: -28, duration: 0.56, delay: 0.04 });
+            slideIn(".fin-console-3d-wrap", { x: -32, y: 20, duration: 0.76, delay: 0.12, ease: "back.out(1.3)" });
+            slideIn(".fin-holo-badge", { y: -18, duration: 0.54, delay: 0.30, stagger: 0.09, ease: "back.out(1.8)" });
+            slideIn(".fin-hero-tagline", { y: 18, duration: 0.56, delay: 0.36 });
+            slideIn(formEl, { x: 32, y: 16, duration: 0.68, delay: 0.16, ease: "back.out(1.25)" });
+            slideIn(".fin-brand-mark", { y: 14, duration: 0.48, delay: 0.48 });
+            slideIn(".fin-hud-card", { y: 24, duration: 0.56, delay: 0.40, stagger: 0.09, ease: "back.out(1.4)" });
+            slideIn(".fin-auth-ticker", { y: 26, duration: 0.50, delay: 0.56 });
+        } else if (formEl && parentWin.__FIN_AUTH_LAST_MODE__ && parentWin.__FIN_AUTH_LAST_MODE__ !== MODE) {
+            slideIn(formEl, {
+                x: MODE === "register" ? 26 : -26,
+                opacity: 0.68,
+                duration: 0.42,
+                ease: "back.out(1.6)"
+            });
+        }
+        parentWin.__FIN_AUTH_LAST_MODE__ = MODE;
+
+        // 2. Lắc ngang khung WELCOME khi sai mật khẩu / hiện cảnh báo
+        const shakeTimer = setTimeout(() => {
+            const alertEl = parentDoc.querySelector('[data-testid="stAlert"]');
+            if (formEl && alertEl && !alertEl.dataset.finGsapShaken) {
+                alertEl.dataset.finGsapShaken = "1";
+                shakeEl(formEl, 11);
+            }
+        }, 140);
+        cleanups.push(() => clearTimeout(shakeTimer));
+
+        // 3. Độ nhún đàn hồi nút LOG IN / ĐĂNG KÝ NGAY (tách riêng thuộc tính scale khỏi CSS :hover)
+        const submitBtn = parentDoc.querySelector('[data-testid="stFormSubmitButton"] > button');
+        if (submitBtn) {
+            const scState = { s: 1 };
+            const setScale = (val, dur, ease) => {
+                track(gsap.to(scState, {
+                    s: val,
+                    duration: dur,
+                    ease: ease,
+                    overwrite: true,
+                    onUpdate: () => {
+                        if (submitBtn.isConnected) submitBtn.style.scale = scState.s.toFixed(4);
+                    }
+                }));
+            };
+            const onEnter = () => setScale(1.02, 0.16, "power2.out");
+            const onLeave = () => setScale(1.00, 0.22, "power2.out");
+            const onDown  = () => setScale(0.94, 0.10, "power2.out");
+            const onUp    = () => setScale(1.02, 0.18, "back.out(2.2)");
+
+            submitBtn.addEventListener("pointerenter", onEnter);
+            submitBtn.addEventListener("pointerleave", onLeave);
+            submitBtn.addEventListener("pointerdown", onDown);
+            submitBtn.addEventListener("pointerup", onUp);
+            cleanups.push(() => {
+                submitBtn.removeEventListener("pointerenter", onEnter);
+                submitBtn.removeEventListener("pointerleave", onLeave);
+                submitBtn.removeEventListener("pointerdown", onDown);
+                submitBtn.removeEventListener("pointerup", onUp);
+                submitBtn.style.scale = "";
+            });
+        }
+
+        // 4. Hover nhấc nhẹ cho 3 thẻ 01–03
+        parentDoc.querySelectorAll(".fin-hud-card").forEach((card) => {
+            const st = { y: 0, s: 1 };
+            const moveTo = (y, s, dur, ease) => {
+                track(gsap.to(st, {
+                    y: y,
+                    s: s,
+                    duration: dur,
+                    ease: ease,
+                    overwrite: true,
+                    onUpdate: () => {
+                        if (!card.isConnected || card.dataset.finGsapLock === "1") return;
+                        card.style.translate = `0px ${st.y.toFixed(1)}px`;
+                        card.style.scale = st.s.toFixed(4);
+                    }
+                }));
+            };
+            const onEnter = () => {
+                if (card.dataset.finGsapLock === "1") return;
+                moveTo(-4, 1.02, 0.20, "power2.out");
+            };
+            const onLeave = () => {
+                if (card.dataset.finGsapLock === "1") return;
+                moveTo(0, 1.00, 0.26, "power2.out");
+            };
+            card.addEventListener("pointerenter", onEnter);
+            card.addEventListener("pointerleave", onLeave);
+            cleanups.push(() => {
+                card.removeEventListener("pointerenter", onEnter);
+                card.removeEventListener("pointerleave", onLeave);
+                card.style.translate = "";
+                card.style.scale = "";
+            });
+        });
+
+        // 5. Parallax đa lớp theo chuột (đã khóa mép chống hở khe & giữ kín chân trời)
+        const layerCfg = [
+            { sel: ".fp-stars",          mx: 12,  my: 8,   unit: "px" },
+            { sel: ".fp-clouds-back",    mx: 0,   my: 8,   unit: "px" },
+            { sel: ".fp-clouds-front",   mx: 0,   my: 13,  unit: "px" },
+            { sel: ".fp-planet-lg",      mx: 30,  my: 18,  unit: "px" },
+            { sel: ".fp-planet-sm",      mx: 22,  my: 14,  unit: "px" },
+            { sel: ".fp-sun-wrap",       mx: 12,  my: 8,   unit: "px" },
+            { sel: ".fp-mesas-far",      mx: 2.0, my: 6,   unit: "%",  overscanX: 1.08, downOnly: true },
+            { sel: ".fp-monoliths-mid",  mx: 2.6, my: 8,   unit: "%",  overscanX: 1.08, downOnly: true },
+            { sel: ".fp-float-layer",    mx: 42,  my: 22,  unit: "px" },
+            { sel: ".fp-ground-wrap",    mx: 1.6, my: 0,   unit: "%",  overscanX: 1.06 },
+            { sel: ".fp-fg-wrap",        mx: 2.8, my: 0,   unit: "%",  overscanX: 1.08 },
+            { sel: ".fp-embers",         mx: 26,  my: 12,  unit: "px" },
+            { sel: ".fin-holo-badge.b1", mx: -20, my: -14, unit: "px" },
+            { sel: ".fin-holo-badge.b2", mx: -28, my: -11, unit: "px" },
+            { sel: ".fin-holo-badge.b3", mx: -16, my: -16, unit: "px" }
+        ];
+        const layers = layerCfg
+            .map((c) => {
+                const el = parentDoc.querySelector(c.sel);
+                if (!el) return null;
+                if (c.overscanX) el.style.scale = `${c.overscanX} 1`;
+                return { el, ...c };
+            })
+            .filter(Boolean);
+
+        // Nghiêng 3D cho máy game (.fin-console-3d-wrap không có CSS animation/transform nên hoàn toàn mượt)
+        const consoleWrap = parentDoc.querySelector(".fin-console-3d-wrap");
+        if (consoleWrap) {
+            gsap.set(consoleWrap, { transformPerspective: 1100 });
+        }
+
+        let targetX = 0, targetY = 0, curX = 0, curY = 0;
+        const onMove = (ev) => {
+            const w = parentWin.innerWidth || 1;
+            const h = parentWin.innerHeight || 1;
+            targetX = (ev.clientX / w - 0.5) * 2;
+            targetY = (ev.clientY / h - 0.5) * 2;
+        };
+        const onLeaveWin = () => { targetX = 0; targetY = 0; };
+
+        const onTick = () => {
+            curX += (targetX - curX) * 0.08;
+            curY += (targetY - curY) * 0.08;
+
+            for (let i = 0; i < layers.length; i++) {
+                const it = layers[i];
+                if (!it.el.isConnected || it.el.dataset.finGsapLock === "1") continue;
+                const tx = (-curX * it.mx).toFixed(2) + it.unit;
+                const tyVal = it.downOnly ? (curY * 0.5 + 0.5) * it.my : -curY * it.my;
+                const ty = tyVal.toFixed(1) + "px";
+                it.el.style.translate = `${tx} ${ty}`;
+            }
+
+            if (consoleWrap && consoleWrap.isConnected) {
+                gsap.set(consoleWrap, {
+                    rotationY: curX * 7.5,
+                    rotationX: -curY * 6.0
+                });
+            }
+        };
+
+        parentWin.addEventListener("mousemove", onMove, { passive: true });
+        parentDoc.addEventListener("mouseleave", onLeaveWin, { passive: true });
+        gsap.ticker.add(onTick);
+
+        cleanups.push(() => {
+            parentWin.removeEventListener("mousemove", onMove);
+            parentDoc.removeEventListener("mouseleave", onLeaveWin);
+            gsap.ticker.remove(onTick);
+            layers.forEach((it) => {
+                if (!it.el.isConnected) return;
+                it.el.style.translate = "";
+                if (it.overscanX) it.el.style.scale = "";
+            });
+            if (consoleWrap && consoleWrap.isConnected) {
+                gsap.set(consoleWrap, { clearProps: "transform,transformPerspective" });
+            }
+        });
+
+        parentWin.__FIN_AUTH_GSAP_CLEANUP__ = () => {
+            activeTweens.forEach((t) => { try { t.kill(); } catch (e) {} });
+            lockedEls.forEach((el) => {
+                if (!el.isConnected) return;
+                el.style.translate = "";
+                el.style.opacity = "";
+                delete el.dataset.finGsapLock;
+            });
+            cleanups.forEach((fn) => { try { fn(); } catch (e) {} });
+        };
+    }
+
+    loadGsap((gsap) => {
+        setTimeout(() => start(gsap), 80);
+    });
+})();
+</script>
+</body></html>
+"""
+
+
+def _inject_auth_gsap(mode="login"):
+    """Chèn hoạt cảnh GSAP cho màn hình đăng nhập mà không đụng tới logic Supabase."""
+    safe_mode = "register" if mode == "register" else "login"
+    components.html(AUTH_GSAP_HTML.replace("__MODE__", safe_mode), height=0)      
 def render_auth_gate():
     """Cổng đăng nhập/đăng ký 3D bằng Tên đăng nhập + Mật khẩu."""
     if st.session_state.get("sb_user") and st.session_state.get("sb_access_token"):
@@ -1906,6 +2242,7 @@ def render_auth_gate():
             unsafe_allow_html=True,
         )
     _render_bottom_hud_and_ticker()
+    _inject_auth_gsap(st.session_state.get("fin_auth_mode", "login"))
     return False
 def render_user_bar():
     """Thanh tài khoản gọn gàng hiển thị tên người chơi, @username, đổi tên và nút Đăng xuất."""
