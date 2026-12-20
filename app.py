@@ -6283,7 +6283,10 @@ elif st.session_state.stage == "playing":
         st.session_state.npc_msg,
         equipped_items=st.session_state.equipped_accessories,
         sound_enabled=st.session_state.sound_enabled,
-        dialogue_id=f"round_{st.session_state.current_round}"
+        dialogue_id=f"round_{st.session_state.current_round}",
+        lottie_sources={
+            "npc_hi": "assets/cat_hi.json",
+        },
      )
    
     
