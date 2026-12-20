@@ -2745,9 +2745,20 @@ def render_fullscreen_cyberpunk_city(mood_state="neutral", growth_ratio=1.0, ris
     components.html(html_code, height=0)
 
 # --- COMPONENT 2: MÈO FIN "BIẾT THỞ" + TRANG BỊ PHỤ KIỆN + TIẾNG KÊU MEOW ---
-def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_items=None, sound_enabled=True, dialogue_id="dlg_0"):
+def render_interactive_meo_fin(
+    npc_mood,
+    player_name,
+    message_html,
+    equipped_items=None,
+    sound_enabled=True,
+    dialogue_id="dlg_0",
+    lottie_sources=None,
+    rive_src=None,
+    rive_state_machine="CatState",
+    rive_mood_input="mood",
+):
     sprites = load_all_npc_sprites()
-    safe_name = player_name if player_name else "Bạn"
+    safe_name = html.escape(str(player_name)) if player_name else "Bạn"
     equipped_items = equipped_items or []
 
     mood_reactions = {
@@ -2757,15 +2768,56 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
         "npc_rich": f"Đỉnh nóc kịch trần luôn <span class='hl-orange'>{safe_name}</span>! Phong thái của một bậc thầy đầu tư đích thực!"
     }
 
-    payload = json.dumps({
-        "mood": npc_mood if npc_mood in sprites else "npc_hi",
-        "sprites": sprites,
-        "equipped": equipped_items,
-        "msg": message_html,
-        "moodReactions": mood_reactions,
-        "soundEnabled": bool(sound_enabled),
-        "id": dialogue_id
-    })
+    lottie_map = {}
+    if isinstance(lottie_sources, dict):
+        for k, src in lottie_sources.items():
+            if not src:
+                continue
+            s = str(src).strip()
+            if s.startswith(("http://", "https://")):
+                lottie_map[k] = {"url": s}
+            else:
+                p = Path(s)
+                if p.is_file():
+                    try:
+                        lottie_map[k] = {"data": json.loads(p.read_text(encoding="utf-8"))}
+                    except Exception:
+                        pass
+
+    rive_payload = None
+    if rive_src:
+        rs = str(rive_src).strip()
+        if rs.startswith(("http://", "https://")):
+            rive_payload = {"url": rs, "sm": rive_state_machine, "input": rive_mood_input}
+        else:
+            p = Path(rs)
+            if p.is_file():
+                try:
+                    rive_payload = {
+                        "b64": base64.b64encode(p.read_bytes()).decode("ascii"),
+                        "sm": rive_state_machine,
+                        "input": rive_mood_input,
+                    }
+                except Exception:
+                    pass
+
+    valid_moods = {"npc_hi", "npc_cheer", "npc_sad", "npc_rich"}
+    resolved_mood = npc_mood if (npc_mood in sprites or npc_mood in valid_moods) else "npc_hi"
+
+    payload = json.dumps(
+        {
+            "mood": resolved_mood,
+            "sprites": sprites,
+            "equipped": equipped_items,
+            "msg": message_html,
+            "moodReactions": mood_reactions,
+            "soundEnabled": bool(sound_enabled),
+            "id": dialogue_id,
+            "lottie": lottie_map,
+            "rive": rive_payload,
+        },
+        ensure_ascii=False,
+    ).replace("</", "<\\/")
 
     template = """
     <!DOCTYPE html>
@@ -2848,6 +2900,22 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
             font-size: 84px;
             position: relative;
             z-index: 2;
+        }
+        #cat-sprite {
+            position: relative;
+            width: 144px;
+            height: 144px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2;
+        }
+        .cat-lottie-box,
+        .cat-rive-canvas {
+            width: 144px;
+            height: 144px;
+            display: block;
+            filter: drop-shadow(0 8px 14px rgba(0,0,0,0.5));
         }
         .acc-layer {
             position: absolute;
@@ -2998,6 +3066,7 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
             .cat-aura { width: 104px; height: 104px; bottom: 8px; }
             #cat-visual-rig { width: 112px; height: 114px; }
             .cat-img { width: 110px; height: 110px; }
+            #cat-sprite, .cat-lottie-box, .cat-rive-canvas { width: 110px; height: 110px; }
             .cat-fallback { font-size: 66px; }
             .acc-head { top: -10px; transform: translateX(-50%) scale(0.8); }
             .acc-eyes { top: 33px; transform: translateX(-50%) scale(0.8); }
@@ -3460,7 +3529,7 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
                         } else if (mobileOffset <= -maxSlide) {
                             mobileOffset = -maxSlide;
                             patrolDir = 1;
-                            rig.style.transform = "scaleX(1)";
+                            rig.style.scale = "1 1";
                         }
                         if (window.gsap) {
                             gsap.to("#cat-visual-rig", {
@@ -3478,7 +3547,7 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
                     if (nextX >= maxX) {
                         nextX = maxX;
                         patrolDir = -1;
-                        rig.style.transform = "scaleX(-1)";
+                        rig.style.scale = "-1 1";
                     } else if (nextX <= 16) {
                         nextX = 16;
                         patrolDir = 1;
@@ -3559,20 +3628,41 @@ def render_interactive_meo_fin(npc_mood, player_name, message_html, equipped_ite
             window.addEventListener("mousemove", (e) => onPointerMove(e.clientX, e.clientY));
             window.addEventListener("mouseup", onPointerUp);
 
+           let lastTouchAt = 0;
+
+            cat.addEventListener("mousedown", (e) => {
+                if (Date.now() - lastTouchAt < 500) return;
+                e.preventDefault();
+                onPointerDown(e.clientX, e.clientY);
+            });
+            window.addEventListener("mousemove", (e) => onPointerMove(e.clientX, e.clientY));
+            window.addEventListener("mouseup", () => {
+                if (Date.now() - lastTouchAt < 500) return;
+                onPointerUp();
+            });
+
             cat.addEventListener("touchstart", (e) => {
+                if (!e.touches.length) return;
+                lastTouchAt = Date.now();
                 const t = e.touches[0];
                 onPointerDown(t.clientX, t.clientY);
             }, { passive: true });
             window.addEventListener("touchmove", (e) => {
-                if (!isDragging) return;
+                if (!isDragging || !e.touches.length) return;
                 const t = e.touches[0];
                 onPointerMove(t.clientX, t.clientY);
             }, { passive: true });
-            window.addEventListener("touchend", onPointerUp);
+            window.addEventListener("touchend", () => {
+                lastTouchAt = Date.now();
+                onPointerUp();
+            });
 
             window.addEventListener("resize", () => {
                 updateBubbleSide(cat.offsetLeft);
                 syncFrameHeight();
+                if (typeof activeRive !== "undefined" && activeRive) {
+                    try { activeRive.resizeDrawingSurfaceToCanvas(); } catch (e) {}
+                }
             });
             setTimeout(syncFrameHeight, 120);
         </script>
