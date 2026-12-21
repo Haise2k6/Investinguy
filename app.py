@@ -17,6 +17,7 @@ from zoneinfo import ZoneInfo
 from fin_chatbot import render_ai_chatbot
 from fin_auth import render_auth_gate, render_user_bar
 from fin_fx import queue_fx, render_fx_layer
+from fin_charts import render_analytics_candlestick_chart
 from fin_cat_anim import render_fin_cat
 from fin_extensions import (
     HISTORICAL_MODES,
@@ -4519,7 +4520,7 @@ def generate_round_bundle(seed_code, round_num, quant_level=0, cycle_offset=0):
 def render_market_analysis_terminal(analytics_dict, round_num):
     with st.container(border=True):
         st.markdown("#### 📡 Trung Tâm Phân Tích Kỹ Thuật (TA) & Cơ Bản (FA)")
-        st.caption("Kết hợp Biểu đồ giá 15 phiên + Chỉ báo TA/FA + Tin tức vĩ mô để ra quyết định phân bổ vốn chuẩn xác.")
+        st.caption("Kết hợp Biểu đồ nến (15 phiên hiện tại + lịch sử mô phỏng) + Chỉ báo TA/FA + Tin tức vĩ mô để ra quyết định phân bổ vốn chuẩn xác.")
 
         tab_labels = ["📋 Bảng So Sánh Nhanh"] + [f"{a['name'].split(' ')[0]} {a['short_name']}" for a in ASSETS_CONFIG]
         tabs = st.tabs(tab_labels)
@@ -4542,7 +4543,10 @@ def render_market_analysis_terminal(analytics_dict, round_num):
                 })
             st.dataframe(pd.DataFrame(summary_rows), use_container_width=True, hide_index=True)
 
-        # TABS 1..5: CHI TIẾT CHART + TA + FA CHO TỪNG DANH MỤC
+        # TABS 1..5: CHI TIẾT BIỂU ĐỒ NẾN + TA + FA CHO TỪNG DANH MỤC
+        quant_lvl = int(st.session_state.get("city_upgrades", {}).get("quant", 0))
+        show_bb = bool(st.session_state.get("round_bollinger_unlocked") or quant_lvl >= 1)
+
         for idx, a in enumerate(ASSETS_CONFIG):
             k = a["key"]
             col_hex = a["color"]
@@ -4552,9 +4556,12 @@ def render_market_analysis_terminal(analytics_dict, round_num):
                 sup_fmt = f"{d['support']:,.2f}" if d["support"] < 1000 else f"{d['support']:,.0f}"
                 res_fmt = f"{d['resistance']:,.2f}" if d["resistance"] < 1000 else f"{d['resistance']:,.0f}"
 
+                # Thanh tiêu đề bọc nền tối đặc để không bị chìm vào nền sáng
                 st.markdown(
                     f"""
-                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                    <div style="background:rgba(19,23,34,0.95); border:1px solid #2a2e39; border-radius:10px;
+                                padding:10px 14px; display:flex; justify-content:space-between; align-items:center;
+                                flex-wrap:wrap; gap:8px; margin-bottom:6px;">
                         <div>
                             <span style="font-size:17px; font-weight:900; color:{col_hex};">{a['name']}</span>
                             <span style="font-family:'JetBrains Mono', monospace; font-size:14px; color:#F8FAFC; margin-left:10px;">
@@ -4562,91 +4569,68 @@ def render_market_analysis_terminal(analytics_dict, round_num):
                             </span>
                         </div>
                         <div style="display:flex; align-items:center; gap:8px;">
-                            <span style="font-family:'JetBrains Mono', monospace; font-size:12.5px; color:#CBD5E1;">
+                            <span style="font-family:'JetBrains Mono', monospace; font-size:12.5px; color:#E2E8F0;">
                                 Điểm TA/FA: <b style="color:#FBBF24;">{d['score']}/100</b>
                             </span>
                             <span class="sig-pill {d['rec_cls']}">{d['rec_label']}</span>
                         </div>
                     </div>
                     """,
-                    unsafe_allow_html=True
+                    unsafe_allow_html=True,
                 )
 
-                # Biểu đồ giá 15 phiên + MA7 + MA20 + Hỗ trợ/Kháng cự
-                x_sessions = [f"P-{14 - i}" if i < 14 else "Hiện tại" for i in range(len(d["prices"]))]
-                fig = go.Figure()
-                fig.add_trace(go.Scatter(
-                    x=x_sessions,
-                    y=d["prices"],
-                    mode="lines+markers",
-                    name="Giá đóng cửa",
-                    line=dict(color=col_hex, width=3),
-                    marker=dict(size=6, color=col_hex),
-                    fill="tozeroy",
-                    fillcolor="rgba(56, 189, 248, 0.08)"
-                ))
-                fig.add_trace(go.Scatter(
-                    x=x_sessions,
-                    y=d["ma7"],
-                    mode="lines",
-                    name="MA7 (Ngắn hạn)",
-                    line=dict(color="#34D399", width=1.8, dash="dot")
-                ))
-                fig.add_trace(go.Scatter(
-                    x=x_sessions,
-                    y=d["ma20"],
-                    mode="lines",
-                    name="MA20 (Xu hướng)",
-                    line=dict(color="#FBBF24", width=1.8, dash="dash")
-                ))
-                fig.add_hline(
-                    y=d["resistance"],
-                    line_dash="dot",
-                    line_color="rgba(251, 113, 133, 0.55)",
-                    annotation_text=f"Kháng cự: {res_fmt}",
-                    annotation_font_color="#FDA4AF",
-                    annotation_font_size=11
-                )
-                fig.add_hline(
-                    y=d["support"],
-                    line_dash="dot",
-                    line_color="rgba(52, 211, 153, 0.55)",
-                    annotation_text=f"Hỗ trợ: {sup_fmt}",
-                    annotation_font_color="#6EE7B7",
-                    annotation_font_size=11
-                )
-
-                # Bollinger Bands: mở khóa từ Tháp Quant cấp 1 hoặc chợ đen trận này.
-                if st.session_state.get("round_bollinger_unlocked") or int(st.session_state.get("city_upgrades", {}).get("quant", 0)) >= 1:
-                    fig.add_trace(go.Scatter(x=x_sessions, y=d["bb_upper"], mode="lines", name="Bollinger Upper", line=dict(color="#A78BFA", width=1, dash="dot")))
-                    fig.add_trace(go.Scatter(x=x_sessions, y=d["bb_lower"], mode="lines", name="Bollinger Lower", line=dict(color="#A78BFA", width=1, dash="dot"), fill="tonexty", fillcolor="rgba(167,139,250,0.07)"))
-
-                # Marker trực quan: Golden Cross, phân kỳ/RSI quá mua, dòng tiền cá voi.
-                cross_points = [i for i in range(1, len(d["prices"])) if d["ma7"][i-1] <= d["ma20"][i-1] and d["ma7"][i] > d["ma20"][i]]
+                # Gom marker sự kiện thật trên 15 phiên hiện tại
+                game_events = []
+                prices = d["prices"]
+                cross_points = [
+                    i for i in range(1, len(prices))
+                    if d["ma7"][i - 1] <= d["ma20"][i - 1] and d["ma7"][i] > d["ma20"][i]
+                ]
                 if cross_points:
-                    ix = cross_points[-1]
-                    fig.add_trace(go.Scatter(x=[x_sessions[ix]], y=[d["prices"][ix]], mode="markers+text", text=["Golden Cross"], textposition="top center", name="Golden Cross", marker=dict(symbol="star", size=13, color="#34D399")))
+                    game_events.append({
+                        "session_idx": cross_points[-1],
+                        "code": "G",
+                        "kind": "f",
+                        "title": "Golden Cross: MA7 cắt lên MA20",
+                    })
                 if d["rsi"] > 75 or "Phân kỳ đỉnh" in d["ma_signal"]:
-                    ix = max(range(len(d["prices"])), key=lambda j: d["prices"][j])
-                    fig.add_trace(go.Scatter(x=[x_sessions[ix]], y=[d["prices"][ix]], mode="markers+text", text=["RSI quá mua / Phân kỳ"], textposition="bottom center", name="Cảnh báo phân kỳ đỉnh", marker=dict(symbol="triangle-down", size=12, color="#FB7185")))
-                if int(st.session_state.get("city_upgrades", {}).get("quant", 0)) >= 2 and "Cá voi tích lũy" in d.get("whale_signal", ""):
-                    fig.add_trace(go.Scatter(x=[x_sessions[-2]], y=[d["prices"][-2]], mode="markers+text", text=["Cá voi gom"], textposition="top center", name="Cá voi gom hàng", marker=dict(symbol="diamond", size=12, color="#FBBF24")))
+                    ix_max = max(range(len(prices)), key=lambda j: prices[j])
+                    game_events.append({
+                        "session_idx": ix_max,
+                        "code": "!",
+                        "kind": "s",
+                        "title": "Cảnh báo: RSI quá mua / Phân kỳ đỉnh",
+                    })
+                if quant_lvl >= 2 and "Cá voi tích lũy" in d.get("whale_signal", ""):
+                    game_events.append({
+                        "session_idx": max(0, len(prices) - 2),
+                        "code": "W",
+                        "kind": "w",
+                        "title": f"Cá voi gom: {d.get('whale_signal', '')}",
+                    })
 
-                y_min = min(min(d["prices"]), d["support"]) * 0.992
-                y_max = max(max(d["prices"]), d["resistance"]) * 1.008
-                fig.update_layout(
-                    paper_bgcolor="rgba(0,0,0,0)",
-                    plot_bgcolor="rgba(15, 23, 42, 0.55)",
-                    font=dict(color="#E2E8F0", size=11.5),
-                    height=225,
-                    margin=dict(l=8, r=8, t=26, b=8),
-                    yaxis=dict(range=[y_min, y_max], gridcolor="rgba(148,163,184,0.12)"),
-                    xaxis=dict(gridcolor="rgba(148,163,184,0.08)"),
-                    legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
+                render_analytics_candlestick_chart(
+                    asset_key=k,
+                    asset_name=a["name"],
+                    unit=a["unit"],
+                    prices=prices,
+                    ma7=d["ma7"],
+                    ma20=d["ma20"],
+                    support=d["support"],
+                    resistance=d["resistance"],
+                    rsi_target=d["rsi"],
+                    bb_upper=d.get("bb_upper"),
+                    bb_lower=d.get("bb_lower"),
+                    show_bollinger=show_bb,
+                    events=game_events,
+                    round_num=round_num,
+                    chg_1d=d["chg_1d"],
+                    pad_bars=55,
+                    add_hist_markers=True,
+                    height=540,
                 )
-                st.plotly_chart(fig, use_container_width=True, key=f"ta_chart_{k}_r{round_num}")
 
-                # 2 Cột Phân Tích Kỹ Thuật & Phân Tích Cơ Bản
+                # 2 Cột Phân Tích Kỹ Thuật & Phân Tích Cơ Bản (giữ nguyên)
                 c_ta, c_fa = st.columns(2)
                 with c_ta:
                     ta_badge_cls = "sig-bull" if d["ta_verdict"] == "TÍCH CỰC" else "sig-bear"
@@ -4665,7 +4649,7 @@ def render_market_analysis_terminal(analytics_dict, round_num):
                             <div class="ta-fa-row"><span class="ta-fa-k">Hỗ trợ / Kháng cự:</span><span class="ta-fa-v">{sup_fmt} / {res_fmt}</span></div>
                         </div>
                         """,
-                        unsafe_allow_html=True
+                        unsafe_allow_html=True,
                     )
 
                 with c_fa:
@@ -4675,7 +4659,7 @@ def render_market_analysis_terminal(analytics_dict, round_num):
                         f"<div class='ta-fa-row'><span class='ta-fa-k'>{fk}:</span><span class='ta-fa-v'>{fv}</span></div>"
                         for fk, fv in d["fa_rows"]
                     )
-                    if int(st.session_state.get("city_upgrades", {}).get("quant", 0)) >= 2:
+                    if quant_lvl >= 2:
                         rows_html += f"<div class='ta-fa-row'><span class='ta-fa-k'>Dòng tiền cá voi:</span><span class='ta-fa-v'>{d.get('whale_signal', 'Chưa có dữ liệu')}</span></div>"
                     st.markdown(
                         f"""
@@ -4687,7 +4671,7 @@ def render_market_analysis_terminal(analytics_dict, round_num):
                             {rows_html}
                         </div>
                         """,
-                        unsafe_allow_html=True
+                        unsafe_allow_html=True,
                     )
 
 # --- FULLSCREEN CINEMATIC INTRO: MÀN HÌNH MỞ ĐẦU TRƯỚC KHI NHẬP TÊN ---
